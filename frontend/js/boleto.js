@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient.js';
 import { exigirRoles } from './guardas.js';
+import { ROLES_COMPRADORES } from './menus.js';
 import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
 import { mensajeErrorBase } from './erroresBase.js';
@@ -217,30 +218,15 @@ function renderizarBoletos() {
 }
 
 async function cargarCompra(compraId) {
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) throw new Error('Debes iniciar sesión.');
-
-    const { data, error } = await supabase
-        .from('compras')
-        .select(`
-            id, estado, origen, metodo_pago, subtotal, total, creado_en, vence_en, motivo_rechazo,
-            viaje:viajes (
-                fecha,
-                frecuencia:frecuencias ( origen, destino, hora ),
-                bus:buses ( placa, numero_interno, tipo_bus, cooperativa:cooperativas ( nombre ) )
-            ),
-            boletos ( numero_asiento, pasajero_cedula, pasajero_nombres, pasajero_apellidos,
-                      tipo_pasajero, precio, estado, codigo )
-        `)
-        .eq('id', compraId)
-        .eq('comprador_id', user.id)
-        .maybeSingle();
+    // Cambio 1: mis_compras() devuelve solo las compras propias con los datos del
+    // viaje (también si el comprador es personal de otra cooperativa).
+    const { data, error } = await supabase.rpc('mis_compras', { p_compra_id: compraId });
 
     if (error) throw error;
-    if (!data) throw new Error('No se encontró la compra.');
+    const encontrada = Array.isArray(data) ? data[0] : null;
+    if (!encontrada) throw new Error('No se encontró la compra.');
 
-    return data;
+    return encontrada;
 }
 
 function dibujarCompra() {
@@ -283,7 +269,8 @@ function escucharAprobacion(compraId) {
 $('btnImprimir').addEventListener('click', () => window.print());
 
 async function iniciar() {
-    const rol = await exigirRoles(['cliente']);
+    // Cambio 1: el cliente y el personal (para sí mismos).
+    const rol = await exigirRoles(ROLES_COMPRADORES);
     if (!rol) return;
 
     const params = new URLSearchParams(window.location.search);
