@@ -362,3 +362,27 @@ export function gruposConAviso(grupos = []) {
         .filter((g) => avisoHojaRuta(g))
         .sort((a, b) => String(a.nombre ?? '').localeCompare(String(b.nombre ?? ''), 'es'));
 }
+
+/**
+ * Accesos grandes del panel del usuario bus (cambio 1, parte H): validar QR,
+ * vender en ruta y reporte del viaje en curso (o el reporte del último
+ * finalizado). null = deshabilitado; aviso dice por qué.
+ * @param {object[]} viajes  mis_viajes_de_hoy().viajes
+ */
+export function accesosRapidosBus(viajes) {
+    const lista = viajes ?? [];
+    const enCurso = lista.find(v => v.estado_operativo === 'en_curso');
+    const pendiente = lista.find(v => v.estado_operativo === 'pendiente_inicio' && v.estado_hoja !== 'Cancelado');
+    const finalizado = [...lista].reverse().find(v => v.estado_operativo === 'finalizado');
+    const viaje = (v, hash) => `viaje.html?viaje=${encodeURIComponent(v.id)}${hash}`;
+    const conReporte = enCurso ?? finalizado;
+
+    return {
+        validar: enCurso ? viaje(enCurso, '#validar') : null,
+        vender: enCurso ? viaje(enCurso, '#vender') : null,
+        reporte: conReporte ? `recaudacion.html?viaje=${encodeURIComponent(conReporte.id)}` : null,
+        aviso: enCurso ? ''
+            : pendiente ? 'Inicia tu viaje (abajo) para validar boletos y vender en ruta.'
+                : 'Hoy no tienes un viaje en curso.'
+    };
+}

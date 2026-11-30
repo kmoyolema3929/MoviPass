@@ -656,10 +656,7 @@ async function iniciar() {
     // Cambio 4: el oficinista gestiona las frecuencias de su cooperativa igual que el gerente.
     rol = await exigirRoles(['administrador', 'cooperativa', 'oficinista']);
     if (!rol) return;
-
-    $('btnVolver').href = `../${rol}/index.html`;
-    $('marca').href = `../${rol}/index.html`;
-    if (rol === 'oficinista') $('marca').textContent = 'MoviPass - Oficinista';
+    // Cambio 1: el menú del rol (diseno.js) lleva a cada panel; ya no hay «Volver».
 
     try {
         const contexto = await obtenerContextoGestion();

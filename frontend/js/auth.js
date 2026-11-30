@@ -2,7 +2,6 @@
 // Funciones comunes de autenticación.
 
 import { supabase } from './supabaseClient.js';
-import { pendientesDelPerfil } from './reglasCuenta.js';
 
 // Ruta de login calculada desde este módulo (frontend/js/auth.js), para que
 // funcione igual desde el index raíz y desde cualquier carpeta de pages/.
@@ -49,13 +48,17 @@ export const PANEL_POR_ROL = {
 
 export const RUTA_PERFIL = new URL('../pages/perfil.html', import.meta.url).href;
 
-const COLUMNAS_PERFIL = 'id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento';
+// Primer ingreso con contraseña temporal (cambio 1, parte F).
+export const RUTA_PRIMERA_CONTRASENA = new URL('../pages/nueva-contrasena.html?primera=1', import.meta.url).href;
+
+// Cambio 1: foto de perfil y marca de contraseña temporal.
+const COLUMNAS_PERFIL = 'id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento, foto_ruta, debe_cambiar_contrasena';
 
 /**
  * Perfil del usuario con sesión (solo su propia fila), o null si no hay sesión.
- * Si la base todavía no tiene la columna fecha_nacimiento (migración del
- * cambio 3 sin aplicar), se lee sin ella para no dejar a nadie fuera.
- * @returns {Promise<{id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento?} | null>}
+ * Si la base todavía no tiene alguna columna nueva (migración sin aplicar),
+ * se lee sin ellas para no dejar a nadie fuera.
+ * @returns {Promise<{id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento?, foto_ruta?, debe_cambiar_contrasena?} | null>}
  */
 export async function obtenerPerfilPropio() {
   const sesion = await obtenerSesion();
@@ -69,8 +72,11 @@ export async function obtenerPerfilPropio() {
 
   let { data, error } = await leer(COLUMNAS_PERFIL);
 
-  if (error && (error.code === '42703' || /fecha_nacimiento/.test(error.message ?? ''))) {
-    ({ data, error } = await leer('id, rol, estado, cedula, nombres, apellidos, telefono'));
+  if (error && (error.code === '42703' || /fecha_nacimiento|foto_ruta|debe_cambiar_contrasena/.test(error.message ?? ''))) {
+    ({ data, error } = await leer('id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento'));
+    if (error && (error.code === '42703' || /fecha_nacimiento/.test(error.message ?? ''))) {
+      ({ data, error } = await leer('id, rol, estado, cedula, nombres, apellidos, telefono'));
+    }
   }
 
   if (error) throw error;
@@ -87,12 +93,11 @@ export function destinoDelPerfil(perfil) {
   if (perfil.estado === 'suspendido') return { destino: null, problema: 'suspendida' };
   if (!PANEL_POR_ROL[perfil.rol]) return { destino: null, problema: 'sin-rol' };
 
-  if (pendientesDelPerfil(perfil).length > 0) {
-    const url = new URL(RUTA_PERFIL);
-    url.searchParams.set('completar', '1');
-    return { destino: url.href, problema: null };
-  }
+  // Contraseña temporal: primero se cambia.
+  if (perfil.debe_cambiar_contrasena) return { destino: RUTA_PRIMERA_CONTRASENA, problema: null };
 
+  // Cambio 1: con datos pendientes se entra igual al panel (franja fija para
+  // completarlos); solo comprar exige el perfil completo.
   return { destino: PANEL_POR_ROL[perfil.rol], problema: null };
 }
 

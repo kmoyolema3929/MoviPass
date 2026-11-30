@@ -8,6 +8,7 @@ import { supabase } from './supabaseClient.js';
 import { MENSAJES_ACCESO, destinoDelPerfil, obtenerPerfilPropio } from './auth.js';
 import { limpiarCorreo, mensajeErrorAuth, revisarCodigo, revisarCorreo } from './reglasCuenta.js';
 import { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos } from './formularios.js';
+import { PARAMETRO_RETORNO, destinoFinal, rutaDeRetorno } from './retorno.js';
 
 const form = document.getElementById('formVerificar');
 const campoCorreo = document.getElementById('correoInput');
@@ -17,6 +18,8 @@ const btnReenviar = document.getElementById('btnReenviar');
 const ESPERA_REENVIO = 60; // segundos entre reenvíos
 
 const parametros = new URLSearchParams(window.location.search);
+// Cambio 1: el viaje que eligió antes de registrarse o de entrar (?redirect=).
+const retorno = rutaDeRetorno(parametros.get(PARAMETRO_RETORNO), window.location.href);
 let correoGuardado = '';
 try {
     correoGuardado = sessionStorage.getItem('movipass-correo-verificar') ?? '';
@@ -53,7 +56,8 @@ form.addEventListener('submit', async (evento) => {
                 sessionStorage.removeItem('movipass-correo-verificar');
             } catch { /* sin almacenamiento */ }
 
-            const { destino, problema } = destinoDelPerfil(await obtenerPerfilPropio());
+            const perfil = await obtenerPerfilPropio();
+            const { destino, problema } = destinoDelPerfil(perfil);
 
             if (problema) {
                 await supabase.auth.signOut({ scope: 'local' });
@@ -61,7 +65,8 @@ form.addEventListener('submit', async (evento) => {
                 return false;
             }
 
-            window.location.replace(destino);
+            // Vuelve al viaje que eligió (salvo que primero deba cambiar la contraseña temporal).
+            window.location.replace(destinoFinal({ destino, debeCambiarContrasena: perfil?.debe_cambiar_contrasena, retorno }));
             return true;
         } catch (error) {
             console.error('No se pudo verificar el código:', error);

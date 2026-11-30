@@ -45,7 +45,7 @@ boletos (1) ──── (N) pagos
 | `boletos` | Boletos vendidos |
 | `pasajeros` | Datos de los pasajeros |
 | `pagos` | Pagos de los boletos |
-| `notificaciones` | Avisos a los usuarios |
+| `notificaciones` | Avisos a los usuarios. **No es una tabla:** desde el cambio 1 los avisos se calculan con `mis_avisos()` (ver «Cambio 1» al final) |
 
 ## Reglas de nombres
 
@@ -127,3 +127,33 @@ alter table public.nombre_tabla enable row level security;
 ```
 
 Las políticas se definen en la misma migración que crea la tabla.
+
+## Cambio 1: interfaz, personal que compra y contraseña temporal
+
+Migraciones `20261130090000` a `20261130090300`. Lo que agregan al modelo:
+
+| Dónde | Qué | Quién lo cambia |
+|---|---|---|
+| `cooperativas.logo_url`, `color_primario`, `color_secundario` | Logo y colores (`#rrggbb`) de la cooperativa | El gerente, solo de su cooperativa, con `actualizar_marca_cooperativa()`; el nombre no |
+| `perfiles.foto_ruta` | Foto de perfil (bucket privado, URL firmada) | Cada uno la suya, con `actualizar_mi_foto()` |
+| `perfiles.debe_cambiar_contrasena` | La cuenta se creó con contraseña temporal | `marcar_contrasena_temporal()` (gerente o administrador) y `confirmar_contrasena_cambiada()` (el empleado, solo si la cambió) |
+| `perfiles.asistente_cerrado_en` | El gerente cerró o saltó el asistente de primera vez | `cerrar_asistente()` |
+| `contrasenas_temporales` | sha256 de la contraseña temporal para saber si ya se cambió | Nadie desde la API (sin permisos) |
+| Bucket `logos-cooperativas` (público, 2 MB) | Logos | Gerente (carpeta de su cooperativa) y administrador |
+| Bucket `fotos-perfil` (privado, 2 MB) | Fotos de perfil | Cada uno la suya; el gerente ve las de su personal |
+
+**Avisos:** no hay tabla `notificaciones`. `mis_avisos()` los calcula al momento (perfil incompleto, contraseña temporal, compras esperando comprobante, comprobantes por aprobar y cupo de destacadas por vencer).
+
+**Búsqueda y compra:**
+- `buscar_viajes()` y `detalle_viaje_publico()` funcionan sin sesión, solo devuelven viajes a la venta y solo campos seguros (sin pasajeros, compras ni dueño del bus).
+- El cliente, el oficinista, el usuario bus y el gerente compran **para sí mismos** (`comprador_id = auth.uid()`) con `crear_compra_cliente()`; cada uno ve solo sus compras con `mis_compras()`.
+- Nadie aprueba ni rechaza su propia compra (trigger `compras_no_validar_propia`; no afecta a pg_cron ni al SQL Editor).
+
+**Reportes y administración:** `reporte_cooperativa()` (gerente de esa cooperativa o administrador) y `usuarios_para_admin()` (solo administrador).
+
+Cambios en la tabla de permisos de arriba:
+
+| Entidad | administrador | cooperativa | oficinista | cliente | bus |
+|---|---|---|---|---|---|
+| Compras propias (`compras`, `boletos`) | Todas | Las de su cooperativa y las suyas como comprador | Las de su cooperativa y las suyas como comprador | Las suyas | Las suyas como comprador |
+| `cooperativas` (logo y colores) | CRUD todos | Editar logo y colores de la suya | Ver la suya | — | Ver la suya (marca) |

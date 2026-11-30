@@ -9,7 +9,7 @@ import { dinero, formatearFecha, formatearHora } from '../../js/validaciones.js'
 import { conBotonOcupado } from '../../js/formularios.js';
 import { mensajeErrorBase } from '../../js/erroresBase.js';
 import {
-    accionesDelViaje, estadoOperativo, horaReal, textoBus, textoMisViajes, textoTipoViaje
+    accesosRapidosBus, accionesDelViaje, estadoOperativo, horaReal, textoBus, textoMisViajes, textoTipoViaje
 } from '../../js/reglasOperacion.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,11 +28,25 @@ function enlace(texto, clase, href) {
     return a;
 }
 
+/** Cambio 1: accesos grandes (validar QR, vender en ruta y reporte) del viaje en curso. */
+function pintarAccesos(viajes) {
+    const accesos = accesosRapidosBus(viajes);
+    for (const [id, url] of [['accesoValidar', accesos.validar], ['accesoVender', accesos.vender], ['accesoReporte', accesos.reporte]]) {
+        const a = $(id);
+        a.href = url ?? '#';
+        a.classList.toggle('disabled', !url);
+        if (url) a.removeAttribute('aria-disabled');
+        else a.setAttribute('aria-disabled', 'true');
+    }
+    $('avisoAccesos').textContent = accesos.aviso;
+}
+
 async function cargar() {
     const { data, error } = await supabase.rpc('mis_viajes_de_hoy');
     if (error) throw error;
 
     const viajes = data?.viajes ?? [];
+    pintarAccesos(viajes);
     $('fechaHoy').textContent = data?.fecha ? formatearFecha(data.fecha) : '';
     $('resumenViajes').textContent = textoMisViajes(viajes.length);
 

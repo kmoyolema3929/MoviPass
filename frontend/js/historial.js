@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient.js';
 import { exigirRoles } from './guardas.js';
+import { ROLES_COMPRADORES } from './menus.js';
 import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
 import { mensajeErrorBase } from './erroresBase.js';
@@ -131,21 +132,9 @@ async function cargarHistorial() {
     filaInformativa('Cargando historial...');
 
     try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error('Debes iniciar sesión.');
-
-        const { data, error } = await supabase
-            .from('compras')
-            .select(`
-                id, estado, metodo_pago, total, creado_en, vence_en, motivo_rechazo,
-                viaje:viajes (
-                    fecha,
-                    frecuencia:frecuencias ( origen, destino, hora )
-                ),
-                boletos ( numero_asiento, estado, codigo )
-            `)
-            .eq('comprador_id', user.id)
-            .order('creado_en', { ascending: false });
+        // Cambio 1: solo las compras propias (también del personal que compra
+        // para sí mismo), de la más reciente a la más antigua.
+        const { data, error } = await supabase.rpc('mis_compras');
 
         if (error) throw error;
 
@@ -172,7 +161,8 @@ async function cargarHistorial() {
 }
 
 async function iniciar() {
-    const rol = await exigirRoles(['cliente']);
+    // Cambio 1: el cliente y el personal (para sí mismos).
+    const rol = await exigirRoles(ROLES_COMPRADORES);
     if (!rol) return;
 
     $('btnActualizar').addEventListener('click', cargarHistorial);

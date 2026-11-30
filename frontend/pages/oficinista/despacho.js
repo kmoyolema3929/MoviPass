@@ -221,10 +221,7 @@ async function iniciar() {
     // Cambio 4: el gerente (rol cooperativa) también despacha los viajes de su cooperativa.
     const rol = await exigirRoles(['oficinista', 'cooperativa']);
     if (!rol) return;
-
-    $('marca').href = `../${rol}/index.html`;
-    $('btnVolver').href = `../${rol}/index.html`;
-    if (rol === 'cooperativa') $('marca').textContent = 'MoviPass - Cooperativa';
+    // Cambio 1: el menú del rol (diseno.js) lleva a cada panel; ya no hay «Volver».
 
     try {
         ({ cooperativas } = await obtenerContextoGestion());

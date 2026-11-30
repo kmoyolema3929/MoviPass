@@ -2,6 +2,8 @@
 // Registro del cliente (cambio 3, parte 3.1). Las reglas están en
 // reglasCuenta.js y la base las repite (crear_perfil_al_registrar).
 // Después del registro se pide el código de 6 dígitos (verificar-correo.html).
+// Cambio 1: si llegó desde un viaje (?redirect=), la vuelta pasa a la
+// verificación del correo y, al terminar, regresa a ese viaje.
 
 import { mostrarAlerta } from './alertas.js';
 import { supabase } from './supabaseClient.js';
@@ -10,6 +12,14 @@ import {
 } from './reglasCuenta.js';
 import { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos } from './formularios.js';
 import { PANEL_POR_ROL } from './auth.js';
+import { PARAMETRO_RETORNO, conRetorno, rutaDeRetorno } from './retorno.js';
+
+const retorno = rutaDeRetorno(new URLSearchParams(window.location.search).get(PARAMETRO_RETORNO), window.location.href);
+
+// «Iniciar sesión» también conserva la vuelta.
+document.querySelectorAll('a[href="login.html"]').forEach(enlace => {
+    enlace.href = conRetorno('login.html', retorno);
+});
 
 const form = document.getElementById('formRegistro');
 const btn = document.getElementById('btnRegistro');
@@ -75,7 +85,7 @@ form.addEventListener('submit', async (evento) => {
 
             // Sin confirmación por correo (no debería pasar): ya hay sesión.
             if (data.session) {
-                window.location.replace(PANEL_POR_ROL.cliente);
+                window.location.replace(retorno ?? PANEL_POR_ROL.cliente);
                 return true;
             }
 
@@ -83,7 +93,7 @@ form.addEventListener('submit', async (evento) => {
                 sessionStorage.setItem('movipass-correo-verificar', email);
             } catch { /* sin almacenamiento: el correo va en la dirección */ }
 
-            window.location.replace(`verificar-correo.html?correo=${encodeURIComponent(email)}&nuevo=1`);
+            window.location.replace(conRetorno(`verificar-correo.html?correo=${encodeURIComponent(email)}&nuevo=1`, retorno));
             return true;
         } catch (error) {
             console.error('Error al registrarse:', error);

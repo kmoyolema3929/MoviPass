@@ -5,98 +5,165 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Administrador - MoviPass</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
-
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <!-- El logo te lleva al index general (página pública) -->
-            <a class="navbar-brand fw-bold" href="../../index.html">MoviPass - Admin</a>
-            <div class="d-flex">
-                <span class="navbar-text text-white me-3 d-none d-md-block">Administrador</span>
-                <!-- Cierra la sesión en Supabase y luego redirige al index general -->
-                <button id="btnCerrarSesion" type="button" class="btn btn-outline-light btn-sm">Cerrar Sesión</button>
+    <main class="container my-4 flex-grow-1">
+        <div class="mp-cabecera">
+            <div>
+                <h1>Panel del superadministrador</h1>
+                <p>Cooperativas, sus gerentes y todos los usuarios de MoviPass.</p>
             </div>
-        </div>
-    </nav>
-
-    <main class="container my-5 flex-grow-1">
-        <h1 class="h2 mb-4">Panel de Administrador</h1>
-        <p class="text-muted mb-4">Gestiona las cooperativas y asigna sus cuentas de gerente.</p>
-
-        <div class="row g-4 mb-5">
-            <!-- Gestión de Cooperativas -->
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-primary">🏢</h1>
-                        <h5 class="card-title">Cooperativas</h5>
-                        <p class="card-text text-muted small">Crea, edita o suspende las empresas de transporte.</p>
-                        <a href="../cooperativa/cooperativas.html" class="btn btn-primary w-100">Gestionar Cooperativas</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Gestión de Gerentes -->
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-success">👨‍💼</h1>
-                        <h5 class="card-title">Gerentes</h5>
-                        <p class="card-text text-muted small">Asigna o revoca el acceso a los gerentes de cada cooperativa.</p>
-                        <a href="gestor-gerentes.html" class="btn btn-success w-100">Gestionar Gerentes</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Vista general -->
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-info">📊</h1>
-                        <h5 class="card-title">Vista general</h5>
-                        <p class="card-text text-muted small">Consulta todas las cooperativas con sus gerentes y buses.</p>
-                        <a href="vista-general.html" class="btn btn-info text-white w-100">Ver cooperativas</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Publicidad (cambio 5) -->
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-warning">📣</h1>
-                        <h5 class="card-title">Publicidad</h5>
-                        <p class="card-text text-muted small">Cupo de frecuencias destacadas por cooperativa y banners de la portada.</p>
-                        <a href="publicidad.html" class="btn btn-warning w-100">Gestionar publicidad</a>
-                    </div>
-                </div>
-            </div>
+            <a href="../cooperativa/cooperativas.html#nueva" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva cooperativa
+            </a>
         </div>
 
-        <div class="alert alert-light border shadow-sm" role="alert">
-            <h5 class="alert-heading">ℹ️ Nota sobre los Roles</h5>
-            <p class="mb-0">
-                Como <strong>Administrador</strong>, tu función es crear las cooperativas y asignarles sus gerentes.
-                La gestión operativa (registrar buses, vender boletos) corresponde a cada Cooperativa y sus Oficinistas.
-            </p>
+        <div id="alertContainer" role="alert" aria-live="polite"></div>
+
+        <!-- Cifras -->
+        <section class="row g-3 mb-4" aria-label="Resumen">
+            <div class="col-6 col-lg-3"><div class="mp-cifra"><div class="mp-cifra__valor" id="cifraCooperativas">—</div><div class="mp-cifra__etiqueta">Cooperativas activas</div></div></div>
+            <div class="col-6 col-lg-3"><div class="mp-cifra"><div class="mp-cifra__valor" id="cifraSinGerente">—</div><div class="mp-cifra__etiqueta">Sin gerente</div></div></div>
+            <div class="col-6 col-lg-3"><div class="mp-cifra"><div class="mp-cifra__valor" id="cifraPersonal">—</div><div class="mp-cifra__etiqueta">Personal (gerentes, oficinistas y usuarios bus)</div></div></div>
+            <div class="col-6 col-lg-3"><div class="mp-cifra"><div class="mp-cifra__valor" id="cifraClientes">—</div><div class="mp-cifra__etiqueta">Clientes</div></div></div>
+        </section>
+
+        <!-- Accesos -->
+        <section class="row g-3 mb-4" aria-label="Accesos rápidos">
+            <div class="col-sm-6 col-lg-3">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../cooperativa/cooperativas.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-buildings" aria-hidden="true"></i></span>
+                    <h2 class="h6 mb-1">Cooperativas</h2>
+                    <p class="small text-muted mb-0">Crear con su gerente, editar o suspender.</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="gestor-gerentes.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+                    <h2 class="h6 mb-1">Gerentes</h2>
+                    <p class="small text-muted mb-0">Asignar un gerente a una cooperativa existente.</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="publicidad.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-megaphone" aria-hidden="true"></i></span>
+                    <h2 class="h6 mb-1">Publicidad</h2>
+                    <p class="small text-muted mb-0">Frecuencias destacadas y banners de la portada.</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="vista-general.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-grid-1x2" aria-hidden="true"></i></span>
+                    <h2 class="h6 mb-1">Vista general</h2>
+                    <p class="small text-muted mb-0">Cooperativas con sus gerentes y buses.</p>
+                </a>
+            </div>
+        </section>
+
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tabCooperativas" data-bs-toggle="tab" data-bs-target="#panelCooperativas"
+                        type="button" role="tab" aria-controls="panelCooperativas" aria-selected="true">Cooperativas</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tabUsuarios" data-bs-toggle="tab" data-bs-target="#panelUsuarios"
+                        type="button" role="tab" aria-controls="panelUsuarios" aria-selected="false">Usuarios</button>
+            </li>
+        </ul>
+
+        <div class="tab-content bg-white border border-top-0 rounded-bottom p-3 mb-4">
+            <!-- Cooperativas -->
+            <section class="tab-pane fade show active" id="panelCooperativas" role="tabpanel" aria-labelledby="tabCooperativas">
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-md-8">
+                        <label for="buscarCooperativa" class="form-label small">Buscar (opcional)</label>
+                        <input id="buscarCooperativa" type="search" class="form-control" placeholder="Nombre o RUC" autocomplete="off">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="filtroEstadoCooperativa" class="form-label small">Estado (opcional)</label>
+                        <select id="filtroEstadoCooperativa" class="form-select">
+                            <option value="">Todas</option>
+                            <option value="activa">Activas</option>
+                            <option value="suspendida">Suspendidas</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mp-tabla mp-tabla--apilada">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Cooperativa</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Gerentes</th>
+                                <th scope="col">Oficinistas</th>
+                                <th scope="col">Usuarios bus</th>
+                                <th scope="col" class="text-end">Ver</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaCooperativasPanel">
+                            <tr><td colspan="6" class="mp-cargando">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Usuarios -->
+            <section class="tab-pane fade" id="panelUsuarios" role="tabpanel" aria-labelledby="tabUsuarios">
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-lg-4">
+                        <label for="buscarUsuario" class="form-label small">Buscar (opcional)</label>
+                        <input id="buscarUsuario" type="search" class="form-control" placeholder="Nombre, cédula o correo" autocomplete="off">
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <label for="filtroRol" class="form-label small">Rol (opcional)</label>
+                        <select id="filtroRol" class="form-select">
+                            <option value="">Todos los roles</option>
+                            <option value="administrador">Superadministrador</option>
+                            <option value="cooperativa">Gerente</option>
+                            <option value="oficinista">Oficinista</option>
+                            <option value="bus">Usuario bus</option>
+                            <option value="cliente">Cliente</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <label for="filtroCooperativa" class="form-label small">Cooperativa (opcional)</label>
+                        <select id="filtroCooperativa" class="form-select">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-lg-2">
+                        <label for="filtroEstadoUsuario" class="form-label small">Estado (opcional)</label>
+                        <select id="filtroEstadoUsuario" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="activo">Activos</option>
+                            <option value="suspendido">Suspendidos</option>
+                        </select>
+                    </div>
+                </div>
+                <p id="estadoUsuarios" class="small text-muted" role="status" aria-live="polite"></p>
+                <div class="mp-tabla mp-tabla--apilada">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Nombre</th>
+                                <th scope="col">Rol</th>
+                                <th scope="col">Cooperativa</th>
+                                <th scope="col">Correo</th>
+                                <th scope="col">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaUsuarios">
+                            <tr><td colspan="5" class="mp-cargando">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
     </main>
 
-    <footer class="bg-secondary text-white text-center py-3 mt-auto">
-        <div class="container">
-            <p class="mb-0">&copy; 2026 MoviPass. Todos los derechos reservados.</p>
-        </div>
-    </footer>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module">
-        import { exigirRoles } from '../../js/guardas.js';
-
-        // Solo el administrador puede ver esta página.
-        // guardas.js también conecta el botón #btnCerrarSesion.
-        exigirRoles(['administrador']);
-    </script>
+    <script type="module" src="../../js/inicioAdmin.js"></script>
 </body>
 </html>

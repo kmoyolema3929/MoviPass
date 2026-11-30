@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi cooperativa - MoviPass</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .muestra-logo { width: 96px; height: 96px; flex: 0 0 96px; font-size: 2rem; border-radius: var(--mp-radio); }
+        .vista-marca { border: 1px solid var(--mp-borde); border-radius: var(--mp-radio); overflow: hidden; background: #fff; }
+        .vista-marca__barra { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-bottom: 1px solid var(--mp-borde); }
+        .vista-marca__cuerpo { padding: 1rem; }
+        input[type="color"].form-control-color { width: 3.5rem; height: 2.5rem; }
+    </style>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+    <main class="container my-4 flex-grow-1" style="max-width: 980px;">
+        <div class="mp-cabecera">
+            <div>
+                <h1>Mi cooperativa</h1>
+                <p>El logo y los colores se ven en tus pantallas, en las de tu personal y en las tarjetas de tus viajes en la portada.</p>
+            </div>
+        </div>
+
+        <div id="alertContainer" role="alert" aria-live="polite"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <form id="formMarca" class="mp-tarjeta" novalidate>
+                    <p class="small text-muted">Todos los campos son opcionales: sin logo se usan las iniciales y sin colores, los de MoviPass.
+                        El nombre de la cooperativa lo cambia el administrador.</p>
+
+                    <section class="mp-seccion" aria-labelledby="tituloLogo">
+                        <h2 id="tituloLogo" class="mp-seccion__titulo">Logo (opcional)</h2>
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <span id="muestraLogo" class="mp-logo muestra-logo" aria-hidden="true">MP</span>
+                            <div class="flex-grow-1" style="min-width: 220px;">
+                                <label for="logoInput" class="form-label small">Elegir imagen</label>
+                                <input id="logoInput" type="file" class="form-control" accept="image/jpeg,image/png,image/webp"
+                                       data-campo="logo" aria-describedby="ayudaLogo">
+                                <div class="invalid-feedback" data-error="logo"></div>
+                                <div id="ayudaLogo" class="form-text">JPG, PNG o WEBP, hasta 2 MB. Mejor cuadrado (por ejemplo 512×512) y con fondo claro.</div>
+                                <button id="btnQuitarLogo" type="button" class="btn btn-link btn-sm text-danger px-0" hidden>Quitar logo</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="mp-seccion" aria-labelledby="tituloColores">
+                        <h2 id="tituloColores" class="mp-seccion__titulo">Colores (opcional)</h2>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label for="colorPrimario" class="form-label">Color principal</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <input id="colorPrimario" type="color" class="form-control form-control-color" data-campo="colorPrimario" value="#0d6efd">
+                                    <code id="textoPrimario">#0d6efd</code>
+                                </div>
+                                <div class="invalid-feedback d-block" data-error="colorPrimario"></div>
+                                <div id="avisoContraste" class="form-text text-warning-emphasis"></div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="colorSecundario" class="form-label">Color secundario</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <input id="colorSecundario" type="color" class="form-control form-control-color" data-campo="colorSecundario" value="#6c757d">
+                                    <code id="textoSecundario">#6c757d</code>
+                                </div>
+                                <div class="invalid-feedback d-block" data-error="colorSecundario"></div>
+                            </div>
+                        </div>
+                        <button id="btnColoresMoviPass" type="button" class="btn btn-link btn-sm px-0 mt-2">Usar los colores de MoviPass</button>
+                    </section>
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <button id="btnGuardarMarca" type="submit" class="btn btn-primary" disabled>Guardar cambios</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="col-lg-5">
+                <section aria-labelledby="tituloVista">
+                    <h2 id="tituloVista" class="h6 text-muted">Vista previa</h2>
+                    <div id="vistaMarca" class="vista-marca">
+                        <div class="vista-marca__barra">
+                            <span id="vistaLogo" class="mp-logo" aria-hidden="true">MP</span>
+                            <strong id="vistaNombre">Tu cooperativa</strong>
+                        </div>
+                        <div class="vista-marca__cuerpo">
+                            <p class="mp-viaje__ruta mb-1">Ambato → Quito</p>
+                            <p class="mp-viaje__precio mb-3">Desde $8.50</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="btn btn-primary btn-sm" aria-hidden="true">Elegir asientos</span>
+                                <span class="btn btn-outline-primary btn-sm" aria-hidden="true">Mostrar más</span>
+                                <span id="vistaSecundario" class="badge align-self-center">Grupo A</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="../../js/miCooperativa.js"></script>
+</body>
+</html>

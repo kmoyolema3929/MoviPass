@@ -5,168 +5,170 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Oficinista - MoviPass</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
-
-    <!-- Barra de Navegación (mismo estilo que el resto de la app) -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="../../index.html">MoviPass - Oficinista</a>
-            <div class="d-flex align-items-center gap-2">
-                <span class="navbar-text text-white me-2 d-none d-md-block">Oficinista</span>
-                <!-- guardas.js cierra la sesión y vuelve al index raíz -->
-                <button id="btnCerrarSesion" type="button" class="btn btn-outline-light btn-sm">Cerrar Sesión</button>
+    <main class="container my-4 flex-grow-1">
+        <div class="mp-cabecera">
+            <div>
+                <h1>Hola, <span id="nombreOficinista">oficinista</span></h1>
+                <p>Atiendes en <strong id="nombreCoop">tu cooperativa</strong>.</p>
             </div>
-        </div>
-    </nav>
-
-    <main class="container my-5 flex-grow-1">
-        <h1 class="h2 mb-1">Panel de Oficinista</h1>
-        <p class="text-muted mb-4">
-            Bienvenido a <strong id="nombreCoop">tu cooperativa</strong>.
-            Desde aquí puedes gestionar las ventas y validar los pagos de los clientes.
-        </p>
-
-        <!-- Tarjetas de Gestión -->
-        <div class="row g-4 mb-5">
-            
-            <!-- Tarjeta 1: Validar Pagos -->
-            <div class="col-md-6 col-xl-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-primary">💳</h1>
-                        <h5 class="card-title">Validar Pagos <span id="badgePendientes" class="badge rounded-pill text-bg-danger d-none" aria-live="polite"></span></h5>
-                        <p class="card-text text-muted small">Revisa y aprueba los comprobantes de transferencia subidos por los clientes.</p>
-                        <a href="validar-pagos.html" class="btn btn-primary w-100">Ir a Validar Pagos</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tarjeta 2: Vender Boletos -->
-            <div class="col-md-6 col-xl-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-success">🎫</h1>
-                        <h5 class="card-title">Vender Boletos</h5>
-                        <p class="card-text text-muted small">Vende boletos en efectivo a los clientes que llegan a la oficina.</p>
-                        <a href="vender.html" class="btn btn-success w-100">Ir a Vender</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tarjeta 3: Historial -->
-            <div class="col-md-6 col-xl-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-info">📊</h1>
-                        <h5 class="card-title">Historial de Ventas</h5>
-                        <p class="card-text text-muted small">Consulta el historial de ventas y pagos validados en tu turno.</p>
-                        <a href="historial.html" class="btn btn-info w-100 text-white">Ver Historial</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tarjeta: Despacho del día (cambio 4) -->
-            <div class="col-md-6 col-xl-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-danger">🚌</h1>
-                        <h5 class="card-title">Despacho del día</h5>
-                        <p class="card-text text-muted small">Habilita los viajes de hoy a cada usuario bus (chofer, controlador o dueño).</p>
-                        <a href="despacho.html" class="btn btn-danger w-100">Ir al Despacho</a>
-                    </div>
-                </div>
-            </div>
-            <!-- Tarjeta: Frecuencias (cambio 4: el oficinista también las gestiona) -->
-            <div class="col-md-6 col-xl-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-secondary">🛣️</h1>
-                        <h5 class="card-title">Frecuencias</h5>
-                        <p class="card-text text-muted small">Crea, edita, ordena, activa o desactiva las frecuencias de tu cooperativa.</p>
-                        <a href="../frecuencias/gestor-frecuencias.html" class="btn btn-secondary w-100">Ir a Frecuencias</a>
-                    </div>
-                </div>
-            </div>
-            <!-- Tarjeta 4: Hoja de ruta (cambio 7) -->
-            <div class="col-md-6 col-xl-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-warning">🗓️</h1>
-                        <h5 class="card-title">Hoja de ruta</h5>
-                        <p class="card-text text-muted small">Genera la rotación de buses de cada grupo y usa el bus de retén cuando haga falta.</p>
-                        <a href="../frecuencias/hoja-ruta.html" class="btn btn-warning w-100">Ir a la Hoja de ruta</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tarjeta 5: Recaudación en ruta (cambio 4, parte 4.3) -->
-            <div class="col-md-6 col-xl-4">
-                <div class="card shadow-sm h-100 border-0">
-                    <div class="card-body text-center">
-                        <h1 class="display-5 mb-3 text-dark">💵</h1>
-                        <h5 class="card-title">Recaudación en ruta</h5>
-                        <p class="card-text text-muted small">Lo que cobró cada usuario bus a los pasajeros que subieron en el camino, por viaje y en PDF.</p>
-                        <a href="recaudacion-ruta.html" class="btn btn-dark w-100">Ver recaudación</a>
-                    </div>
-                </div>
-            </div>
-
+            <a href="vender.html" class="btn btn-primary btn-lg"><i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>Vender boletos</a>
         </div>
 
-        <!-- Nota Informativa -->
-        <div class="alert alert-light border shadow-sm" role="alert">
-            <h5 class="alert-heading">ℹ️ Nota sobre tus funciones</h5>
-            <p class="mb-0">
-                Como <strong>Oficinista</strong>, tu función principal es atender a los clientes en la oficina. 
-                Puedes vender boletos en efectivo, validar los pagos por transferencia que los clientes suban desde la aplicación y habilitar los viajes de hoy a los usuarios bus.
-            </p>
+        <!-- Avisos (cambio 1) -->
+        <section id="avisosOficinista" class="mb-4" aria-label="Avisos" hidden>
+            <ul id="listaAvisosOficinista" class="list-unstyled mb-0 d-grid gap-2"></ul>
+        </section>
+
+        <h2 class="h6 text-muted text-uppercase mb-2">Ventas</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="validar-pagos.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-patch-check" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Validar pagos <span id="badgePendientes" class="badge rounded-pill text-bg-danger d-none" aria-live="polite"></span></h3>
+                    <p class="small text-muted mb-0">Revisa y aprueba los comprobantes que suben los clientes.</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="vender.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Vender en oficina</h3>
+                    <p class="small text-muted mb-0">Boletos en efectivo para quienes llegan a la ventanilla.</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="historial.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Historial de ventas</h3>
+                    <p class="small text-muted mb-0">Ventas y pagos validados de tu cooperativa.</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="recaudacion-ruta.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Recaudación en ruta</h3>
+                    <p class="small text-muted mb-0">Lo que cobró cada usuario bus en el camino, por viaje y en PDF.</p>
+                </a>
+            </div>
+        </div>
+
+        <h2 class="h6 text-muted text-uppercase mb-2">Operación</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-4">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="despacho.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-send-check" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Despacho del día</h3>
+                    <p class="small text-muted mb-0">Habilita los viajes de hoy a cada usuario bus (chofer, controlador o dueño).</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-4">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../frecuencias/gestor-frecuencias.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-signpost-split" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Frecuencias</h3>
+                    <p class="small text-muted mb-0">Crea, edita, ordena, activa o desactiva las frecuencias de tu cooperativa.</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-4">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../frecuencias/hoja-ruta.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Hoja de ruta</h3>
+                    <p class="small text-muted mb-0">Rotación de los buses de cada grupo de bus y uso del retén.</p>
+                </a>
+            </div>
+        </div>
+
+        <!-- Cambio 1: el oficinista también compra para sí mismo -->
+        <h2 class="h6 text-muted text-uppercase mb-2">Mis viajes</h2>
+        <div class="row g-3">
+            <div class="col-sm-6 col-xl-4">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../cliente/buscar.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-ticket-detailed" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Comprar boletos</h3>
+                    <p class="small text-muted mb-0">Para ti, en cualquier cooperativa. Tu pago lo valida otro oficinista.</p>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-4">
+                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../compra/historial.html">
+                    <span class="mp-tarjeta__icono"><i class="bi bi-bag-check" aria-hidden="true"></i></span>
+                    <h3 class="h6 mb-1">Mis compras</h3>
+                    <p class="small text-muted mb-0">Tus boletos, pagos y códigos QR.</p>
+                </a>
+            </div>
         </div>
     </main>
-
-    <footer class="bg-secondary text-white text-center py-3 mt-auto">
-        <div class="container">
-            <p class="mb-0">&copy; 2026 MoviPass. Todos los derechos reservados.</p>
-        </div>
-    </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script type="module">
         import { exigirRoles } from '../../js/guardas.js';
         import { obtenerContextoGestion } from '../../js/contextoUsuario.js';
+        import { obtenerPerfilPropio } from '../../js/auth.js';
         import { supabase } from '../../js/supabaseClient.js';
         import { textoPendientes } from '../../js/reglasOperacion.js';
+        import { enlaceAviso, primerNombre } from '../../js/menus.js';
 
-        // Comprobantes por revisar (cambio 4).
-        async function contarPendientes(ids) {
+        const $ = id => document.getElementById(id);
+
+        function el(etiqueta, clase, texto) {
+            const e = document.createElement(etiqueta);
+            if (clase) e.className = clase;
+            if (texto !== undefined) e.textContent = texto;
+            return e;
+        }
+
+        // Comprobantes por revisar de su cooperativa, sin contar los suyos (los valida otro oficinista).
+        async function contarPendientes(ids, miId) {
             if (ids.length === 0) return;
-            const { count, error } = await supabase
+            let consulta = supabase
                 .from('compras')
                 .select('id', { count: 'exact', head: true })
                 .eq('estado', 'pendiente_validacion')
                 .in('cooperativa_id', ids);
+            if (miId) consulta = consulta.neq('comprador_id', miId);
+            const { count, error } = await consulta;
             if (error) throw error;
-            const badge = document.getElementById('badgePendientes');
+            const badge = $('badgePendientes');
             badge.textContent = String(count ?? 0);
             badge.title = textoPendientes(count);
             badge.classList.toggle('d-none', !count);
         }
 
+        async function cargarAvisos() {
+            const { data, error } = await supabase.rpc('mis_avisos');
+            if (error) throw error;
+            const avisos = (data ?? []).filter(a => a.codigo !== 'comprobantes_por_aprobar'); // ya está en la tarjeta
+            const clases = { danger: 'mp-aviso--peligro', warning: 'mp-aviso--aviso', info: 'mp-aviso--info' };
+            $('listaAvisosOficinista').replaceChildren(...avisos.map(a => {
+                const li = el('li', `mp-aviso align-items-center ${clases[a.nivel] ?? 'mp-aviso--info'}`);
+                li.appendChild(el('span', 'flex-grow-1', a.mensaje));
+                const ruta = enlaceAviso(a.codigo, 'oficinista');
+                if (ruta) {
+                    const ir = el('a', 'btn btn-sm btn-light border', 'Ver');
+                    ir.href = `../${ruta}`;
+                    li.appendChild(ir);
+                }
+                return li;
+            }));
+            $('avisosOficinista').hidden = avisos.length === 0;
+        }
+
         async function iniciar() {
-            // Solo el oficinista puede ver esta página.
-            // guardas.js también conecta el botón #btnCerrarSesion.
+            // Solo el oficinista puede ver esta página. guardas.js arma el marco y conecta «Cerrar sesión».
             const rol = await exigirRoles(['oficinista']);
             if (!rol) return;
 
             try {
-                const { cooperativas } = await obtenerContextoGestion();
+                const [perfil, { cooperativas }] = await Promise.all([obtenerPerfilPropio(), obtenerContextoGestion()]);
+                $('nombreOficinista').textContent = primerNombre(perfil, perfil?.correo);
                 const cooperativa = cooperativas[0];
+                if (cooperativa?.nombre) $('nombreCoop').textContent = cooperativa.nombre;
 
-                if (cooperativa?.nombre) {
-                    document.getElementById('nombreCoop').textContent = cooperativa.nombre;
-                }
-                await contarPendientes(cooperativas.map((c) => c.id));
+                await Promise.all([
+                    contarPendientes(cooperativas.map(c => c.id), perfil?.id),
+                    cargarAvisos().catch(error => console.warn('No se pudieron cargar los avisos:', error))
+                ]);
             } catch (error) {
                 console.error('No se pudo cargar la cooperativa del oficinista:', error);
                 // La página sigue funcionando; cada módulo mostrará su propio aviso.

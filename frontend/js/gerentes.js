@@ -12,6 +12,7 @@ import { crearCuentaPersonal } from './cuentasPersonal.js';
 import { mensajeErrorCuenta, revisarPersona } from './personal.js';
 import { fechaMaximaNacimiento } from './reglasCuenta.js';
 import { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos } from './formularios.js';
+import { prepararContrasenaTemporal } from './campoContrasenaTemporal.js';
 
 const form = document.getElementById('formGerente');
 const selectCoop = document.getElementById('cooperativa');
@@ -32,6 +33,9 @@ function cargarCooperativas() {
     });
 }
 
+// Cambio 1: «Generar contraseña temporal»; en su primer ingreso deberá cambiarla.
+const clave = prepararContrasenaTemporal(campos.password);
+
 campos.fecha_nacimiento.max = fechaMaximaNacimiento();
 soloDigitos(campos.cedula);
 soloDigitos(campos.telefono);
@@ -48,11 +52,15 @@ form.addEventListener('submit', async (evento) => {
 
     await conBotonOcupado(btn, 'Creando usuario...', async () => {
         try {
-            await crearCuentaPersonal({ datos, cooperativaId: selectCoop.value, rol: 'cooperativa' });
+            const { avisoTemporal } = await crearCuentaPersonal({
+                datos, cooperativaId: selectCoop.value, rol: 'cooperativa', temporal: true
+            });
 
-            mostrarAlerta('¡Gerente creado y asignado! Le llegará un código a su correo: lo escribirá la primera vez que entre.', 'success');
+            mostrarAlerta(avisoTemporal || '¡Gerente creado y asignado! Le llegará un código a su correo: entra con ese código y la contraseña temporal.',
+                avisoTemporal ? 'warning' : 'success');
             // Vuelve a la opción por defecto ("Selecciona..." o la única cooperativa).
             form.reset();
+            clave.reiniciar();
         } catch (error) {
             console.error(error);
             mostrarAlerta(mensajeErrorCuenta(error), 'danger');

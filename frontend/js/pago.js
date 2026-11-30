@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient.js';
 import { exigirRoles } from './guardas.js';
+import { ROLES_COMPRADORES } from './menus.js';
 import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
 import { ACEPTA_COMPROBANTE, revisarComprobante, tipoDeComprobante } from './reglasCompra.js';
@@ -71,30 +72,15 @@ function renderizarCompra() {
 }
 
 async function cargarCompra() {
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) throw new Error('Debes iniciar sesión.');
-
-    const { data, error } = await supabase
-        .from('compras')
-        .select(`
-            id, estado, metodo_pago, subtotal, total, vence_en, creado_en,
-            motivo_rechazo, comprobante_ruta,
-            viaje:viajes (
-                fecha,
-                frecuencia:frecuencias ( origen, destino, hora ),
-                bus:buses ( placa, tipo_bus, cooperativa:cooperativas ( nombre ) )
-            ),
-            boletos ( numero_asiento, pasajero_nombres, pasajero_apellidos, precio, estado, codigo )
-        `)
-        .eq('id', compraId)
-        .eq('comprador_id', user.id)
-        .maybeSingle();
+    // Cambio 1: mis_compras() devuelve solo las compras propias con los datos del
+    // viaje (también si el comprador es personal de otra cooperativa).
+    const { data, error } = await supabase.rpc('mis_compras', { p_compra_id: compraId });
 
     if (error) throw error;
-    if (!data) throw new Error('No se encontró la compra.');
+    const encontrada = Array.isArray(data) ? data[0] : null;
+    if (!encontrada) throw new Error('No se encontró la compra.');
 
-    compra = data;
+    compra = encontrada;
 }
 
 function ajustarFormulario() {
@@ -225,7 +211,8 @@ function mensajeErrorComprobante(error) {
 }
 
 async function iniciar() {
-    const rol = await exigirRoles(['cliente']);
+    // Cambio 1: el cliente y el personal (para sí mismos).
+    const rol = await exigirRoles(ROLES_COMPRADORES, undefined, undefined, { exigirPerfilCompleto: true });
     if (!rol) return;
 
     const params = new URLSearchParams(window.location.search);

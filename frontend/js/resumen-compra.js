@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient.js';
 import { exigirRoles } from './guardas.js';
+import { ROLES_COMPRADORES } from './menus.js';
 import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
 import { ponerOpciones } from './combos.js';
@@ -296,7 +297,8 @@ async function confirmarCompra(evento) {
 }
 
 async function iniciar() {
-    const rol = await exigirRoles(['cliente']);
+    // Cambio 1: el cliente y el personal (para sí mismos).
+    const rol = await exigirRoles(ROLES_COMPRADORES, undefined, undefined, { exigirPerfilCompleto: true });
     if (!rol) return;
 
     const guardado = sessionStorage.getItem('compraDraft');

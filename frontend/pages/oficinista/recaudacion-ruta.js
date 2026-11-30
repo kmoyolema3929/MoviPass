@@ -107,11 +107,7 @@ form.addEventListener('submit', async (evento) => {
 async function iniciar() {
     const rol = await exigirRoles(['oficinista', 'cooperativa', 'administrador']);
     if (!rol) return;
-
-    $('marca').href = `../${rol}/index.html`;
-    $('btnVolver').href = `../${rol}/index.html`;
-    if (rol === 'cooperativa') $('marca').textContent = 'MoviPass - Cooperativa';
-    if (rol === 'administrador') $('marca').textContent = 'MoviPass - Administrador';
+    // Cambio 1: el menú del rol (diseno.js) lleva a cada panel; ya no hay «Volver».
 
     const hoy = fechaHoyEcuador();
     $('desde').value = sumarDias(hoy, -7);

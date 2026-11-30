@@ -1,83 +1,137 @@
-import { buscarViajes, obtenerCiudades } from './consultaBusqueda.js';
-import { llenarCombo, fechaHoyEcuador } from './combos.js';
+// frontend/js/busqueda.js
+// Formulario del buscador (cambio 1, parte B): en la portada sin sesión y en
+// el buscador del cliente y del personal (pages/cliente/buscar.html).
+//  - Origen y destino: provincia -> cantón (catálogo; anon puede leerlo).
+//  - Fecha (hoy en Ecuador o después) y cuántos asientos se necesitan.
+//  - Errores junto a cada campo y resumidos arriba.
+// Publica en el formulario: busqueda:validada, busqueda:cargando,
+// busqueda:resultados (lista de viajes) y busqueda:error; las tarjetas las
+// dibuja resultadosBusqueda.js.
+
+import { buscarViajes } from './consultaBusqueda.js';
+import { obtenerCantones, obtenerProvincias } from './catalogos.js';
+import { llenarCombo, ponerOpciones, vaciarCombo, fechaHoyEcuador } from './combos.js';
+import { etiquetaCanton } from './lugares.js';
+import { busquedaDesdeUrl, criteriosBusqueda, diaSiguiente, fechaCorta, revisarBusqueda } from './filtrosBusqueda.js';
 
 const formulario = document.getElementById('form-busqueda');
-const origen = document.getElementById('origen');
-const destino = document.getElementById('destino');
-const fecha = document.getElementById('fecha');
+const campos = {
+    provinciaOrigen: document.getElementById('provincia-origen'),
+    origen: document.getElementById('origen'),
+    provinciaDestino: document.getElementById('provincia-destino'),
+    destino: document.getElementById('destino'),
+    fecha: document.getElementById('fecha'),
+    asientos: document.getElementById('asientos')
+};
+// id del campo en la página para cada clave (los mensajes van en "<id>-error").
+const IDS = {
+    provinciaOrigen: 'provincia-origen', origen: 'origen', provinciaDestino: 'provincia-destino',
+    destino: 'destino', fecha: 'fecha', asientos: 'asientos'
+};
 const erroresBusqueda = document.getElementById('errores-busqueda');
-const botonBuscar = formulario?.querySelector(
-    'button[type="submit"], input[type="submit"]'
-);
+const botonBuscar = formulario?.querySelector('button[type="submit"], input[type="submit"]');
 
 let consultando = false;
+let cantones = null;
 
-// La fecha de viaje se calcula con la hora de Ecuador (America/Guayaquil).
 const obtenerFechaHoy = () => fechaHoyEcuador();
+
+/* ---------- Mensajes ---------- */
 
 function mostrarErrores(errores) {
     if (!erroresBusqueda) return;
 
     erroresBusqueda.replaceChildren();
     erroresBusqueda.hidden = errores.length === 0;
-
-    if (errores.length === 0) {
-        return;
-    }
+    if (errores.length === 0) return;
 
     const lista = document.createElement('ul');
     lista.className = 'mb-0';
-
     errores.forEach((mensaje) => {
         const elemento = document.createElement('li');
         elemento.textContent = mensaje;
         lista.appendChild(elemento);
     });
-
     erroresBusqueda.appendChild(lista);
     erroresBusqueda.focus();
 }
 
 /** Mensaje junto al campo (elemento "<id>-error"); '' lo limpia. */
-function marcarCampo(id, mensaje) {
-    const campo = document.getElementById(id);
-    const aviso = document.getElementById(`${id}-error`);
-
+function marcarCampo(clave, mensaje) {
+    const campo = campos[clave];
+    const aviso = document.getElementById(`${IDS[clave]}-error`);
     campo?.classList?.toggle('is-invalid', Boolean(mensaje));
     if (aviso) aviso.textContent = mensaje;
 }
 
-/** "2026-11-17" -> "2026-11-18" (sin depender de la zona horaria del equipo). */
-function diaSiguiente(fechaISO) {
-    const [anio, mes, dia] = fechaISO.split('-').map(Number);
-    return new Date(Date.UTC(anio, mes - 1, dia + 1)).toISOString().slice(0, 10);
+/* ---------- Provincia -> cantón ---------- */
+
+function ponerCantones(selectProvincia, selectCanton, porDefecto = '') {
+    if (!selectProvincia?.value || !cantones) {
+        vaciarCombo(selectCanton, 'Primero elige la provincia');
+        return;
+    }
+    ponerOpciones(selectCanton, cantones.filter(c => String(c.provincia_id) === String(selectProvincia.value)), {
+        inicial: 'Elige el cantón...',
+        texto: etiquetaCanton,
+        porDefecto,
+        unica: false
+    });
 }
 
-/**
- * Cambio 4: la búsqueda ya no trae viajes que salieron. Si para hoy no
- * queda ninguno, se dice claramente y se ofrece buscar mañana.
- */
+async function cargarLugares(inicial) {
+    if (!campos.provinciaOrigen || !campos.provinciaDestino) return;
+
+    vaciarCombo(campos.origen, 'Primero elige la provincia');
+    vaciarCombo(campos.destino, 'Primero elige la provincia');
+
+    try {
+        cantones = await obtenerCantones();
+    } catch (error) {
+        console.error('No se pudieron cargar los cantones:', error);
+        cantones = null;
+    }
+
+    // Provincia de los cantones que llegan en la dirección (repetir una búsqueda).
+    const provinciaDe = id => cantones?.find(c => String(c.id) === String(id))?.provincia_id ?? '';
+    const comun = {
+        cargar: obtenerProvincias,
+        unica: false,
+        vacio: 'No hay provincias disponibles',
+        error: 'No se pudieron cargar las provincias.'
+    };
+
+    await Promise.all([
+        llenarCombo(campos.provinciaOrigen, { ...comun, inicial: 'Provincia...', porDefecto: provinciaDe(inicial.origen) }),
+        llenarCombo(campos.provinciaDestino, { ...comun, inicial: 'Provincia...', porDefecto: provinciaDe(inicial.destino) })
+    ]);
+
+    ponerCantones(campos.provinciaOrigen, campos.origen, inicial.origen);
+    ponerCantones(campos.provinciaDestino, campos.destino, inicial.destino);
+}
+
+/* ---------- Sin viajes hoy: ofrecer mañana ---------- */
+
+/** Cambio 4: si para hoy ya no queda ningún viaje, se dice y se ofrece buscar mañana. */
 function mostrarSinViajesHoy() {
     const estado = document.getElementById('estado-resultados');
     const tarjetas = document.getElementById('tarjetas-viajes');
     if (!estado || !tarjetas) return;
 
     const manana = diaSiguiente(obtenerFechaHoy());
-    const [anio, mes, dia] = manana.split('-');
-
     estado.textContent = 'Ya no quedan viajes para hoy en esta ruta.';
 
     const columna = document.createElement('div');
     columna.className = 'col-12';
     const sugerencia = document.createElement('p');
     sugerencia.className = 'mb-2';
-    sugerencia.textContent = 'Los viajes de hoy ya salieron. Puedes buscar la misma ruta para mañana.';
+    sugerencia.textContent = 'Los viajes de hoy ya salieron o están llenos. Puedes buscar la misma ruta para mañana.';
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = 'btn btn-outline-primary';
-    boton.textContent = `Buscar mañana (${dia}/${mes}/${anio})`;
+    boton.textContent = `Buscar mañana (${fechaCorta(manana)})`;
     boton.addEventListener('click', () => {
-        fecha.value = manana;
+        campos.fecha.value = manana;
         marcarCampo('fecha', '');
         formulario.requestSubmit();
     });
@@ -85,139 +139,73 @@ function mostrarSinViajesHoy() {
     tarjetas.replaceChildren(columna);
 }
 
-// Origen y destino comparten una sola consulta; si falla, el reintento vuelve a consultar.
-let pedidoCiudades = null;
-
-function ciudadesDisponibles() {
-    pedidoCiudades ??= obtenerCiudades().catch((error) => {
-        pedidoCiudades = null;
-        throw error;
-    });
-
-    return pedidoCiudades;
-}
-
-function cargarCiudades() {
-    if (!origen || !destino) return;
-
-    // No se eligen solas aunque haya una sola ciudad: origen y destino quedarían iguales.
-    const comun = {
-        cargar: ciudadesDisponibles,
-        unica: false,
-        vacio: 'No hay ciudades disponibles',
-        error: 'No se pudieron cargar las ciudades.',
-    };
-
-    llenarCombo(origen, { ...comun, inicial: '¿De dónde sales?' });
-    llenarCombo(destino, { ...comun, inicial: '¿A dónde vas?' });
-}
+/* ---------- Inicio ---------- */
 
 if (formulario) {
-    if (fecha) {
-        const hoy = obtenerFechaHoy();
-        fecha.min = hoy;
-        if (!fecha.value) fecha.value = hoy;
-    }
+    const hoy = obtenerFechaHoy();
+    const inicial = busquedaDesdeUrl(globalThis.location?.search ?? '', hoy);
 
-    cargarCiudades();
+    if (campos.fecha) {
+        campos.fecha.min = hoy;
+        if (!campos.fecha.value) campos.fecha.value = inicial.fecha;
+    }
+    if (campos.asientos && !campos.asientos.value) campos.asientos.value = inicial.asientos;
+
+    void cargarLugares(inicial).then(() => {
+        // Con origen y destino en la dirección (por ejemplo, al volver), se busca sola.
+        if (inicial.origen && inicial.destino && campos.origen.value && campos.destino.value) formulario.requestSubmit?.();
+    });
+
+    campos.provinciaOrigen?.addEventListener('change', () => {
+        marcarCampo('origen', '');
+        ponerCantones(campos.provinciaOrigen, campos.origen);
+    });
+    campos.provinciaDestino?.addEventListener('change', () => {
+        marcarCampo('destino', '');
+        ponerCantones(campos.provinciaDestino, campos.destino);
+    });
 
     // Al corregir un campo se quita su mensaje.
-    [origen, destino, fecha].forEach((campo) => {
-        campo?.addEventListener?.('change', () => marcarCampo(campo.id, ''));
+    Object.keys(campos).forEach((clave) => {
+        campos[clave]?.addEventListener?.('change', () => marcarCampo(clave, ''));
     });
 
     formulario.addEventListener('submit', (evento) => {
         evento.preventDefault();
+        if (consultando) return;
 
-        if (consultando) {
-            return;
-        }
+        const hoyAhora = obtenerFechaHoy();
+        if (campos.fecha) campos.fecha.min = hoyAhora;
 
-        const hoy = obtenerFechaHoy();
-        if (fecha) fecha.min = hoy;
+        const valores = Object.fromEntries(Object.entries(campos).map(([clave, campo]) => [clave, campo?.value ?? '']));
+        const errores = revisarBusqueda(valores, hoyAhora);
 
-        const errores = [];
-        const porCampo = { origen: '', destino: '', fecha: '' };
-        const agregar = (campo, mensaje) => {
-            errores.push(mensaje);
-            porCampo[campo] ||= mensaje;
-        };
+        Object.keys(campos).forEach(clave => marcarCampo(clave, errores[clave] ?? ''));
+        mostrarErrores(Object.values(errores));
+        if (Object.keys(errores).length > 0) return;
 
-        if (!origen?.value) {
-            agregar('origen', 'Selecciona una ciudad de origen.');
-        }
-
-        if (!destino?.value) {
-            agregar('destino', 'Selecciona una ciudad de destino.');
-        }
-
-        if (!fecha?.value) {
-            agregar('fecha', 'Selecciona una fecha de viaje válida.');
-        } else if (fecha.value < hoy) {
-            agregar('fecha', 'La fecha de viaje no puede ser anterior a hoy.');
-        }
-
-        if (origen?.value && destino?.value && origen.value === destino.value) {
-            agregar('destino', 'El origen y el destino deben ser diferentes.');
-        }
-
-        // Mensaje junto a cada campo; el recuadro de arriba los resume.
-        Object.entries(porCampo).forEach(([campo, mensaje]) => marcarCampo(campo, mensaje));
-        mostrarErrores(errores);
-
-        if (errores.length > 0) {
-            return;
-        }
-
-        // La base guarda nombres de ciudades, no los IDs del formulario.
-        const criterios = {
-            origen: origen.options[origen.selectedIndex].text.trim(),
-            destino: destino.options[destino.selectedIndex].text.trim(),
-            fecha: fecha.value,
-        };
-
-        formulario.dispatchEvent(
-            new CustomEvent('busqueda:validada', {
-                detail: criterios,
-            })
-        );
+        formulario.dispatchEvent(new CustomEvent('busqueda:validada', { detail: criteriosBusqueda(valores) }));
     });
 
     formulario.addEventListener('busqueda:validada', async (evento) => {
-        if (consultando) {
-            return;
-        }
+        if (consultando) return;
 
         consultando = true;
-
-        if (botonBuscar) {
-            botonBuscar.disabled = true;
-        }
-
+        if (botonBuscar) botonBuscar.disabled = true;
         formulario.setAttribute('aria-busy', 'true');
         mostrarErrores([]);
-
         formulario.dispatchEvent(new CustomEvent('busqueda:cargando'));
 
         try {
             const viajes = await buscarViajes(evento.detail);
 
-            formulario.dispatchEvent(
-                new CustomEvent('busqueda:resultados', {
-                    detail: viajes,
-                })
-            );
+            formulario.dispatchEvent(new CustomEvent('busqueda:resultados', { detail: viajes }));
 
-            if (viajes.length === 0 && evento.detail.fecha === obtenerFechaHoy()) {
-                mostrarSinViajesHoy();
-            }
+            if (viajes.length === 0 && evento.detail.fecha === obtenerFechaHoy()) mostrarSinViajesHoy();
         } catch (error) {
-            console.error('Error al consultar viajes en Supabase:', error);
+            console.error('Error al buscar viajes:', error);
             formulario.dispatchEvent(new CustomEvent('busqueda:error'));
-
-            mostrarErrores([
-                'No se pudo completar la búsqueda. Inténtalo nuevamente.',
-            ]);
+            mostrarErrores(['No se pudo completar la búsqueda. Revisa tu conexión e inténtalo nuevamente.']);
 
             const seccion = document.getElementById('resultados-busqueda');
             const estado = document.getElementById('estado-resultados');
@@ -225,11 +213,7 @@ if (formulario) {
             if (estado) estado.textContent = 'No se pudo completar la búsqueda.';
         } finally {
             consultando = false;
-
-            if (botonBuscar) {
-                botonBuscar.disabled = false;
-            }
-
+            if (botonBuscar) botonBuscar.disabled = false;
             formulario.removeAttribute('aria-busy');
         }
     });

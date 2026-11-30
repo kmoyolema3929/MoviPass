@@ -153,14 +153,9 @@ async function iniciar() {
     const rol = await exigirRoles(['bus', 'oficinista', 'cooperativa', 'administrador']);
     if (!rol) return;
 
-    // Volver: el usuario bus a sus viajes; el oficinista y el gerente a la lista de recaudación.
-    if (rol !== 'bus') {
-        $('marca').textContent = rol === 'oficinista' ? 'MoviPass - Oficinista'
-            : rol === 'cooperativa' ? 'MoviPass - Cooperativa' : 'MoviPass - Administrador';
-        $('marca').href = `../${rol}/index.html`;
-        $('btnVolver').href = '../oficinista/recaudacion-ruta.html';
-        document.body.classList.remove('app-bus');
-    }
+    // El oficinista, el gerente y el administrador la ven con el diseño normal;
+    // vuelven a la lista desde «Recaudación en ruta» del menú (cambio 1).
+    if (rol !== 'bus') document.body.classList.remove('app-bus');
 
     if (!viajeId) {
         mostrarAlerta('Falta el viaje. Ábrelo desde la lista de viajes.', 'warning');

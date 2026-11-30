@@ -100,38 +100,32 @@ test('mensajes de error de la cuenta y de la base', async () => {
 });
 
 test('pantallas: obligatorios con * y opcionales con (opcional)', () => {
-    const oficinistas = leer('frontend/pages/cooperativa/gestor-oficinistas.html');
-    const usuariosBus = leer('frontend/pages/cooperativa/gestor-usuarios-bus.html');
+    // Cambio 1: los oficinistas y los usuarios bus están en una sola página, «Mi personal».
+    const personal = leer('frontend/pages/cooperativa/personal.html');
 
     for (const etiqueta of ['Nombres \\*', 'Apellidos \\*', 'Cédula \\*', 'Ubicación de la oficina \\*',
-        'Correo electrónico \\*', 'Contraseña temporal \\*']) {
-        assert.match(oficinistas, new RegExp(`>${etiqueta}<`));
+        'Función \\*', 'Teléfono \\(opcional\\)', 'Correo electrónico \\*', 'Contraseña temporal \\*']) {
+        assert.match(personal, new RegExp(`>${etiqueta}<`));
     }
 
-    for (const etiqueta of ['Cédula \\*', 'Nombres \\*', 'Apellidos \\*', 'Función \\*', 'Teléfono \\(opcional\\)',
-        'Correo electrónico \\*', 'Contraseña \\*']) {
-        assert.match(usuariosBus, new RegExp(`>${etiqueta}<`));
-    }
+    assert.match(personal, /<th>Ubicación o función<\/th>/);
+    assert.match(personal, /<th>Bus asignado<\/th>/);
 
-    assert.match(oficinistas, /<th>Ubicación de la oficina<\/th>/);
-    assert.match(usuariosBus, /<th>Bus asignado<\/th>/);
-
-    // Cambio 3: fecha de nacimiento, nota de obligatorios y "Asignar una cuenta existente".
+    // Cambio 3: fecha de nacimiento, nota de obligatorios y asignar una cuenta existente.
     const gerentes = leer('frontend/pages/administrador/gestor-gerentes.html');
-    for (const pagina of [oficinistas, usuariosBus, gerentes]) {
+    for (const pagina of [personal, gerentes]) {
         assert.match(pagina, />Fecha de nacimiento \*</);
         assert.match(pagina, /\* Campo obligatorio/);
     }
-    for (const pagina of [oficinistas, usuariosBus]) {
-        assert.match(pagina, />Asignar una cuenta existente</);
-    }
+    assert.match(personal, />Asignar cuenta existente</);
     assert.match(gerentes, />Teléfono \(opcional\)</);
     assert.doesNotMatch(gerentes, /0999999999/);
 });
 
-test('el panel de la cooperativa enlaza oficinistas y usuarios bus', () => {
+test('el panel de la cooperativa enlaza «Mi personal» y las direcciones antiguas llevan ahí', () => {
     const panel = leer('frontend/pages/cooperativa/index.html');
 
-    assert.match(panel, /href="gestor-oficinistas\.html"/);
-    assert.match(panel, /href="gestor-usuarios-bus\.html"/);
+    assert.match(panel, /href="personal\.html"/);
+    assert.match(leer('frontend/pages/cooperativa/gestor-oficinistas.html'), /personal\.html\?tipo=oficinista/);
+    assert.match(leer('frontend/pages/cooperativa/gestor-usuarios-bus.html'), /personal\.html\?tipo=bus/);
 });

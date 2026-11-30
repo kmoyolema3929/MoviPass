@@ -7,9 +7,10 @@ import { limpiarTexto } from '../../js/reglasCuenta.js';
 import { revisarMotivoRechazo } from '../../js/reglasCompra.js';
 import { esComprobanteNuevo, textoBus, textoPendientes } from '../../js/reglasOperacion.js';
 import { crearBoletoImpreso, datosBoleto } from '../../js/boletoImpreso.js';
+import { obtenerSesion } from '../../js/auth.js';
 
 const COLUMNAS = `
-    id, metodo_pago, estado, total, comprobante_ruta, comprobante_subido_en, creado_en, vence_en,
+    id, comprador_id, metodo_pago, estado, total, comprobante_ruta, comprobante_subido_en, creado_en, vence_en,
     viajes ( fecha, frecuencias ( origen, destino, hora ), buses ( placa, numero_interno ) ),
     boletos ( numero_asiento, pasajero_nombres, pasajero_apellidos, pasajero_cedula, tipo_pasajero, precio, estado, codigo )
 `;
@@ -25,6 +26,7 @@ let tipos = [];
 let compraARechazar = null;
 let idsEnBandeja = new Set(); // compras pendientes de validación que ya se ven
 let recargaPendiente = null;
+let miId = null; // cambio 1: el oficinista también compra; su propia compra la valida otro oficinista
 
 const METODOS = { deposito: 'Depósito', transferencia: 'Transferencia', efectivo: 'Efectivo' };
 
@@ -141,7 +143,14 @@ function dibujarPendientes(compras) {
         btnRechazar.type = 'button';
         btnRechazar.addEventListener('click', () => abrirRechazo(compra));
 
-        acciones.append(btnVer, btnAprobar, btnRechazar);
+        // Cambio 1: nadie aprueba ni rechaza su propia compra (la base también lo impide).
+        if (compra.comprador_id && compra.comprador_id === miId) {
+            izquierda.prepend(elemento('span', 'badge text-bg-secondary mb-1', 'Tu compra'));
+            acciones.append(btnVer, elemento('span', 'small text-muted align-self-center',
+                'La valida otro oficinista de tu cooperativa.'));
+        } else {
+            acciones.append(btnVer, btnAprobar, btnRechazar);
+        }
         cuerpo.append(cabecera, tabla, acciones);
         tarjeta.appendChild(cuerpo);
         lista.appendChild(tarjeta);
@@ -380,6 +389,7 @@ async function iniciar() {
     if (!rol) return;
 
     try {
+        miId = (await obtenerSesion())?.user?.id ?? null;
         ({ cooperativas } = await obtenerContextoGestion());
         idsCooperativas = cooperativas.map((c) => c.id);
 

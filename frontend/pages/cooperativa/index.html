@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Cooperativa - MoviPass</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
-        .hero { border-left: .35rem solid #0d6efd; }
+        .hero { border-left: .35rem solid var(--mp-marca); }
         .hero.listo { border-left-color: #198754; }
 
         .paso-num {
@@ -16,23 +18,32 @@
             background: #e9ecef; color: #495057;
         }
         .paso.hecho .paso-num { background: #198754; color: #fff; }
-        .paso.actual { background: #f1f6ff; }
-        .paso.actual .paso-num { background: #0d6efd; color: #fff; }
+        .paso.actual { background: var(--mp-marca-suave); }
+        .paso.actual .paso-num { background: var(--mp-marca); color: var(--mp-marca-texto); }
+        /* Cambio 1: asistente de primera vez */
+        .asistente-icono { width: 64px; height: 64px; border-radius: var(--mp-radio); background: var(--mp-marca-suave);
+            color: var(--mp-marca); display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; }
         .paso.bloqueado .paso-info { opacity: .65; }
     </style>
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="../../index.html">MoviPass - Cooperativa</a>
-            <!-- guardas.js cierra la sesión y vuelve al index raíz -->
-            <button id="btnCerrarSesion" type="button" class="btn btn-outline-light btn-sm">Cerrar Sesión</button>
-        </div>
-    </nav>
 
-    <main class="container my-4 my-md-5 flex-grow-1" style="max-width: 920px;">
-        <h1 class="h3 mb-1">Hola, <span id="nombreCoop">gerente</span></h1>
-        <p class="text-muted mb-4">Aquí ves qué te falta para vender boletos y a dónde ir ahora.</p>
+    <main class="container my-4 flex-grow-1" style="max-width: 980px;">
+        <div class="mp-cabecera">
+            <div>
+                <h1>Hola, <span id="nombreCoop">gerente</span></h1>
+                <p>Aquí ves qué te falta para vender boletos y a dónde ir ahora.</p>
+            </div>
+            <button id="btnVerAsistente" type="button" class="btn btn-outline-primary btn-sm" hidden>
+                <i class="bi bi-magic me-1" aria-hidden="true"></i>Ver el asistente
+            </button>
+        </div>
+
+        <!-- Cambio 1: avisos (comprobantes por aprobar, perfil incompleto, cupo de destacadas...) -->
+        <section id="avisosGerente" class="mp-tarjeta mb-4 p-3" aria-labelledby="tituloAvisos" hidden>
+            <h2 id="tituloAvisos" class="h6 mb-2"><i class="bi bi-bell me-1" aria-hidden="true"></i>Avisos</h2>
+            <ul id="listaAvisosGerente" class="list-unstyled mb-0 d-grid gap-2"></ul>
+        </section>
 
         <!-- Siguiente paso: lo único que necesitas mirar primero -->
         <section id="hero" class="card hero shadow-sm mb-4" aria-live="polite">
@@ -63,10 +74,7 @@
                     <div class="card-body d-flex flex-column">
                         <h3 class="h6">Mi personal</h3>
                         <p class="text-muted small">Crea las cuentas de tus oficinistas (venden en ventanilla y validan pagos) y de tus usuarios bus (chofer, controlador o dueño, que usan la app del bus).</p>
-                        <div class="d-flex flex-wrap gap-2 mt-auto">
-                            <a href="gestor-oficinistas.html" class="btn btn-outline-primary btn-sm">Gestionar oficinistas</a>
-                            <a href="gestor-usuarios-bus.html" class="btn btn-outline-primary btn-sm">Gestionar usuarios bus</a>
-                        </div>
+                        <a href="personal.html" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Ir a Mi personal</a>
                     </div>
                 </div>
             </div>
@@ -97,8 +105,58 @@
                     </div>
                 </div>
             </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h3 class="h6">Mi cooperativa</h3>
+                        <p class="text-muted small">Sube el logo y elige los colores: se ven en tus pantallas, en las de tu personal y en tus viajes de la portada.</p>
+                        <a href="mi-cooperativa.html" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Logo y colores</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h3 class="h6">Mis viajes</h3>
+                        <p class="text-muted small">Compra boletos para ti en cualquier cooperativa, sin una segunda cuenta.</p>
+                        <div class="d-flex flex-wrap gap-2 mt-auto">
+                            <a href="../cliente/buscar.html" class="btn btn-outline-primary btn-sm">Comprar boletos</a>
+                            <a href="../compra/historial.html" class="btn btn-outline-primary btn-sm">Mis compras</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </main>
+
+    <!-- Cambio 1: asistente de primera vez (se puede saltar y no vuelve a salir) -->
+    <div id="modalAsistente" class="modal fade" tabindex="-1" aria-labelledby="tituloAsistente" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h2 id="tituloAsistente" class="modal-title fs-5">Bienvenido</h2>
+                        <p id="avanceAsistente" class="small text-muted mb-0"></p>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <ol id="pasosAsistente" class="mp-pasos" aria-label="Pasos para preparar tu cooperativa"></ol>
+                    <div class="text-center">
+                        <span id="iconoAsistente" class="asistente-icono mb-3" aria-hidden="true"></span>
+                        <h3 id="pasoTitulo" class="h5"></h3>
+                        <p id="pasoTexto" class="text-muted"></p>
+                        <p id="pasoEstado" class="small fw-semibold"></p>
+                        <a id="pasoIr" class="btn btn-primary" href="#"></a>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="btnSaltarAsistente" type="button" class="btn btn-link me-auto">Saltar el asistente</button>
+                    <button id="btnAtrasAsistente" type="button" class="btn btn-outline-secondary">Atrás</button>
+                    <button id="btnSiguienteAsistente" type="button" class="btn btn-outline-primary">Siguiente</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <footer class="bg-secondary text-white text-center py-3 mt-auto">
         <div class="container"><p class="mb-0">&copy; 2026 MoviPass.</p></div>
@@ -109,6 +167,8 @@
         import { supabase } from '../../js/supabaseClient.js';
         import { obtenerBusesDeCooperativa } from '../../js/asientosService.js';
         import { avisoHojaRuta, gruposConAviso } from '../../js/reglasOperacion.js';
+        import { PASOS_ASISTENTE, debeMostrarAsistente, estadoAsistente, pasoInicial, saludoAsistente, textoAvance } from '../../js/asistente.js';
+        import { enlaceAviso } from '../../js/menus.js';
 
         const $ = id => document.getElementById(id);
         const clave = t => String(t ?? '').trim().toLowerCase();
@@ -324,6 +384,93 @@
             $('heroTexto').textContent = texto;
         }
 
+        /* ---------- Cambio 1: asistente de primera vez ---------- */
+        let progreso = null;
+        let pasoActual = 0;
+        const modalAsistente = bootstrap.Modal.getOrCreateInstance($('modalAsistente'));
+
+        function pintarAsistente() {
+            const pasos = estadoAsistente(progreso);
+            const paso = pasos[pasoActual];
+
+            $('tituloAsistente').textContent = saludoAsistente(progreso);
+            $('avanceAsistente').textContent = textoAvance(progreso);
+            $('pasosAsistente').replaceChildren(...pasos.map((p, i) => {
+                const li = el('li', p.hecho ? 'hecho' : '', p.titulo);
+                if (i === pasoActual) li.setAttribute('aria-current', 'step');
+                return li;
+            }));
+
+            $('iconoAsistente').replaceChildren(el('i', `bi bi-${paso.icono}`));
+            $('pasoTitulo').textContent = `${pasoActual + 1}. ${paso.titulo}`;
+            $('pasoTexto').textContent = paso.texto;
+            $('pasoEstado').textContent = paso.hecho ? `Listo: ya tienes ${paso.cantidad}.` : 'Todavía no tienes ninguno.';
+            $('pasoEstado').className = `small fw-semibold ${paso.hecho ? 'text-success' : 'text-muted'}`;
+            $('pasoIr').href = `../${paso.ruta}`;
+            $('pasoIr').textContent = paso.hecho ? `Ver ${paso.titulo.toLowerCase()}` : `Crear ${paso.titulo.toLowerCase()}`;
+
+            $('btnAtrasAsistente').disabled = pasoActual === 0;
+            $('btnSiguienteAsistente').textContent = pasoActual === PASOS_ASISTENTE.length - 1 ? 'Terminar' : 'Siguiente';
+        }
+
+        /** Saltar o terminar: no vuelve a salir solo (se puede abrir con «Ver el asistente»). */
+        async function cerrarAsistente() {
+            modalAsistente.hide();
+            if (progreso?.cerrado) return;
+            const { error } = await supabase.rpc('cerrar_asistente');
+            if (error) console.error('No se pudo guardar que cerraste el asistente:', error);
+            else progreso = { ...progreso, cerrado: true };
+        }
+
+        async function iniciarAsistente(cooperativaId) {
+            try {
+                const { data, error } = await supabase.rpc('progreso_asistente', { p_cooperativa_id: cooperativaId });
+                if (error) throw error;
+                progreso = data;
+                pasoActual = pasoInicial(progreso);
+                $('btnVerAsistente').hidden = false;
+                if (debeMostrarAsistente(progreso)) {
+                    pintarAsistente();
+                    modalAsistente.show();
+                }
+            } catch (err) {
+                console.error('No se pudo cargar el asistente:', err);
+            }
+        }
+
+        $('btnAtrasAsistente').addEventListener('click', () => { pasoActual = Math.max(0, pasoActual - 1); pintarAsistente(); });
+        $('btnSiguienteAsistente').addEventListener('click', () => {
+            if (pasoActual === PASOS_ASISTENTE.length - 1) { void cerrarAsistente(); return; }
+            pasoActual += 1;
+            pintarAsistente();
+        });
+        $('btnSaltarAsistente').addEventListener('click', () => void cerrarAsistente());
+        $('btnVerAsistente').addEventListener('click', () => { pintarAsistente(); modalAsistente.show(); });
+
+        /* ---------- Cambio 1: avisos ---------- */
+        async function cargarAvisos() {
+            try {
+                const { data, error } = await supabase.rpc('mis_avisos');
+                if (error) throw error;
+                const avisos = data ?? [];
+                const clases = { danger: 'mp-aviso--peligro', warning: 'mp-aviso--aviso', info: 'mp-aviso--info' };
+                $('listaAvisosGerente').replaceChildren(...avisos.map(a => {
+                    const li = el('li', `mp-aviso align-items-center ${clases[a.nivel] ?? 'mp-aviso--info'}`);
+                    li.appendChild(el('span', 'flex-grow-1', a.mensaje));
+                    const ruta = enlaceAviso(a.codigo, 'cooperativa');
+                    if (ruta) {
+                        const ir = el('a', 'btn btn-sm btn-light border', 'Ver');
+                        ir.href = `../${ruta}`;
+                        li.appendChild(ir);
+                    }
+                    return li;
+                }));
+                $('avisosGerente').hidden = avisos.length === 0;
+            } catch (err) {
+                console.warn('No se pudieron cargar los avisos:', err);
+            }
+        }
+
         if (rol) {
             const coop = await obtenerCooperativa();
 
@@ -341,6 +488,8 @@
                     pintarHero(pasos, actual, datos);
                     pintarPasos(pasos, actual);
                     pintarAvisosHojaRuta(datos.avisos);
+                    void iniciarAsistente(coop.id);
+                    void cargarAvisos();
                 } catch (err) {
                     console.error('No se pudo calcular el avance:', err);
 
