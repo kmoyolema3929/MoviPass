@@ -5,21 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reportes de la Cooperativa - MoviPass</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../../css/styles.css">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="index.html">MoviPass - Cooperativa</a>
-            <div class="d-flex gap-2">
-                <a href="index.html" class="btn btn-outline-light btn-sm">&larr; Volver al Panel</a>
-                <!-- guardas.js cierra la sesión y vuelve al inicio -->
-                <button id="btnCerrarSesion" type="button" class="btn btn-outline-light btn-sm">Cerrar Sesión</button>
-            </div>
-        </div>
-    </nav>
 
-    <main class="container my-5 flex-grow-1">
+    <main class="container my-4 flex-grow-1">
         <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
             <div>
                 <h1 class="h2 mb-1">Reportes de <span id="nombreCoop">tu cooperativa</span></h1>
@@ -42,6 +33,50 @@
         </div>
 
         <div id="alertContainer" class="mb-3"></div>
+
+        <!-- Cambio 1: ingresos, boletos, recaudación por bus y por socio, y pasajeros en ruta (reporte_cooperativa) -->
+        <section id="seccionReporte" class="mp-tarjeta mb-4" aria-labelledby="tituloReporte">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+                <div>
+                    <h2 id="tituloReporte" class="h5 mb-1">Ingresos y boletos por fecha de viaje</h2>
+                    <p class="small text-muted mb-0">Boletos pagados (aplicación, oficina y en ruta) de los viajes entre esas fechas. Máximo 92 días.</p>
+                </div>
+                <form id="formReporte" class="d-flex flex-wrap align-items-start gap-2" novalidate>
+                    <div>
+                        <label for="reporteDesde" class="form-label small mb-1">Desde *</label>
+                        <input id="reporteDesde" type="date" class="form-control form-control-sm" data-campo="desde" required>
+                        <div class="invalid-feedback" data-error="desde"></div>
+                    </div>
+                    <div>
+                        <label for="reporteHasta" class="form-label small mb-1">Hasta *</label>
+                        <input id="reporteHasta" type="date" class="form-control form-control-sm" data-campo="hasta" required>
+                        <div class="invalid-feedback" data-error="hasta"></div>
+                    </div>
+                    <div class="d-flex gap-2 pt-4">
+                        <button id="btnReporte" type="submit" class="btn btn-primary btn-sm">Consultar</button>
+                        <button id="btnCsv" type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                            <i class="bi bi-download me-1" aria-hidden="true"></i>CSV por bus
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <p id="estadoReporte" class="small text-muted" role="status" aria-live="polite"></p>
+            <div id="cifrasReporte" class="row g-2 mb-3"></div>
+            <div class="row g-3">
+                <div class="col-xl-7">
+                    <h3 class="h6">Recaudación por bus</h3>
+                    <div id="tablaPorBus"></div>
+                </div>
+                <div class="col-xl-5">
+                    <h3 class="h6">Recaudación por socio</h3>
+                    <div id="tablaPorSocio"></div>
+                    <h3 class="h6 mt-3">Por canal de venta</h3>
+                    <div id="tablaPorOrigen"></div>
+                </div>
+            </div>
+            <h3 class="h6 mt-3">Por día de viaje</h3>
+            <div id="tablaPorDia"></div>
+        </section>
 
         <div class="row g-3 mb-2" id="resumen"></div>
         <p id="estadoCarga" class="text-muted small" role="status" aria-live="polite"></p>
@@ -549,5 +584,7 @@
 
         iniciar();
     </script>
+    <!-- Cambio 1: reporte por fechas (ingresos, por bus, por socio y en ruta) -->
+    <script type="module" src="../../js/reporteGerente.js"></script>
 </body>
 </html>
