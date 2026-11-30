@@ -1,98 +1,41 @@
+// frontend/js/consultaBusqueda.js
+// Consultas del buscador (cambio 1). Se usan las funciones de la base
+// buscar_viajes() y detalle_viaje_publico(): funcionan sin sesión, solo
+// devuelven viajes a la venta y solo campos seguros. Así el cliente, el
+// visitante y el personal que compra para sí mismo ven los viajes de
+// cualquier cooperativa sin abrir la lectura de las tablas.
+
 import { supabase } from './supabaseClient.js';
+import { viajeDesdeFila } from './filtrosBusqueda.js';
 
 /**
- * Ciudades que tienen al menos una frecuencia activa.
- * Se usan para llenar los selectores de origen y destino.
- * @returns {Promise<string[]>}
+ * @param {{origenCantonId: number, destinoCantonId: number, fecha: string, asientos: number}} criterios
+ * @returns {Promise<object[]>} viajes para las tarjetas (ver viajeDesdeFila)
  */
-export async function obtenerCiudades() {
-    const { data, error } = await supabase
-        .from('frecuencias')
-        .select('origen, destino')
-        .eq('activa', true);
+export async function buscarViajes({ origenCantonId, destinoCantonId, fecha, asientos }) {
+    const { data, error } = await supabase.rpc('buscar_viajes', {
+        p_origen_canton_id: origenCantonId,
+        p_destino_canton_id: destinoCantonId,
+        p_fecha: fecha,
+        p_asientos: asientos
+    });
 
     if (error) throw error;
-
-    const ciudades = new Set();
-
-    for (const frecuencia of data ?? []) {
-        if (frecuencia.origen) ciudades.add(String(frecuencia.origen).trim());
-        if (frecuencia.destino) ciudades.add(String(frecuencia.destino).trim());
-    }
-
-    return [...ciudades]
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b, 'es'));
+    return (data ?? []).map(viajeDesdeFila);
 }
 
-export async function buscarViajes({ origen, destino, fecha }) {
-    const { data, error } = await supabase
-        .from('viajes')
-        .select(`
-            id,
-            fecha,
-            precio,
-            frecuencia:frecuencias!inner (
-                origen,
-                destino,
-                hora
-            ),
-            bus:buses (
-                id,
-                tipo_bus,
-                cooperativa:cooperativas (
-                    id,
-                    nombre
-                )
-            )
-        `)
-        .eq('frecuencia.origen', origen)
-        .eq('frecuencia.destino', destino)
-        .eq('fecha', fecha)
-        // Cambio 4: solo viajes a la venta (no salieron según la hora de
-        // Ecuador, ni están en curso o finalizados). Columna calculada
-        // public.a_la_venta; la política de lectura aplica la misma regla.
-        .eq('a_la_venta', true);
+/**
+ * Detalle de un viaje a la venta: datos, cooperativa, bus (con foto), asientos,
+ * distribución de la plantilla (baño, pasillo...) y asientos ocupados.
+ * @returns {Promise<object|null>} null si ya no está a la venta.
+ */
+export async function detalleViaje(viajeId) {
+    const { data, error } = await supabase.rpc('detalle_viaje_publico', { p_viaje_id: viajeId });
+    if (error) throw error;
+    return data ?? null;
+}
 
-    if (error) {
-        throw error;
-    }
-
-    return (data ?? [])
-        .sort((a, b) => String(a.frecuencia?.hora ?? '').localeCompare(String(b.frecuencia?.hora ?? '')))
-        .map((viaje) => {
-            const frecuencia = viaje.frecuencia;
-            const bus = viaje.bus;
-            const cooperativa = bus?.cooperativa;
-
-            if (!frecuencia || !bus || !cooperativa) {
-                throw new Error(
-                    'No se pudieron consultar los datos relacionados del viaje. Revisa los permisos de lectura de buses y cooperativas.'
-                );
-            }
-
-            const precio = Number(viaje.precio);
-
-            if (
-                viaje.precio === null ||
-                viaje.precio === '' ||
-                !Number.isFinite(precio)
-            ) {
-                throw new Error('El viaje tiene un precio inválido.');
-            }
-
-            return {
-                id: String(viaje.id),
-                origen: frecuencia.origen,
-                destino: frecuencia.destino,
-                fecha: viaje.fecha,
-                hora: frecuencia.hora,
-                salidaEn: `${viaje.fecha}T${frecuencia.hora}-05:00`,
-                precio,
-                busId: String(bus.id),
-                tipoBusNombre: bus.tipo_bus,
-                cooperativaId: String(cooperativa.id),
-                cooperativaNombre: cooperativa.nombre,
-            };
-        });
+/** URL pública de la foto del bus (bucket público fotos-buses). */
+export function urlFotoBus(ruta) {
+    return ruta ? supabase.storage.from('fotos-buses').getPublicUrl(ruta).data.publicUrl : '';
 }

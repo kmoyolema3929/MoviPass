@@ -3,8 +3,8 @@ import { exigirRoles } from './guardas.js';
 import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
 import { leerViajeId, urlResumenCompra } from './rutasCompra.js';
-import { obtenerCeldasEspecialesDeBus } from './asientosService.js';
-import { claseTipoAsiento, columnasDelMapa, crearAsientoBloqueado, crearCeldaEspecial } from './celdasEspeciales.js';
+import { claseTipoAsiento, columnasDelMapa, crearAsientoBloqueado, crearCeldaEspecial, especialesPorPiso } from './celdasEspeciales.js';
+import { ROLES_COMPRADORES } from './menus.js';
 import { mensajeErrorBase } from './erroresBase.js';
 import { fechaHoyEcuador } from './combos.js';
 import { limpiarAlEscribir, mostrarErrores } from './formularios.js';
@@ -34,50 +34,42 @@ function textoSuave(texto, clase = 'text-muted') {
     return p;
 }
 
+/**
+ * Cambio 1: el viaje, sus asientos y la distribución de la plantilla (baño,
+ * pasillo...) llegan de detalle_viaje_publico(), que solo devuelve viajes a
+ * la venta y campos seguros. Así funciona igual para el cliente y para el
+ * personal que compra en cualquier cooperativa (por RLS, el gerente solo lee
+ * los viajes de sus buses).
+ */
 async function cargarViaje(viajeId) {
-    const { data, error } = await supabase
-        .from('viajes')
-        .select(`
-            id, fecha, precio, bus_id, estado_operativo,
-            frecuencia:frecuencias ( origen, destino, hora ),
-            hoja:hojas_ruta ( estado ),
-            bus:buses (
-                placa,
-                numero_interno,
-                tipo_bus,
-                cooperativa:cooperativas ( nombre )
-            )
-        `)
-        .eq('id', viajeId)
-        .maybeSingle();
+    const { data, error } = await supabase.rpc('detalle_viaje_publico', { p_viaje_id: viajeId });
 
     if (error) throw error;
-    if (!data) throw new Error('El viaje no existe o ya no está disponible.');
-
-    if (!data.frecuencia || !data.bus) {
-        throw new Error('No se pudieron cargar los datos del viaje. Inténtalo de nuevo.');
-    }
+    if (!data?.viaje || !data.bus) throw new Error('Este viaje ya salió o ya no está a la venta. Busca otro horario.');
 
     viaje = {
-        id: data.id,
-        fecha: data.fecha,
-        precio: Number(data.precio),
-        hora: data.frecuencia.hora,
-        origen: data.frecuencia.origen,
-        destino: data.frecuencia.destino,
-        busId: data.bus_id,
+        id: data.viaje.id,
+        fecha: data.viaje.fecha,
+        precio: Number(data.viaje.precio),
+        hora: data.viaje.hora,
+        origen: data.viaje.origen,
+        destino: data.viaje.destino,
         busPlaca: data.bus.placa,
         busNumero: data.bus.numero_interno ?? '',
         tipoBus: data.bus.tipo_bus,
-        cooperativaNombre: data.bus.cooperativa?.nombre ?? 'Cooperativa',
+        cooperativaNombre: data.cooperativa?.nombre ?? 'Cooperativa',
     };
 
-    // Fecha y hora de Ecuador: un viaje que ya salió, en curso o finalizado no se vende.
+    asientos = [...(data.asientos ?? [])].sort((a, b) => Number(a.numero) - Number(b.numero));
+    // El baño, el pasillo y la puerta no son asientos: solo se dibujan.
+    especiales = especialesPorPiso(data.distribucion);
+
+    // Fecha y hora de Ecuador: si el viaje sale mientras se elige, ya no se vende.
     const vendible = viajesVendibles([{
-        fecha: data.fecha,
-        estado_operativo: data.estado_operativo,
-        hojas_ruta: data.hoja ?? null,
-        frecuencias: { hora: data.frecuencia.hora },
+        fecha: viaje.fecha,
+        estado_operativo: 'programado',
+        hojas_ruta: null,
+        frecuencias: { hora: viaje.hora },
     }], fechaHoyEcuador(), horaEcuador()).length > 0;
 
     cerrado = vendible ? '' : 'Este viaje ya salió o ya no está a la venta. Busca otro horario.';
@@ -99,26 +91,6 @@ async function cargarTipos() {
     if (error) throw error;
     // Solo las tarifas activas (la base rechaza las demás).
     tipos = (data ?? []).filter((t) => t.activo !== false);
-}
-
-async function cargarAsientos() {
-    const { data, error } = await supabase
-        .from('asientos')
-        .select('numero, piso, fila, columna, tipo')
-        .eq('bus_id', viaje.busId)
-        .order('numero', { ascending: true });
-
-    if (error) throw error;
-    asientos = data ?? [];
-
-    // El baño no es un asiento: solo se dibuja. Si no se puede leer, el mapa sigue
-    // funcionando sin él (la base igual rechaza vender esa posición).
-    try {
-        especiales = await obtenerCeldasEspecialesDeBus(viaje.busId);
-    } catch (errorEspeciales) {
-        console.warn('No se pudo cargar el baño del bus:', errorEspeciales);
-        especiales = new Map();
-    }
 }
 
 async function actualizarOcupados() {
@@ -364,7 +336,6 @@ $('btnContinuar').addEventListener('click', () => {
             hora: viaje.hora,
             origen: viaje.origen,
             destino: viaje.destino,
-            busId: viaje.busId,
             busPlaca: viaje.busPlaca,
             busNumero: viaje.busNumero,
             tipoBus: viaje.tipoBus,
@@ -380,7 +351,8 @@ $('btnContinuar').addEventListener('click', () => {
 });
 
 async function iniciar() {
-    const rol = await exigirRoles(['cliente']);
+    // Cambio 1: el cliente y el personal (para sí mismos) compran; hace falta el perfil completo.
+    const rol = await exigirRoles(ROLES_COMPRADORES, undefined, undefined, { exigirPerfilCompleto: true });
     if (!rol) return;
 
     const viajeId = leerViajeId(window.location.search);
@@ -395,7 +367,7 @@ async function iniciar() {
 
     try {
         await cargarViaje(viajeId);
-        await Promise.all([cargarAsientos(), cargarTipos()]);
+        await cargarTipos();
         await actualizarOcupados();
         dibujarMapa();
 

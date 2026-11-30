@@ -2,9 +2,11 @@
 // Portada pública (cambio 5): carrusel de banners y "Viajes destacados".
 // Se ve sin iniciar sesión: usa banners_inicio() y destacadas_inicio(), que
 // devuelven solo campos seguros. Si no hay datos (o falla), la sección no se muestra.
+// Cambio 1: las tarjetas destacadas muestran el logo y los colores de la cooperativa.
 
 import { supabase } from './supabaseClient.js';
 import { fechaHoyEcuador } from './destacadas.js';
+import { iniciales, variablesMarca } from './marcaCooperativa.js';
 
 const $ = id => document.getElementById(id);
 
@@ -83,26 +85,33 @@ function fechaTexto(fechaISO) {
     return `${d}/${m}/${y}`;
 }
 
-function iniciales(nombre) {
-    return String(nombre ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || '★';
-}
-
 function tarjeta(v, hoy) {
     const columna = el('div', 'col-12 col-md-6 col-xl-4');
-    const card = el('article', 'card h-100 shadow-sm border-0');
+    const card = el('article', 'card h-100 mp-viaje');
+    // Colores de la cooperativa solo en su tarjeta (cambio 1).
+    for (const [nombre, valor] of Object.entries(variablesMarca(v))) card.style.setProperty(nombre, valor);
     const cuerpo = el('div', 'card-body d-flex flex-column');
 
-    // Encabezado: logo (llega en el cambio 1; por ahora las iniciales) y nombre.
+    // Encabezado: logo de la cooperativa (cambio 1; sin logo, sus iniciales) y nombre.
     const cabecera = el('div', 'd-flex align-items-center gap-2 mb-2');
-    const logo = el('span', 'logo-cooperativa', iniciales(v.cooperativa));
+    const logo = el('span', 'mp-logo');
     logo.setAttribute('aria-hidden', 'true');
+    if (v.logo_url) {
+        const img = el('img');
+        img.src = v.logo_url;
+        img.alt = '';
+        img.loading = 'lazy';
+        logo.appendChild(img);
+    } else {
+        logo.textContent = iniciales(v.cooperativa);
+    }
     cabecera.append(logo, el('h3', 'h6 mb-0 text-break', v.cooperativa));
     cuerpo.appendChild(cabecera);
 
-    cuerpo.appendChild(el('p', 'h5 card-title mb-1', `${v.origen} → ${v.destino}`));
+    cuerpo.appendChild(el('p', 'mp-viaje__ruta mb-1', `${v.origen} → ${v.destino}`));
     const cuando = v.fecha === hoy ? 'Hoy' : `Mañana ${fechaTexto(v.fecha)}`;
     cuerpo.appendChild(el('p', 'text-muted mb-2', `${cuando} · ${String(v.hora).slice(0, 5)}`));
-    cuerpo.appendChild(el('p', 'fs-5 fw-bold text-primary mb-3', `Desde $${Number(v.precio_base).toFixed(2)}`));
+    cuerpo.appendChild(el('p', 'mp-viaje__precio mb-3', `Desde $${Number(v.precio_base).toFixed(2)}`));
 
     const enlace = el('a', 'btn btn-primary mt-auto', 'Ver asientos');
     const url = new URL(RUTA_ASIENTOS);
