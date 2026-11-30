@@ -15,6 +15,8 @@ import {
 } from './reglasCuenta.js';
 import { mensajeErrorBase } from './erroresBase.js';
 import { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos } from './formularios.js';
+import { FOTO_PERFIL, iniciales, rutaFotoPerfil, validarImagen } from './marcaCooperativa.js';
+import { actualizarFotoEnMarco, urlFotoPerfil } from './diseno.js';
 
 const ROLES = ['administrador', 'cooperativa', 'oficinista', 'cliente', 'bus'];
 const NOMBRES_ROL = {
@@ -38,7 +40,24 @@ const campos = {
 
 let perfil = null;
 let sugerencia = null;
-const veniaACompletar = new URLSearchParams(window.location.search).get('completar') === '1';
+const parametros = new URLSearchParams(window.location.search);
+const veniaACompletar = parametros.get('completar') === '1';
+
+/**
+ * Página a la que se vuelve después de completar el perfil (la compra que lo
+ * pidió). Solo rutas del mismo sitio dentro de /pages/.
+ */
+function paginaDeVuelta() {
+    const valor = parametros.get('volver');
+    if (!valor) return null;
+    try {
+        const url = new URL(valor, window.location.href);
+        if (url.origin !== window.location.origin || !url.pathname.includes('/pages/')) return null;
+        return url.href;
+    } catch {
+        return null;
+    }
+}
 
 function pintarEdad() {
     const edad = textoEdad(campos.fecha_nacimiento.value);
@@ -96,7 +115,6 @@ async function buscarNombresDeBoleto() {
 function pintarPerfil() {
     $('correoTexto').textContent = perfil.correo || '—';
     $('rolTexto').textContent = NOMBRES_ROL[perfil.rol] ?? perfil.rol;
-    $('enlacePanel').href = PANEL_POR_ROL[perfil.rol] ?? '../index.html';
 
     campos.cedula.value = perfil.cedula ?? '';
     campos.nombres.value = perfil.nombres ?? '';
@@ -120,6 +138,7 @@ async function cargar() {
     if (!perfil) return;
 
     pintarPerfil();
+    void pintarFoto();
     btnGuardar.disabled = false;
     await buscarNombresDeBoleto();
 }
@@ -155,7 +174,7 @@ form.addEventListener('submit', async (evento) => {
             perfil = await obtenerPerfilPropio();
 
             if ((veniaACompletar || teniaPendientes) && pendientesDelPerfil(perfil).length === 0) {
-                window.location.replace(PANEL_POR_ROL[perfil.rol] ?? '../index.html');
+                window.location.replace(paginaDeVuelta() ?? PANEL_POR_ROL[perfil.rol] ?? '../index.html');
                 return true;
             }
 
@@ -175,14 +194,116 @@ form.addEventListener('submit', async (evento) => {
     });
 });
 
+/* ---------- Foto de perfil (cambio 1) ---------- */
+
+const fotoInput = $('fotoInput');
+const errorFoto = $('errorFoto');
+const btnQuitarFoto = $('btnQuitarFoto');
+let ocupadoFoto = false;
+
+async function pintarFoto() {
+    const caja = $('fotoPerfil');
+    const texto = iniciales(`${perfil?.nombres ?? ''} ${perfil?.apellidos ?? ''}`);
+    btnQuitarFoto.classList.toggle('d-none', !perfil?.foto_ruta);
+
+    if (!perfil?.foto_ruta) {
+        caja.textContent = texto;
+        return;
+    }
+
+    try {
+        const img = document.createElement('img');
+        img.src = await urlFotoPerfil(perfil.foto_ruta);
+        img.alt = '';
+        caja.replaceChildren(img);
+    } catch (error) {
+        console.warn('No se pudo mostrar la foto:', error);
+        caja.textContent = texto;
+    }
+}
+
+function mostrarErrorFoto(texto) {
+    fotoInput.classList.toggle('is-invalid', Boolean(texto));
+    errorFoto.textContent = texto;
+}
+
+/** Guarda la ruta nueva (o null) y borra el archivo anterior. */
+async function guardarFoto(rutaNueva) {
+    const { data: anterior, error } = await supabase.rpc('actualizar_mi_foto', { p_ruta: rutaNueva });
+    if (error) throw error;
+
+    if (anterior) {
+        const { error: errorBorrar } = await supabase.storage.from(FOTO_PERFIL.bucket).remove([anterior]);
+        if (errorBorrar) console.warn('No se pudo borrar la foto anterior:', errorBorrar);
+    }
+
+    perfil = { ...perfil, foto_ruta: rutaNueva };
+    await pintarFoto();
+    actualizarFotoEnMarco(rutaNueva ? await urlFotoPerfil(rutaNueva) : '', perfil);
+}
+
+fotoInput.addEventListener('change', async () => {
+    const archivo = fotoInput.files[0];
+    mostrarErrorFoto('');
+    if (!archivo || ocupadoFoto || !perfil) return;
+
+    const problema = validarImagen(archivo, FOTO_PERFIL, 'La foto');
+    if (problema) {
+        mostrarErrorFoto(problema);
+        return;
+    }
+
+    ocupadoFoto = true;
+    fotoInput.disabled = true;
+    const ruta = rutaFotoPerfil(perfil.id, crypto.randomUUID(), archivo.type);
+
+    try {
+        const { error } = await supabase.storage.from(FOTO_PERFIL.bucket)
+            .upload(ruta, archivo, { contentType: archivo.type, upsert: false });
+        if (error) throw error;
+
+        try {
+            await guardarFoto(ruta);
+        } catch (error) {
+            // Si no se guardó en el perfil, no se deja el archivo suelto.
+            await supabase.storage.from(FOTO_PERFIL.bucket).remove([ruta]);
+            throw error;
+        }
+        mostrarAlerta('Tu foto se guardó.', 'success');
+    } catch (error) {
+        console.error('No se pudo guardar la foto:', error);
+        mostrarErrorFoto(mensajeErrorBase(error, 'guardar la foto'));
+    } finally {
+        ocupadoFoto = false;
+        fotoInput.disabled = false;
+        fotoInput.value = '';
+    }
+});
+
+btnQuitarFoto.addEventListener('click', async () => {
+    if (ocupadoFoto || !perfil?.foto_ruta) return;
+    if (!confirm('¿Quitar tu foto de perfil?')) return;
+
+    ocupadoFoto = true;
+    try {
+        await guardarFoto(null);
+        mostrarAlerta('Quitamos tu foto.', 'success');
+    } catch (error) {
+        mostrarErrorFoto(mensajeErrorBase(error, 'quitar la foto'));
+    } finally {
+        ocupadoFoto = false;
+    }
+});
+
 campos.fecha_nacimiento.max = fechaMaximaNacimiento();
 campos.fecha_nacimiento.addEventListener('input', pintarEdad);
 soloDigitos(campos.cedula);
 soloDigitos(campos.telefono);
 limpiarAlEscribir(form);
 
-// Todos los roles; esta página es la única que se abre con datos pendientes.
-const rol = await exigirRoles(ROLES, undefined, undefined, { permitirIncompleto: true });
+// Todos los roles (cambio 1: con datos pendientes se ve la franja fija en
+// las demás páginas; aquí se completan).
+const rol = await exigirRoles(ROLES);
 
 if (rol) {
     try {

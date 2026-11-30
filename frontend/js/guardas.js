@@ -5,9 +5,10 @@
 // está en las políticas RLS de Supabase; aunque alguien salte este archivo, la base
 // de datos rechaza lo que su rol no puede hacer.
 
-import { obtenerSesion, obtenerPerfilPropio, cerrarSesion as cerrarSesionAuth, RUTA_PERFIL } from './auth.js';
+import { obtenerSesion, obtenerPerfilPropio, cerrarSesion as cerrarSesionAuth, RUTA_PERFIL, RUTA_PRIMERA_CONTRASENA } from './auth.js';
 import { pendientesDelPerfil } from './reglasCuenta.js';
 import { supabase } from './supabaseClient.js';
+import { montarDiseno } from './diseno.js';
 
 // Las rutas se calculan desde la ubicación de ESTE archivo (frontend/js/guardas.js),
 // así funcionan desde cualquier carpeta de pages/ sin escribir ../ a mano.
@@ -55,27 +56,13 @@ function rutaLoginConMotivo(rutaLogin, motivo) {
 }
 
 /**
- * Enlace "Mi perfil" junto al botón de cerrar sesión (todas las páginas
- * protegidas lo tienen). No se agrega en la propia página del perfil.
+ * Comprueba sesión, estado de la cuenta, contraseña temporal, datos
+ * pendientes y rol. Devuelve el rol si tiene acceso, o null tras redirigir.
+ * Cambio 1: el perfil incompleto ya no bloquea las páginas (se muestra una
+ * franja fija); solo las de compra lo exigen (exigirPerfilCompleto). El menú
+ * del rol (diseno.js) ya trae «Mi perfil».
  */
-function agregarEnlacePerfil() {
-    const btnSalir = document.getElementById('btnCerrarSesion');
-    if (!btnSalir || document.getElementById('enlacePerfil')) return;
-    if (window.location.pathname.endsWith('/perfil.html')) return;
-
-    const enlace = document.createElement('a');
-    enlace.id = 'enlacePerfil';
-    enlace.href = RUTA_PERFIL;
-    enlace.className = 'btn btn-outline-light btn-sm me-2';
-    enlace.textContent = 'Mi perfil';
-    btnSalir.before(enlace);
-}
-
-/**
- * Comprueba sesión, estado de la cuenta, datos pendientes y rol.
- * Devuelve el rol si tiene acceso, o null tras redirigir.
- */
-async function verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso, { permitirIncompleto = false } = {}) {
+async function verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso, { exigirPerfilCompleto = false } = {}) {
     try {
         const sesion = await obtenerSesion();
 
@@ -104,15 +91,24 @@ async function verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso, { perm
             return null;
         }
 
-        // Perfiles antiguos con datos no válidos: primero se corrigen en "Mi perfil".
-        if (!permitirIncompleto && pendientesDelPerfil(perfil).length > 0) {
+        // Cuenta creada con contraseña temporal: primero se cambia (cambio 1, parte F).
+        if (perfil.debe_cambiar_contrasena) {
+            window.location.replace(RUTA_PRIMERA_CONTRASENA);
+            return null;
+        }
+
+        // Para comprar hacen falta la cédula, los nombres y la fecha de nacimiento.
+        const pendientes = pendientesDelPerfil(perfil);
+        if (exigirPerfilCompleto && pendientes.length > 0) {
             const url = new URL(RUTA_PERFIL);
             url.searchParams.set('completar', '1');
+            url.searchParams.set('volver', window.location.pathname + window.location.search);
             window.location.replace(url.href);
             return null;
         }
 
-        agregarEnlacePerfil();
+        montarDiseno({ rol, perfil, pendientes });
+        conectarBotonCerrarSesion();
         document.documentElement.style.visibility = '';
         return rol;
     } catch (error) {
@@ -133,11 +129,13 @@ async function verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso, { perm
  *   cuando otra pestaña cierra la sesión. Así, después de cerrar sesión el
  *   botón "atrás" no muestra una copia autenticada de la página.
  * - Cuenta suspendida: cierra la sesión y vuelve al login con el aviso.
+ * - Contraseña temporal: lleva a cambiarla antes de cualquier página.
  * - Perfil con datos pendientes (cédula no válida, nombres cortos o sin fecha
- *   de nacimiento): envía a "Mi perfil" para corregirlos, salvo que
- *   opciones.permitirIncompleto sea true (la propia página del perfil).
+ *   de nacimiento): franja fija para completarlo. Si opciones.exigirPerfilCompleto
+ *   es true (páginas de compra), envía a "Mi perfil" y vuelve después.
+ * - Con acceso: arma el marco del rol (diseno.js).
  * @param {string[]} rolesPermitidos Roles que pueden ver la página.
- * @param {{permitirIncompleto?: boolean}} [opciones]
+ * @param {{exigirPerfilCompleto?: boolean}} [opciones]
  * @returns {Promise<string|null>} El rol del usuario, o null si fue redirigido.
  */
 export async function exigirRoles(
