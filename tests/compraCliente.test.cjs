@@ -111,7 +111,7 @@ test('boleto del cliente: QR con el código, descargable, imprimible y en vivo',
     const html = leer('frontend/pages/compra/boleto.html');
     const js = leer('frontend/js/boleto.js');
 
-    assert.match(html, /css\/boleto\.css/);
+    assert.match(html, /css\/movipass\.css/); // cambio 1: el boleto imprimible está en movipass.css
     assert.match(html, /qrcodejs@1\.0\.0/);
     assert.match(html, /id="listaBoletos" class="zona-impresion"/);
     assert.match(html, /id="btnImprimir"/);
@@ -144,7 +144,10 @@ test('migración: regla de viaje a la venta y lectura de viajes restringida', ()
 });
 
 test('búsqueda del cliente y ventanilla filtran en la consulta', () => {
-    assert.match(leer('frontend/js/consultaBusqueda.js'), /\.eq\('a_la_venta', true\)/);
+    // Cambio 1: el buscador usa buscar_viajes(), que en la base solo devuelve viajes a la venta.
+    assert.match(leer('frontend/js/consultaBusqueda.js'), /rpc\('buscar_viajes'/);
+    assert.match(leer('supabase/migrations/20261130090200_personal_que_compra.sql'),
+        /function public\.buscar_viajes[\s\S]*?and public\.viaje_a_la_venta\(v\.id\)/);
 
     const vender = leer('frontend/pages/oficinista/vender.js');
     assert.match(vender, /\.eq\('a_la_venta', true\)/);

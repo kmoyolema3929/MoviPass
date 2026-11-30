@@ -103,7 +103,7 @@ test('la pantalla de venta usa la fecha de Ecuador, las tarifas activas y el bol
     assert.match(js, /crearBoletoImpreso\(datosBoleto\(b, datosViaje, \{ tipos, origen: 'OFICINA' \}\)\)/);
     assert.match(js, /rpc\('buscar_pasajero'/); // autocompletar por cédula
     assert.match(html, /qrcodejs@1\.0\.0\/qrcode\.min\.js/);
-    assert.match(html, /css\/boleto\.css/);
+    assert.match(html, /css\/movipass\.css/); // cambio 1: el boleto imprimible está en movipass.css
     assert.match(html, /id="resultado" class="d-none zona-impresion"/);
 });
 
