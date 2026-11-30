@@ -8,6 +8,7 @@ import { supabase } from './supabaseClient.js';
 import { MENSAJES_ACCESO, destinoDelPerfil, obtenerPerfilPropio } from './auth.js';
 import { limpiarCorreo, mensajeErrorAuth, revisarCorreo } from './reglasCuenta.js';
 import { conBotonOcupado, limpiarAlEscribir, mostrarErrores } from './formularios.js';
+import { PARAMETRO_RETORNO, conRetorno, rutaDeRetorno } from './retorno.js';
 
 /**
  * Destino al que volver tras el login (lo envía guardas.js cuando alguien
@@ -15,23 +16,21 @@ import { conBotonOcupado, limpiarAlEscribir, mostrarErrores } from './formulario
  * sitio dentro de /pages/, para evitar redirecciones externas.
  */
 function obtenerRetorno() {
-    const valor = new URLSearchParams(window.location.search).get('redirect');
-    if (!valor) return null;
-
-    try {
-        const url = new URL(valor, window.location.href);
-        if (url.origin !== window.location.origin) return null;
-        if (!url.pathname.includes('/pages/')) return null;
-        return url.href;
-    } catch {
-        return null;
-    }
+    return rutaDeRetorno(new URLSearchParams(window.location.search).get(PARAMETRO_RETORNO), window.location.href);
 }
 
+// Cambio 1: si en lugar de entrar se registra, la vuelta pasa al registro
+// (y de ahí a la verificación del correo).
+document.querySelectorAll('a[href="registro.html"]').forEach(enlace => {
+    enlace.href = conRetorno('registro.html', obtenerRetorno());
+});
+
 /**
- * Después de iniciar sesión: vuelve a la página pedida si el usuario es
- * cliente con el perfil completo; en los demás casos se abre su panel
- * (o "Mi perfil" si tiene datos por corregir).
+ * Después de iniciar sesión vuelve a la página pedida (por ejemplo, el viaje
+ * que eligió en el buscador sin sesión); si no pidió ninguna, abre su panel.
+ * Cambio 1: vale para cualquier rol (el personal también compra); la guarda
+ * de esa página decide si tiene acceso y, si faltan datos del perfil, lo
+ * manda a completarlos y regresa. Con contraseña temporal, primero se cambia.
  * @returns {string|null} problema (ver MENSAJES_ACCESO) o null si redirige.
  */
 function irAlDestino(perfil) {
@@ -39,9 +38,9 @@ function irAlDestino(perfil) {
     if (problema) return problema;
 
     const retorno = obtenerRetorno();
-    const completo = !destino.includes('completar=1');
+    const directo = !perfil.debe_cambiar_contrasena;
 
-    window.location.replace(perfil.rol === 'cliente' && completo && retorno ? retorno : destino);
+    window.location.replace(directo && retorno ? retorno : destino);
     return null;
 }
 
@@ -102,7 +101,7 @@ if (formLogin) {
                         || /email not confirmed/i.test(authError.message ?? '');
 
                     if (sinVerificar) {
-                        enlaceVerificar.href = `verificar-correo.html?correo=${encodeURIComponent(email)}`;
+                        enlaceVerificar.href = conRetorno(`verificar-correo.html?correo=${encodeURIComponent(email)}`, obtenerRetorno());
                         avisoVerificar.classList.remove('d-none');
                     } else {
                         mostrarAlerta(mensajeErrorAuth(authError), 'danger');
