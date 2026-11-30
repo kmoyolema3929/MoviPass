@@ -36,8 +36,12 @@ async function restaurarSesion(sesionGestor) {
  * @param {'oficinista'|'bus'|'cooperativa'} p.rol
  * @param {string} [p.ubicacion]  ubicación de la oficina (oficinista)
  * @param {string} [p.funcion]    chofer, controlador o dueno (usuario bus)
+ * @param {boolean} [p.temporal]  Cambio 1: la contraseña es temporal; en su
+ *        primer ingreso debe cambiarla (marcar_contrasena_temporal).
+ * @returns {Promise<{ usuarioId: string, avisoTemporal: string }>} avisoTemporal
+ *        no vacío si la cuenta se creó pero no se pudo marcar la contraseña.
  */
-export async function crearCuentaPersonal({ datos, cooperativaId, rol, ubicacion = null, funcion = null }) {
+export async function crearCuentaPersonal({ datos, cooperativaId, rol, ubicacion = null, funcion = null, temporal = false }) {
     const { data: { session: sesionGestor } } = await supabase.auth.getSession();
 
     if (!sesionGestor) throw new Error('No hay una sesión activa.');
@@ -80,6 +84,17 @@ export async function crearCuentaPersonal({ datos, cooperativaId, rol, ubicacion
         });
 
         if (errorAsignar) throw errorAsignar;
+
+        let avisoTemporal = '';
+        if (temporal) {
+            const { error: errorTemporal } = await supabase.rpc('marcar_contrasena_temporal', { p_usuario_id: data.user.id });
+            if (errorTemporal) {
+                console.error('No se pudo marcar la contraseña temporal:', errorTemporal);
+                avisoTemporal = 'La cuenta se creó, pero no se pudo marcar la contraseña como temporal: pídele que cree una propia con «¿Olvidaste tu contraseña?» en el inicio de sesión.';
+            }
+        }
+
+        return { usuarioId: data.user.id, avisoTemporal };
     } catch (error) {
         try {
             await restaurarSesion(sesionGestor);

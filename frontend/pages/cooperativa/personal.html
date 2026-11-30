@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi personal - MoviPass</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+    <main class="container my-4 flex-grow-1">
+        <div class="mp-cabecera">
+            <div>
+                <h1>Mi personal</h1>
+                <p>Oficinistas (venden en ventanilla y validan pagos) y usuarios bus (chofer, controlador o dueño, que usan la app del bus).</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mp-acciones-movil">
+                <button type="button" class="btn btn-primary" data-nuevo="nuevo-oficinista" disabled>+ Nuevo oficinista</button>
+                <button type="button" class="btn btn-primary" data-nuevo="nuevo-bus" disabled>+ Nuevo usuario bus</button>
+                <button type="button" class="btn btn-outline-primary" data-nuevo="existente" disabled>Asignar cuenta existente</button>
+            </div>
+        </div>
+
+        <div id="alertContainer" role="alert" aria-live="polite"></div>
+
+        <!-- Resumen -->
+        <section id="resumenPersonal" class="row g-2 mb-3" aria-label="Resumen del personal">
+            <div class="col-4 col-md-2"><div class="mp-cifra"><div class="mp-cifra__valor" data-cifra="total">—</div><div class="mp-cifra__etiqueta">Total</div></div></div>
+            <div class="col-4 col-md-2"><div class="mp-cifra"><div class="mp-cifra__valor" data-cifra="oficinistas">—</div><div class="mp-cifra__etiqueta">Oficinistas</div></div></div>
+            <div class="col-4 col-md-2"><div class="mp-cifra"><div class="mp-cifra__valor" data-cifra="choferes">—</div><div class="mp-cifra__etiqueta">Choferes</div></div></div>
+            <div class="col-4 col-md-2"><div class="mp-cifra"><div class="mp-cifra__valor" data-cifra="controladores">—</div><div class="mp-cifra__etiqueta">Controladores</div></div></div>
+            <div class="col-4 col-md-2"><div class="mp-cifra"><div class="mp-cifra__valor" data-cifra="duenos">—</div><div class="mp-cifra__etiqueta">Dueños</div></div></div>
+            <div class="col-4 col-md-2"><div class="mp-cifra"><div class="mp-cifra__valor" data-cifra="suspendidos">—</div><div class="mp-cifra__etiqueta">Suspendidos</div></div></div>
+        </section>
+
+        <!-- Búsqueda y filtros -->
+        <div class="row g-2 mb-3">
+            <div class="col-12 col-lg-4">
+                <label for="buscarPersonal" class="form-label small">Buscar (opcional)</label>
+                <input id="buscarPersonal" type="search" class="form-control" placeholder="Nombre o cédula" autocomplete="off">
+            </div>
+            <div class="col-4 col-lg-3">
+                <label for="filtroTipo" class="form-label small">Tipo (opcional)</label>
+                <select id="filtroTipo" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="oficinista">Oficinistas</option>
+                    <option value="bus">Usuarios bus</option>
+                </select>
+            </div>
+            <div class="col-4 col-lg-3">
+                <label for="filtroFuncion" class="form-label small">Función (opcional)</label>
+                <select id="filtroFuncion" class="form-select">
+                    <option value="">Todas</option>
+                    <option value="chofer">Chofer</option>
+                    <option value="controlador">Controlador</option>
+                    <option value="dueno">Dueño</option>
+                </select>
+            </div>
+            <div class="col-4 col-lg-2">
+                <label for="filtroEstado" class="form-label small">Estado (opcional)</label>
+                <select id="filtroEstado" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="activo">Activos</option>
+                    <option value="suspendido">Suspendidos</option>
+                </select>
+            </div>
+        </div>
+
+        <p id="estadoLista" class="small text-muted" role="status" aria-live="polite"></p>
+
+        <div class="mp-tabla mp-tabla--apilada">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Ubicación o función</th>
+                        <th>Bus asignado</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaPersonal">
+                    <tr><td colspan="6" class="mp-cargando">Cargando tu personal...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Formulario: cambia según el tipo -->
+    <div id="modalPersonal" class="modal fade" tabindex="-1" aria-labelledby="tituloPersonal" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+            <div class="modal-content">
+                <form id="formPersonal" novalidate>
+                    <div class="modal-header">
+                        <h2 id="tituloPersonal" class="modal-title fs-5">Nuevo oficinista</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="errorPersonal" class="alert alert-danger d-none" role="alert"></div>
+                        <p class="small text-muted">* Campo obligatorio</p>
+                        <p id="notaExistente" class="mp-aviso mp-aviso--info small" hidden>
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            <span>La persona debe tener una cuenta de cliente verificada y su fecha de nacimiento (mayor de 18 años). Escribe su cédula y el correo con el que se registró.</span>
+                        </p>
+
+                        <div class="row g-3">
+                            <div class="col-12" data-grupo="tipo">
+                                <label for="pTipo" class="form-label">Tipo de cuenta *</label>
+                                <select id="pTipo" class="form-select" data-campo="tipo" required>
+                                    <option value="oficinista">Oficinista</option>
+                                    <option value="bus">Usuario bus</option>
+                                </select>
+                                <div class="invalid-feedback" data-error="tipo"></div>
+                            </div>
+                            <div class="col-12 col-md-6" data-grupo="cedula">
+                                <label for="pCedula" class="form-label">Cédula *</label>
+                                <input id="pCedula" type="text" class="form-control" data-campo="cedula" inputmode="numeric" maxlength="10" autocomplete="off" required>
+                                <div class="invalid-feedback" data-error="cedula"></div>
+                            </div>
+                            <div class="col-12 col-md-6" data-grupo="fecha_nacimiento">
+                                <label for="pFecha" class="form-label">Fecha de nacimiento *</label>
+                                <input id="pFecha" type="date" class="form-control" data-campo="fecha_nacimiento" min="1900-01-01" required>
+                                <div class="invalid-feedback" data-error="fecha_nacimiento"></div>
+                                <div class="form-text">Debe ser mayor de 18 años.</div>
+                            </div>
+                            <div class="col-12 col-md-6" data-grupo="nombres">
+                                <label for="pNombres" class="form-label">Nombres *</label>
+                                <input id="pNombres" type="text" class="form-control" data-campo="nombres" maxlength="80" autocomplete="off" required>
+                                <div class="invalid-feedback" data-error="nombres"></div>
+                            </div>
+                            <div class="col-12 col-md-6" data-grupo="apellidos">
+                                <label for="pApellidos" class="form-label">Apellidos *</label>
+                                <input id="pApellidos" type="text" class="form-control" data-campo="apellidos" maxlength="80" autocomplete="off" required>
+                                <div class="invalid-feedback" data-error="apellidos"></div>
+                            </div>
+                            <div class="col-12" data-grupo="ubicacion">
+                                <label for="pUbicacion" class="form-label">Ubicación de la oficina *</label>
+                                <input id="pUbicacion" type="text" class="form-control" data-campo="ubicacion" maxlength="120" autocomplete="off"
+                                       placeholder="Ej. Terminal de Ambato, ventanilla 12" required>
+                                <div class="invalid-feedback" data-error="ubicacion"></div>
+                            </div>
+                            <div class="col-12 col-md-6" data-grupo="funcion">
+                                <label for="pFuncion" class="form-label">Función *</label>
+                                <select id="pFuncion" class="form-select" data-campo="funcion" required>
+                                    <option value="" selected disabled>Elige la función...</option>
+                                    <option value="chofer">Chofer</option>
+                                    <option value="controlador">Controlador</option>
+                                    <option value="dueno">Dueño</option>
+                                </select>
+                                <div class="invalid-feedback" data-error="funcion"></div>
+                            </div>
+                            <div class="col-12 col-md-6" data-grupo="telefono">
+                                <label for="pTelefono" class="form-label">Teléfono (opcional)</label>
+                                <input id="pTelefono" type="tel" class="form-control" data-campo="telefono" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" autocomplete="off">
+                                <div class="invalid-feedback" data-error="telefono"></div>
+                            </div>
+                            <div class="col-12 col-md-6" data-grupo="email">
+                                <label for="pCorreo" class="form-label">Correo electrónico *</label>
+                                <input id="pCorreo" type="email" class="form-control" data-campo="email" maxlength="254" autocomplete="off" required>
+                                <div class="invalid-feedback" data-error="email"></div>
+                            </div>
+                            <div class="col-12" data-grupo="password">
+                                <label for="pClave" class="form-label">Contraseña temporal *</label>
+                                <div class="input-group has-validation">
+                                    <input id="pClave" type="text" class="form-control" data-campo="password" maxlength="72" required aria-describedby="avisoClavePersonal">
+                                    <button type="button" class="btn btn-outline-primary" data-accion="generar">Generar contraseña temporal</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-accion="copiar" aria-label="Copiar la contraseña" disabled>
+                                        <i class="bi bi-clipboard" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="invalid-feedback" data-error="password"></div>
+                                </div>
+                                <div id="avisoClavePersonal" class="form-text" data-aviso="password">Genera una contraseña temporal y entrégala de forma privada: le llegará un código a su correo para activar la cuenta y, en su primer ingreso, deberá cambiarla por una propia.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button id="btnGuardarPersonal" type="submit" class="btn btn-primary">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="../../js/miPersonal.js"></script>
+</body>
+</html>
