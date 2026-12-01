@@ -5,7 +5,7 @@ import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
 import { mensajeErrorBase } from './erroresBase.js';
 import { NOMBRES_TARIFA, crearBoletoImpreso, datosBoleto } from './boletoImpreso.js';
-import { textoBus } from './reglasOperacion.js';
+import { fechaHoraEcuador, textoBus } from './reglasOperacion.js';
 
 // Cambio 4, parte 4.2: boleto digital con QR (el código único del boleto),
 // descargable e imprimible; se actualiza solo cuando aprueban el pago.
@@ -37,7 +37,7 @@ function claseEstado(estado) {
 function textoFechaHora(valor) {
     if (!valor) return '—';
     try {
-        return new Date(valor).toLocaleString('es-EC');
+        return fechaHoraEcuador(valor) || '—';
     } catch {
         return String(valor);
     }
@@ -63,7 +63,7 @@ function renderizarResumen() {
 
     const frecuencia = viaje?.frecuencia;
     const filas = [
-        ['Ruta', frecuencia ? `${frecuencia.origen} → ${frecuencia.destino}` : '—'],
+        ['Viaje', frecuencia ? `${frecuencia.origen} → ${frecuencia.destino}` : '—'],
         ['Fecha', viaje ? formatearFecha(viaje.fecha) : '—'],
         ['Hora', frecuencia ? formatearHora(frecuencia.hora) : '—'],
         ['Cooperativa', viaje?.bus?.cooperativa?.nombre ?? '—'],

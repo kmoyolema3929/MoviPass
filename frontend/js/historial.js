@@ -3,6 +3,7 @@ import { exigirRoles } from './guardas.js';
 import { ROLES_COMPRADORES } from './menus.js';
 import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
+import { fechaHoraEcuador } from './reglasOperacion.js';
 import { mensajeErrorBase } from './erroresBase.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +57,7 @@ function crearFila(compra) {
     const tr = document.createElement('tr');
 
     const fechaCompra = compra.creado_en
-        ? new Date(compra.creado_en).toLocaleDateString('es-EC')
+        ? fechaHoraEcuador(compra.creado_en).slice(0, 10)
         : '—';
 
     const frecuencia = compra.viaje?.frecuencia;
@@ -96,7 +97,7 @@ function crearFila(compra) {
     if (compra.estado === 'pendiente_comprobante' && compra.vence_en) {
         const vence = document.createElement('div');
         vence.className = 'small text-muted mt-1';
-        vence.textContent = `Vence: ${new Date(compra.vence_en).toLocaleString('es-EC')}`;
+        vence.textContent = `Vence: ${fechaHoraEcuador(compra.vence_en)}`;
         tdEstado.appendChild(vence);
     }
 

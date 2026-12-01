@@ -3,6 +3,7 @@ import { exigirRoles } from './guardas.js';
 import { ROLES_COMPRADORES } from './menus.js';
 import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
+import { fechaHoraEcuador } from './reglasOperacion.js';
 import { ACEPTA_COMPROBANTE, revisarComprobante, tipoDeComprobante } from './reglasCompra.js';
 import { mensajeErrorBase } from './erroresBase.js';
 
@@ -24,7 +25,7 @@ function nombreEstado(estado) {
 function textoFechaHora(valor) {
     if (!valor) return '—';
     try {
-        return new Date(valor).toLocaleString('es-EC');
+        return fechaHoraEcuador(valor) || '—';
     } catch {
         return String(valor);
     }
