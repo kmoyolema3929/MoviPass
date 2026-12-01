@@ -119,13 +119,13 @@ function mostrarSinViajesHoy() {
     if (!estado || !tarjetas) return;
 
     const manana = diaSiguiente(obtenerFechaHoy());
-    estado.textContent = 'Ya no quedan viajes para hoy en esta ruta.';
+    estado.textContent = 'Ya no quedan viajes para hoy con este origen y destino.';
 
     const columna = document.createElement('div');
     columna.className = 'col-12';
     const sugerencia = document.createElement('p');
     sugerencia.className = 'mb-2';
-    sugerencia.textContent = 'Los viajes de hoy ya salieron o están llenos. Puedes buscar la misma ruta para mañana.';
+    sugerencia.textContent = 'Los viajes de hoy ya salieron o están llenos. Puedes buscar el mismo origen y destino para mañana.';
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = 'btn btn-outline-primary';

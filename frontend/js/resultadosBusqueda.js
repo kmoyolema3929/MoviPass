@@ -107,7 +107,7 @@ async function mostrarDetalle(viaje, zona, boton) {
         zona.replaceChildren();
 
         if (!detalle) {
-            zona.appendChild(crearElemento('p', 'small text-danger mb-0', 'Este viaje ya no está a la venta. Busca otro horario.'));
+            zona.appendChild(crearElemento('p', 'small text-danger mb-0', 'Este viaje ya no está a la venta. Busca otro viaje.'));
             return;
         }
 
