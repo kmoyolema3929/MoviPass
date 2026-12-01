@@ -32,7 +32,7 @@ export function mensajeErrorBase(error, accion = 'completar la operación') {
     }
 
     if (codigo === 'PGRST202' || /could not find the function|schema cache/i.test(texto)) {
-        return 'Falta aplicar una migración de la base de datos. Avisa al administrador.';
+        return 'Esta función todavía no está disponible. Avisa al superadministrador de MoviPass.';
     }
 
     if (codigo === '23505') {

@@ -302,7 +302,7 @@ export function mensajeErrorAuth(error) {
         return 'No se pudo crear la cuenta. Es posible que la cédula ya esté registrada en otra cuenta; ' +
             'si ya tienes cuenta, inicia sesión o recupera tu contraseña.';
     }
-    if (codigo === 'user_banned') return 'Tu cuenta está suspendida. Comunícate con el administrador.';
+    if (codigo === 'user_banned') return 'Tu cuenta está suspendida. Comunícate con el superadministrador de MoviPass.';
 
     return 'No se pudo completar la operación. Inténtalo de nuevo en unos minutos.';
 }

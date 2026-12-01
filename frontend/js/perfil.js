@@ -20,8 +20,8 @@ import { actualizarFotoEnMarco, urlFotoPerfil } from './diseno.js';
 
 const ROLES = ['administrador', 'cooperativa', 'oficinista', 'cliente', 'bus'];
 const NOMBRES_ROL = {
-    administrador: 'Administrador',
-    cooperativa: 'Gerente de cooperativa',
+    administrador: 'Superadministrador',
+    cooperativa: 'Gerente',
     oficinista: 'Oficinista',
     cliente: 'Cliente',
     bus: 'Usuario bus'
