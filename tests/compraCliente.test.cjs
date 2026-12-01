@@ -15,7 +15,7 @@ test('número de asientos: obligatorio, de 1 a 10 y no más que los libres', asy
     assert.equal(revisarCantidadAsientos('0'), 'Elige de 1 a 10 asientos.');
     assert.equal(revisarCantidadAsientos('2.5'), 'Elige de 1 a 10 asientos.');
     assert.equal(revisarCantidadAsientos('11'), 'Máximo 10 asientos por compra.');
-    assert.equal(revisarCantidadAsientos('4', 3), 'Solo quedan 3 asiento(s) libre(s) en este viaje.');
+    assert.equal(revisarCantidadAsientos('4', 3), 'Asientos libres en este viaje: 3. Elige esa cantidad o menos.');
     assert.equal(revisarCantidadAsientos('1', 0), 'Este viaje ya no tiene asientos libres.');
     assert.equal(revisarCantidadAsientos('3', 40), '');
     assert.equal(revisarCantidadAsientos(10), '');

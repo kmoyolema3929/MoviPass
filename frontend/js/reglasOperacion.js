@@ -269,7 +269,7 @@ export function opcionesParada(viaje) {
 /** Error del combo de la parada ('' si está bien). */
 export function revisarParada(valor, opciones = []) {
     if (!valor) return 'Elige la parada donde sube el pasajero.';
-    if (!opciones.some((o) => o.codigo === valor)) return 'Esa parada no pertenece a la ruta. Actualiza la página.';
+    if (!opciones.some((o) => o.codigo === valor)) return 'Esa parada no pertenece a este viaje. Actualiza la página.';
     return '';
 }
 

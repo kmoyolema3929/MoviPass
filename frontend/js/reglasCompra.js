@@ -174,7 +174,7 @@ export function revisarCantidadAsientos(valor, libres = MAX_ASIENTOS_COMPRA) {
     }
     if (cantidad > MAX_ASIENTOS_COMPRA) return `Máximo ${MAX_ASIENTOS_COMPRA} asientos por compra.`;
     if (libres < 1) return 'Este viaje ya no tiene asientos libres.';
-    if (cantidad > libres) return `Solo quedan ${libres} asiento(s) libre(s) en este viaje.`;
+    if (cantidad > libres) return `Asientos libres en este viaje: ${libres}. Elige esa cantidad o menos.`;
 
     return '';
 }

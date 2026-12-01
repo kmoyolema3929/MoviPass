@@ -20,7 +20,7 @@ export const PASOS_ASISTENTE = [
     },
     {
         id: 'frecuencias', clave: 'frecuencias', titulo: 'Frecuencias', icono: 'signpost-split', ruta: 'frecuencias/gestor-frecuencias.html',
-        texto: 'Registra las rutas aprobadas por la ANT con su hora, precio y grupo de bus. Con ellas se arma la hoja de ruta.'
+        texto: 'Registra las frecuencias aprobadas por la ANT con su hora, precio y grupo de bus. Con ellas se arma la hoja de ruta.'
     },
     {
         id: 'personal', clave: 'personal', titulo: 'Personal', icono: 'people', ruta: 'cooperativa/personal.html',

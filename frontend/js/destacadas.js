@@ -66,10 +66,10 @@ export function estadoCupo(cooperativa, usadas, hoy) {
 
     let aviso = '';
     if (suspendida) aviso = 'La cooperativa está suspendida: no puede destacar frecuencias nuevas.';
-    else if (cupo === 0) aviso = 'Tu cupo es 0: solicita frecuencias destacadas al administrador.';
-    else if (vencida) aviso = `Tu periodo de frecuencias destacadas venció el ${fechaCorta(hasta)}: solicita la renovación al administrador. Tus destacadas no se muestran en la portada.`;
+    else if (cupo === 0) aviso = 'Tu cupo es 0: solicita frecuencias destacadas al superadministrador.';
+    else if (vencida) aviso = `Tu periodo de frecuencias destacadas venció el ${fechaCorta(hasta)}: solicita la renovación al superadministrador. Tus destacadas no se muestran en la portada.`;
     else if (usadas > cupo) aviso = `Tienes ${usadas} destacadas y tu cupo es ${cupo}: desmarca ${usadas - cupo}.`;
-    else if (usadas >= cupo) aviso = 'Tu cupo está lleno: desmarca una frecuencia o solicita más cupo al administrador.';
+    else if (usadas >= cupo) aviso = 'Tu cupo está lleno: desmarca una frecuencia o solicita más cupo al superadministrador.';
 
     return {
         cupo,
@@ -97,15 +97,15 @@ export function puedeDestacar({ rol, frecuencia, cooperativa, usadas, hoy }) {
         return no('Solo el gerente puede cambiar las frecuencias destacadas.');
     }
 
-    if (rol === 'administrador') return no('El administrador solo puede quitar el destacado de una frecuencia.');
+    if (rol === 'administrador') return no('El superadministrador solo puede quitar el destacado de una frecuencia.');
     if (rol !== 'cooperativa') return no('Solo el gerente puede cambiar las frecuencias destacadas.');
     if (!frecuencia?.activa) return no('Activa la frecuencia para poder destacarla.');
 
     const estado = estadoCupo(cooperativa, usadas, hoy);
     if (estado.suspendida) return no(estado.aviso);
-    if (estado.cupo === 0) return no('Tu cupo es 0: solicita frecuencias destacadas al administrador.');
-    if (estado.vencida) return no(`Tu periodo de frecuencias destacadas venció el ${fechaCorta(cooperativa.destacadas_hasta)}: solicita la renovación al administrador.`);
-    if (estado.lleno) return no(`Ya usas tus ${estado.cupo} frecuencias destacadas: desmarca una o solicita más cupo al administrador.`);
+    if (estado.cupo === 0) return no('Tu cupo es 0: solicita frecuencias destacadas al superadministrador.');
+    if (estado.vencida) return no(`Tu periodo de frecuencias destacadas venció el ${fechaCorta(cooperativa.destacadas_hasta)}: solicita la renovación al superadministrador.`);
+    if (estado.lleno) return no(`Ya usas tus ${estado.cupo} frecuencias destacadas: desmarca una o solicita más cupo al superadministrador.`);
 
     return { permitido: true, accion, motivo: '' };
 }

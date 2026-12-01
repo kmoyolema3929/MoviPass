@@ -52,7 +52,7 @@ export async function crearCuentaPersonal({ datos, cooperativaId, rol, ubicacion
     });
     if (errorCedula) throw errorCedula;
     if (repetida) {
-        throw errorDeDatos('Ya existe una cuenta con esta cédula. Si es de un cliente, usa "Asignar una cuenta existente".');
+        throw errorDeDatos('Ya existe una cuenta con esta cédula. Si es de un cliente, usa «Asignar cuenta existente».');
     }
 
     try {

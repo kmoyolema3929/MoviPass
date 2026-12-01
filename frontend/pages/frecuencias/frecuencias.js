@@ -663,7 +663,7 @@ async function iniciar() {
         cooperativas = contexto.cooperativas;
 
         if (rol !== 'administrador' && cooperativas.length === 0) {
-            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al administrador.', 'text-danger');
+            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
             return;
         }
 

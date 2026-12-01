@@ -1,20 +1,20 @@
 # MoviPass
 
-Aplicación web para la gestión y venta de pasajes de transporte interprovincial en Ecuador.
+Aplicación web para la gestión y venta de boletos de transporte interprovincial en Ecuador.
 
 > Proyecto del segundo parcial de **Manejo y Configuración de Software**, Carrera de Software, Facultad de Ingeniería en Sistemas, Electrónica e Industrial (FISEI), Universidad Técnica de Ambato.
 
 ## Descripción
-MoviPass permite a las cooperativas de transporte administrar sus buses, frecuencias y hojas de ruta, y a los usuarios buscar viajes, elegir asientos, pagar y obtener un boleto con código QR.
+MoviPass permite a las cooperativas de transporte administrar sus buses, frecuencias y hojas de ruta, y a los clientes buscar viajes, elegir asientos, pagar y obtener un boleto con código QR.
 
 ## Roles del sistema
 | Rol | Función |
 |---|---|
-| Administrador | Crea cooperativas y su usuario gerente |
-| Cooperativa | Gestiona buses, frecuencias, rutas y precios |
-| Oficinista | Vende boletos y aprueba comprobantes de pago |
-| Usuario final | Busca viajes, compra y consulta su historial |
-| Usuario bus | Valida boletos y cobra en ruta |
+| Superadministrador | Crea cooperativas con su gerente, asigna gerentes y gestiona la publicidad |
+| Gerente | Gestiona frecuencias, hojas de ruta, grupos de bus, plantillas, buses y su personal |
+| Oficinista | Vende boletos en oficina y valida comprobantes de pago |
+| Cliente | Busca viajes, compra boletos y consulta su historial |
+| Usuario bus | Valida boletos y vende en ruta |
 
 ## Tecnologías
 | Capa | Tecnología |
@@ -26,7 +26,7 @@ MoviPass permite a las cooperativas de transporte administrar sus buses, frecuen
 | Autenticación | Supabase Auth |
 | Archivos subidos (comprobantes y fotos de buses) | Supabase Storage |
 | Código QR | Librería JS qrcode |
-| Notificaciones | Tabla de notificaciones en la app y correos de Supabase |
+| Avisos | Avisos en la aplicación (calculados con `mis_avisos()`) y correos de Supabase |
 | Tareas programadas | pg_cron (Supabase) |
 | Publicación del frontend | Netlify |
 

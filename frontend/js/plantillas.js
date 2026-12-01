@@ -748,7 +748,7 @@ async function iniciar() {
     }
 
     if (lista.length === 0) {
-        mostrarMensaje('Tu cuenta aún no tiene una cooperativa asignada. Contacta al administrador.', 'warning');
+        mostrarMensaje('Tu cuenta aún no tiene una cooperativa asignada. Contacta al superadministrador de MoviPass.', 'warning');
         return;
     }
 

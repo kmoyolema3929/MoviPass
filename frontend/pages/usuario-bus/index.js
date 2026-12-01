@@ -58,7 +58,7 @@ async function cargar() {
         cuerpo.append(
             el('div', 'fs-1', '🚌'),
             el('p', 'fs-4 fw-bold mb-2', 'Hoy no tienes viajes asignados.'),
-            el('p', 'mb-0', 'Cuando la oficina habilite un viaje a tu nombre, aparecerá aquí. Pulsa "Actualizar" para revisar.')
+            el('p', 'mb-0', 'Cuando la oficina habilite un viaje a tu nombre, aparecerá aquí. Pulsa «Actualizar» para revisar.')
         );
         vacio.appendChild(cuerpo);
         lista.appendChild(vacio);
@@ -97,7 +97,7 @@ function crearTarjeta(viaje) {
         viaje.salida_real ? `Salida real: ${horaReal(viaje.salida_real)}` : '',
         viaje.llegada_real ? `Llegada real: ${horaReal(viaje.llegada_real)}` : '',
         Number(viaje.en_ruta?.pasajeros) > 0
-            ? `Venta en ruta: ${viaje.en_ruta.pasajeros} pasajero(s), ${dinero(viaje.en_ruta.total)} en efectivo`
+            ? `Venta en ruta: ${dinero(viaje.en_ruta.total)} en efectivo (pasajeros: ${viaje.en_ruta.pasajeros})`
             : ''
     ].filter(Boolean).forEach((texto) => datos.appendChild(el('li', '', texto)));
 
@@ -153,7 +153,7 @@ function crearTarjeta(viaje) {
 
 async function iniciar(viaje, boton) {
     if (!confirm(`¿Iniciar el viaje de las ${formatearHora(viaje.hora)} (${viaje.origen} → ${viaje.destino})?\n` +
-        'Se guardará la hora real de salida y ya no se venderá en la oficina ni en la app.')) return;
+        'Se guardará la hora real de salida y ya no se venderá en la oficina ni en la aplicación.')) return;
 
     await conBotonOcupado(boton, 'Iniciando...', async () => {
         const { error } = await supabase.rpc('iniciar_viaje', { p_viaje_id: viaje.id });

@@ -34,13 +34,13 @@ boletos (1) ──── (N) pagos
 | Entidad | Descripción |
 |---|---|
 | `perfiles` | Usuarios del sistema (vinculados a Supabase Auth) |
-| `cooperativas` | Empresas de transporte |
-| `buses` | Vehículos de cada cooperativa |
+| `cooperativas` | Cooperativas de transporte |
+| `buses` | Buses de cada cooperativa |
 | `tipos_bus` | Categorías de bus (ej. ejecutivo, normal) |
 | `asientos` | Asientos de cada bus |
-| `frecuencias` | Horarios de salida por ruta |
-| `paradas` | Puntos de parada de cada ruta |
-| `hojas_ruta` | Recorridos de cada frecuencia |
+| `frecuencias` | Frecuencias aprobadas por la ANT (origen, destino, hora de salida y precio) |
+| `paradas` | Paradas de cada frecuencia con paradas |
+| `hojas_ruta` | Bus asignado a cada frecuencia, por día |
 | `viajes` | Viajes concretos (fecha + frecuencia + bus) |
 | `boletos` | Boletos vendidos |
 | `pasajeros` | Datos de los pasajeros |
@@ -136,10 +136,10 @@ Migraciones `20261130090000` a `20261130090300`. Lo que agregan al modelo:
 |---|---|---|
 | `cooperativas.logo_url`, `color_primario`, `color_secundario` | Logo y colores (`#rrggbb`) de la cooperativa | El gerente, solo de su cooperativa, con `actualizar_marca_cooperativa()`; el nombre no |
 | `perfiles.foto_ruta` | Foto de perfil (bucket privado, URL firmada) | Cada uno la suya, con `actualizar_mi_foto()` |
-| `perfiles.debe_cambiar_contrasena` | La cuenta se creó con contraseña temporal | `marcar_contrasena_temporal()` (gerente o administrador) y `confirmar_contrasena_cambiada()` (el empleado, solo si la cambió) |
+| `perfiles.debe_cambiar_contrasena` | La cuenta se creó con contraseña temporal | `marcar_contrasena_temporal()` (gerente o superadministrador) y `confirmar_contrasena_cambiada()` (el empleado, solo si la cambió) |
 | `perfiles.asistente_cerrado_en` | El gerente cerró o saltó el asistente de primera vez | `cerrar_asistente()` |
 | `contrasenas_temporales` | sha256 de la contraseña temporal para saber si ya se cambió | Nadie desde la API (sin permisos) |
-| Bucket `logos-cooperativas` (público, 2 MB) | Logos | Gerente (carpeta de su cooperativa) y administrador |
+| Bucket `logos-cooperativas` (público, 2 MB) | Logos | Gerente (carpeta de su cooperativa) y superadministrador |
 | Bucket `fotos-perfil` (privado, 2 MB) | Fotos de perfil | Cada uno la suya; el gerente ve las de su personal |
 
 **Avisos:** no hay tabla `notificaciones`. `mis_avisos()` los calcula al momento (perfil incompleto, contraseña temporal, compras esperando comprobante, comprobantes por aprobar y cupo de destacadas por vencer).
@@ -149,7 +149,7 @@ Migraciones `20261130090000` a `20261130090300`. Lo que agregan al modelo:
 - El cliente, el oficinista, el usuario bus y el gerente compran **para sí mismos** (`comprador_id = auth.uid()`) con `crear_compra_cliente()`; cada uno ve solo sus compras con `mis_compras()`.
 - Nadie aprueba ni rechaza su propia compra (trigger `compras_no_validar_propia`; no afecta a pg_cron ni al SQL Editor).
 
-**Reportes y administración:** `reporte_cooperativa()` (gerente de esa cooperativa o administrador) y `usuarios_para_admin()` (solo administrador).
+**Reportes y administración:** `reporte_cooperativa()` (gerente de esa cooperativa o superadministrador) y `usuarios_para_admin()` (solo superadministrador).
 
 Cambios en la tabla de permisos de arriba:
 

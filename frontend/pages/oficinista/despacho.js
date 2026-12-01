@@ -46,8 +46,8 @@ function dibujarResumen() {
     $('fechaDespacho').textContent = despacho.fecha ? formatearFecha(despacho.fecha) : '';
     $('resumenDespacho').textContent = viajes.length === 0
         ? 'Sin viajes hoy.'
-        : `${viajes.length} viaje(s): ${contar('programado')} por habilitar, ${contar('pendiente_inicio')} pendiente(s) de inicio, `
-          + `${contar('en_curso')} en curso y ${contar('finalizado')} finalizado(s).`;
+        : `Viajes de hoy: ${viajes.length}. Por habilitar: ${contar('programado')} · Pendientes de inicio: ${contar('pendiente_inicio')} · `
+          + `En curso: ${contar('en_curso')} · Finalizados: ${contar('finalizado')}.`;
 }
 
 function dibujar() {
@@ -87,7 +87,7 @@ function crearTarjeta(viaje, usuarios) {
     const datos = el('ul', 'list-unstyled small mb-3');
     [
         `Bus ${textoBus(viaje.bus)}${viaje.grupo ? ` · Grupo ${viaje.grupo}` : ''}`,
-        `${textoTipoViaje(viaje.tipo)} · ${viaje.boletos} boleto(s) vendido(s)`,
+        `${textoTipoViaje(viaje.tipo)} · Boletos vendidos: ${viaje.boletos}`,
         viaje.usuario_bus ? `Habilitado a: ${textoUsuarioBus(viaje.usuario_bus)}` : 'Sin usuario bus habilitado'
     ].forEach((texto) => datos.appendChild(el('li', '', texto)));
 
@@ -228,7 +228,7 @@ async function iniciar() {
 
         if (cooperativas.length === 0) {
             lista.replaceChildren(el('p', 'text-danger col-12',
-                'Tu cuenta aún no está asignada a una cooperativa. Contacta al administrador.'));
+                'Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.'));
             return;
         }
 

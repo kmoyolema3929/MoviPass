@@ -97,8 +97,8 @@ export function mensajeErrorCuenta(error) {
 /** Mensaje claro para los errores de las funciones de personal de la base. */
 export function mensajeErrorPersonal(error) {
     if (error?.code === 'PGRST202' || /could not find the function|schema cache/i.test(String(error?.message ?? ''))) {
-        return 'Falta aplicar una migración de base de datos para gestionar al personal. ' +
-            'Pide al administrador que ejecute las migraciones pendientes.';
+        return 'La gestión del personal todavía no está disponible. ' +
+            'Avisa al superadministrador de MoviPass.';
     }
 
     return mensajeErrorBase(error);

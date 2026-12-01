@@ -203,8 +203,8 @@ async function iniciarViaje(boton) {
 async function finalizarViaje(boton) {
     const conteo = conteoManifiesto(boletos, viaje.asientos);
     const mensaje = `¿Finalizar el viaje ${viaje.origen} → ${viaje.destino}?\n` +
-        `Abordaron ${conteo.abordados} pasajero(s); ${conteo.porAbordar} no se presentaron.\n` +
-        `Venta en ruta: ${viaje.en_ruta?.pasajeros ?? 0} pasajero(s), ${dinero(viaje.en_ruta?.total ?? 0)} en efectivo.\n` +
+        `Pasajeros que abordaron: ${conteo.abordados}. No se presentaron: ${conteo.porAbordar}.\n` +
+        `Venta en ruta: ${dinero(viaje.en_ruta?.total ?? 0)} en efectivo (pasajeros: ${viaje.en_ruta?.pasajeros ?? 0}).\n` +
         'Se guardará la hora real de llegada y se cerrarán las ventas y validaciones.';
     if (!confirm(mensaje)) return;
 
@@ -767,7 +767,7 @@ formVenta.addEventListener('submit', async (evento) => {
     if (!mostrarErrores(formVenta, errores)) return;
 
     const { total } = resumenActual();
-    if (!confirm(`¿Cobrar ${dinero(total)} en efectivo y emitir ${seleccionados.length} boleto(s)?`)) return;
+    if (!confirm(`¿Cobrar ${dinero(total)} en efectivo y emitir los boletos? Boletos: ${seleccionados.length}.`)) return;
 
     await conBotonOcupado($('btnCobrar'), 'Registrando...', async () => {
         const { data, error } = await supabase.rpc('vender_en_ruta', {

@@ -3,66 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="MoviPass: busca, reserva y compra tus pasajes de bus en Ecuador. Elige tu asiento y recibe tu boleto digital.">
+    <meta name="description" content="MoviPass: busca, reserva y compra tus boletos de bus en Ecuador. Elige tu asiento y recibe tu boleto digital.">
     <title>MoviPass | Tu viaje, sin complicaciones</title>
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Estilos personalizados -->
-    <link rel="stylesheet" href="css/styles.css">
+    <!-- Estilos de MoviPass (cambio 1) -->
+    <link rel="stylesheet" href="css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
-        /* Se usan las variables de styles.css (con respaldo) para que el color sea igual en todas las páginas */
         .hero-section {
-            background: linear-gradient(135deg, var(--primary-color, #0d6efd) 0%, #0a58ca 100%);
-            color: white;
-            padding: 80px 0 100px;
-            border-radius: 0 0 50px 50px;
-        }
-        .feature-icon {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
-        }
-        /* Cambio 5: carrusel de banners (proporción 3:1, recomendado 1200×400) */
-        .carrusel-banners .carousel-item img {
-            width: 100%;
-            aspect-ratio: 3 / 1;
-            object-fit: cover;
-        }
-        .carrusel-banners {
-            border-radius: 0 0 1rem 1rem;
-            overflow: hidden;
-        }
-        /* Espacio reservado para el logo de la cooperativa (cambio 1) */
-        .logo-cooperativa {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: var(--bg-light, #f8f9fa);
-            color: var(--primary-color, #0d6efd);
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .paso-numero {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: var(--primary-color, #0d6efd);
+            background: linear-gradient(135deg, var(--mp-marca) 0%, color-mix(in srgb, var(--mp-marca) 70%, #000) 100%);
             color: #fff;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: .75rem;
+            padding: 3.5rem 0 7rem;
+        }
+        .hero-buscador { margin-top: -5.5rem; position: relative; z-index: 2; }
+        /* Cambio 5: carrusel de banners (proporción 3:1, recomendado 1200×400) */
+        .carrusel-banners .carousel-item img { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; }
+        .carrusel-banners { border-radius: 0 0 1rem 1rem; overflow: hidden; }
+        .paso-numero {
+            width: 48px; height: 48px; border-radius: 50%;
+            background: var(--mp-marca); color: var(--mp-marca-texto); font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; margin-bottom: .75rem;
         }
     </style>
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="mp-publica d-flex flex-column min-vh-100">
 
     <!-- Barra de navegación -->
-    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--primary-color, #0d6efd);">
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--mp-marca);">
         <div class="container">
             <a class="navbar-brand fw-bold" href="index.html">MoviPass</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
@@ -72,8 +41,8 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-lg-center">
                     <li class="nav-item"><a class="nav-link active" aria-current="page" href="index.html">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#buscar">Buscar viajes</a></li>
                     <li class="nav-item"><a class="nav-link" href="#como-funciona">Cómo funciona</a></li>
-                    <li class="nav-item"><a class="nav-link" href="pages/login.html">Iniciar sesión</a></li>
                 </ul>
 
                 <!-- Esta zona la rellena js/navSesion.js según haya sesión o no.
@@ -107,14 +76,104 @@
         <!-- Hero -->
         <header class="hero-section text-center">
             <div class="container">
-                <h1 class="display-4 fw-bold mb-3">Viaja por Ecuador sin complicaciones</h1>
-                <p class="lead mb-4">Reserva y compra tus pasajes de bus. Elige tu asiento y recibe tu boleto digital.</p>
-                <div id="ctaHero" class="d-flex flex-column flex-sm-row justify-content-center gap-3">
-                    <a href="pages/registro.html" class="btn btn-warning btn-lg px-5 fw-bold text-dark">Crear cuenta</a>
-                    <a href="pages/login.html" class="btn btn-outline-light btn-lg px-5">Iniciar sesión</a>
-                </div>
+                <h1 class="display-5 fw-bold mb-2">Viaja por Ecuador sin complicaciones</h1>
+                <p class="lead mb-0">Busca tu viaje sin crear una cuenta. Solo te pedimos iniciar sesión al reservar.</p>
+                <div id="ctaHero" class="d-none"></div>
             </div>
         </header>
+
+        <!-- Cambio 1: buscador sin sesión -->
+        <section id="buscar" class="container hero-buscador" aria-labelledby="tituloBuscar">
+            <div class="card tarjeta-busqueda">
+                <div class="card-body">
+                    <h2 id="tituloBuscar" class="h5 fw-bold mb-3">¿A dónde quieres viajar?</h2>
+                    <form id="form-busqueda" class="row g-3" novalidate>
+                        <div class="col-12">
+                            <div id="errores-busqueda" class="alert alert-danger mb-0" role="alert" tabindex="-1" hidden></div>
+                        </div>
+                        <p class="col-12 small text-muted mb-0">* Campo obligatorio</p>
+
+                        <fieldset class="col-12 col-lg-6">
+                            <legend class="form-label fs-6">Origen *</legend>
+                            <div class="row g-2">
+                                <div class="col-5">
+                                    <label for="provincia-origen" class="visually-hidden">Provincia de origen *</label>
+                                    <select id="provincia-origen" class="form-select" required disabled aria-describedby="origen-error">
+                                        <option value="" selected disabled>Cargando...</option>
+                                    </select>
+                                </div>
+                                <div class="col-7">
+                                    <label for="origen" class="visually-hidden">Cantón de origen *</label>
+                                    <select id="origen" class="form-select" required disabled aria-describedby="origen-error">
+                                        <option value="" selected disabled>Primero elige la provincia</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="origen-error" class="small text-danger mt-1" aria-live="polite"></div>
+                        </fieldset>
+
+                        <fieldset class="col-12 col-lg-6">
+                            <legend class="form-label fs-6">Destino *</legend>
+                            <div class="row g-2">
+                                <div class="col-5">
+                                    <label for="provincia-destino" class="visually-hidden">Provincia de destino *</label>
+                                    <select id="provincia-destino" class="form-select" required disabled aria-describedby="destino-error">
+                                        <option value="" selected disabled>Cargando...</option>
+                                    </select>
+                                </div>
+                                <div class="col-7">
+                                    <label for="destino" class="visually-hidden">Cantón de destino *</label>
+                                    <select id="destino" class="form-select" required disabled aria-describedby="destino-error">
+                                        <option value="" selected disabled>Primero elige la provincia</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="destino-error" class="small text-danger mt-1" aria-live="polite"></div>
+                        </fieldset>
+
+                        <div class="col-6 col-lg-3">
+                            <label for="fecha" class="form-label">Fecha de viaje *</label>
+                            <input id="fecha" type="date" class="form-control" required aria-describedby="fecha-error">
+                            <div id="fecha-error" class="small text-danger mt-1" aria-live="polite"></div>
+                        </div>
+
+                        <div class="col-6 col-lg-3">
+                            <label for="asientos" class="form-label">Asientos *</label>
+                            <input id="asientos" type="number" class="form-control" min="1" max="10" step="1" value="1"
+                                   inputmode="numeric" required aria-describedby="asientos-error">
+                            <div id="asientos-error" class="small text-danger mt-1" aria-live="polite"></div>
+                        </div>
+
+                        <div class="col-12 col-lg-6 d-flex align-items-end">
+                            <button id="buscar-viajes" type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search me-2" aria-hidden="true"></i>Buscar viajes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Resultados de la búsqueda -->
+        <section id="resultados-busqueda" class="container mt-4" aria-labelledby="titulo-resultados" hidden>
+            <h2 id="titulo-resultados" class="h4 fw-bold mb-3">Viajes disponibles</h2>
+            <div id="filtros-resultados" class="row g-3 mb-3" hidden>
+                <div class="col-md-6">
+                    <label for="filtro-cooperativa" class="form-label small">Cooperativa (opcional)</label>
+                    <select id="filtro-cooperativa" class="form-select form-select-sm">
+                        <option value="">Todas las cooperativas</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="filtro-grupo" class="form-label small">Grupo de bus (opcional)</label>
+                    <select id="filtro-grupo" class="form-select form-select-sm">
+                        <option value="">Todos los grupos de bus</option>
+                    </select>
+                </div>
+            </div>
+            <p id="estado-resultados" role="status" aria-live="polite" class="text-muted fw-semibold"></p>
+            <div id="tarjetas-viajes" class="row g-4"></div>
+        </section>
 
         <!-- Cambio 5: viajes destacados. Lo llena js/portada.js; sin destacadas no se muestra. -->
         <section id="seccionDestacadas" class="container mt-5" aria-labelledby="tituloDestacadas" hidden>
@@ -125,39 +184,45 @@
 
         <!-- Características -->
         <section class="container my-5 py-4">
-            <div class="row text-center g-4">
+            <div class="row g-4">
                 <div class="col-md-4">
-                    <div class="feature-icon" aria-hidden="true">🔍</div>
-                    <h2 class="h4">Horarios claros</h2>
-                    <p class="text-muted">Compara los horarios de todas las cooperativas por origen, destino y fecha.</p>
+                    <div class="mp-tarjeta h-100">
+                        <span class="mp-tarjeta__icono"><i class="bi bi-search" aria-hidden="true"></i></span>
+                        <h2 class="h5">Horarios claros</h2>
+                        <p class="text-muted mb-0">Compara los horarios de todas las cooperativas por origen, destino y fecha.</p>
+                    </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="feature-icon" aria-hidden="true">💳</div>
-                    <h2 class="h4">Paga como prefieras</h2>
-                    <p class="text-muted">Transferencia o depósito subiendo tu comprobante, o en efectivo en la oficina de la cooperativa.</p>
+                    <div class="mp-tarjeta h-100">
+                        <span class="mp-tarjeta__icono"><i class="bi bi-credit-card" aria-hidden="true"></i></span>
+                        <h2 class="h5">Paga como prefieras</h2>
+                        <p class="text-muted mb-0">Transferencia o depósito subiendo tu comprobante, o en efectivo en la oficina de la cooperativa.</p>
+                    </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="feature-icon" aria-hidden="true">📱</div>
-                    <h2 class="h4">Boleto digital</h2>
-                    <p class="text-muted">Recibe tu boleto con código QR y muéstralo al chofer el día del viaje.</p>
+                    <div class="mp-tarjeta h-100">
+                        <span class="mp-tarjeta__icono"><i class="bi bi-qr-code" aria-hidden="true"></i></span>
+                        <h2 class="h5">Boleto digital</h2>
+                        <p class="text-muted mb-0">Recibe tu boleto con código QR y preséntalo al subir al bus el día del viaje.</p>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- Cómo funciona (pasos de la compra) -->
-        <section id="como-funciona" class="bg-light py-5">
+        <section id="como-funciona" class="bg-white border-top border-bottom py-5">
             <div class="container text-center">
                 <h2 class="mb-4">¿Cómo funciona?</h2>
                 <div class="row g-4">
                     <div class="col-6 col-md-3">
                         <div class="paso-numero">1</div>
-                        <h3 class="h6">Crea tu cuenta y busca</h3>
-                        <p class="small text-muted">Regístrate e indica origen, destino y fecha.</p>
+                        <h3 class="h6">Busca tu viaje</h3>
+                        <p class="small text-muted">Indica origen, destino, fecha y cuántos asientos necesitas.</p>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="paso-numero">2</div>
                         <h3 class="h6">Elige tus asientos</h3>
-                        <p class="small text-muted">Selecciona tu puesto en el bus.</p>
+                        <p class="small text-muted">Inicia sesión o crea tu cuenta y selecciona tu puesto en el bus.</p>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="paso-numero">3</div>
@@ -177,36 +242,28 @@
         <section class="container my-5 py-4">
             <h2 class="text-center mb-4">Una plataforma para cada rol</h2>
             <div class="row g-4">
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h3 class="h5 card-title">Cliente</h3>
-                            <p class="card-text small text-muted">Busca viajes, selecciona asientos y compra tus boletos.</p>
-                        </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="mp-tarjeta h-100 text-center">
+                        <h3 class="h5">Cliente</h3>
+                        <p class="small text-muted mb-0">Busca viajes, selecciona asientos y compra tus boletos.</p>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h3 class="h5 card-title">Cooperativa</h3>
-                            <p class="card-text small text-muted">Gestiona buses, frecuencias, paradas y hojas de ruta.</p>
-                        </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="mp-tarjeta h-100 text-center">
+                        <h3 class="h5">Gerente</h3>
+                        <p class="small text-muted mb-0">Gestiona frecuencias, hojas de ruta, grupos de bus, plantillas, buses y su personal.</p>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h3 class="h5 card-title">Oficinista</h3>
-                            <p class="card-text small text-muted">Vende boletos en oficina y valida los comprobantes de pago.</p>
-                        </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="mp-tarjeta h-100 text-center">
+                        <h3 class="h5">Oficinista y usuario bus</h3>
+                        <p class="small text-muted mb-0">Venden boletos en oficina y en ruta, validan pagos y embarcan pasajeros.</p>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h3 class="h5 card-title">Administrador</h3>
-                            <p class="card-text small text-muted">Administra las cooperativas y los usuarios del sistema.</p>
-                        </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="mp-tarjeta h-100 text-center">
+                        <h3 class="h5">Superadministrador</h3>
+                        <p class="small text-muted mb-0">Administra las cooperativas, sus gerentes y la publicidad.</p>
                     </div>
                 </div>
             </div>
@@ -217,15 +274,20 @@
     <!-- Pie de página -->
     <footer class="bg-dark text-white text-center py-4">
         <div class="container">
-            <p class="mb-0">&copy; 2026 MoviPass. Todos los derechos reservados.</p>
+            <p class="mb-1">&copy; 2026 MoviPass. Todos los derechos reservados.</p>
+            <p class="small mb-0"><a class="link-light" href="pages/terminos.html">Términos de uso</a> ·
+                <a class="link-light" href="pages/privacidad.html">Política de privacidad</a></p>
         </div>
     </footer>
 
-    <!-- Bootstrap 5 JS -->
+    <!-- Bootstrap 5 JS (también lo usa el carrusel de banners) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Muestra "Hola, nombre / Cerrar sesión" si hay una sesión activa -->
+    <!-- Muestra "Hola, nombre / Mi panel / Cerrar sesión" si hay una sesión activa -->
     <script type="module" src="js/navSesion.js"></script>
+    <!-- Buscador sin sesión (cambio 1) -->
+    <script type="module" src="js/busqueda.js"></script>
+    <script type="module" src="js/resultadosBusqueda.js"></script>
     <!-- Banners y viajes destacados (cambio 5); se ven sin iniciar sesión -->
     <script type="module" src="js/portada.js"></script>
 </body>

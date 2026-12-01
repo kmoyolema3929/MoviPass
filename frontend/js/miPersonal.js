@@ -356,7 +356,7 @@ if (rol) {
     try {
         cooperativaId = await obtenerMiCooperativa();
         if (!cooperativaId) {
-            filaVacia('Tu cuenta no está asignada a una cooperativa. Contacta al administrador.', 'text-danger');
+            filaVacia('Tu cuenta no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
         } else {
             document.querySelectorAll('[data-nuevo]').forEach(b => { b.disabled = false; });
             await cargar();

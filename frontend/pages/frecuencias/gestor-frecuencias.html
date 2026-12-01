@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Frecuencias - MoviPass</title>
+    <title>Gestión de frecuencias - MoviPass</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../../css/movipass.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -13,9 +13,9 @@
     <main class="container my-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
-                <h1 class="h3 mb-1">Gestión de Frecuencias</h1>
+                <h1 class="h3 mb-1">Gestión de frecuencias</h1>
                 <p class="text-muted mb-0">
-                    Rutas aprobadas por la ANT: origen, destino, horario, precio, grupo de bus y estado.
+                    Frecuencias aprobadas por la ANT: origen, destino, hora de salida, precio, grupo de bus y estado.
                     Cada sentido es una frecuencia propia.
                 </p>
             </div>
@@ -38,7 +38,7 @@
                             <tr>
                                 <th>Orden</th>
                                 <th>Grupo de bus</th>
-                                <th>Ruta</th>
+                                <th>Origen y destino</th>
                                 <th>Hora</th>
                                 <th>Tipo</th>
                                 <th>Resolución ANT</th>
@@ -61,7 +61,7 @@
             Si no lo ordenas, se usa la hora de salida.
             Una frecuencia con boletos vendidos no se puede eliminar: desactívala.
             La <strong>estrella ★</strong> muestra la frecuencia en «Viajes destacados» de la portada; solo el gerente
-            la marca, dentro del cupo que da el administrador. Una frecuencia inactiva deja de estar destacada.
+            la marca, dentro del cupo que da el superadministrador. Una frecuencia inactiva deja de estar destacada.
         </p>
     </main>
 

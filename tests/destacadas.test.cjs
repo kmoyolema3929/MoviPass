@@ -54,7 +54,7 @@ test('estadoCupo arma el contador "Destacadas: 2 de 3" y los avisos', async () =
     assert.equal(estadoCupo(coop(), 3, HOY).lleno, true);
     assert.match(estadoCupo(coop(), 3, HOY).aviso, /cupo está lleno/);
     assert.equal(estadoCupo(coop({ cupo_destacadas: 0 }), 0, HOY).aviso,
-        'Tu cupo es 0: solicita frecuencias destacadas al administrador.');
+        'Tu cupo es 0: solicita frecuencias destacadas al superadministrador.');
     assert.match(estadoCupo(coop({ destacadas_hasta: '2026-11-20' }), 1, HOY).aviso, /venció el 20\/11\/2026/);
     assert.match(estadoCupo(coop({ estado: 'suspendida' }), 0, HOY).aviso, /suspendida/);
     assert.match(estadoCupo(coop({ cupo_destacadas: 1 }), 3, HOY).aviso, /desmarca 2/);
@@ -90,7 +90,7 @@ test('no se puede marcar: cupo lleno, cupo 0, vencida, suspendida o inactiva', a
 
     assert.match(motivo({ usadas: 3 }), /Ya usas tus 3/);
     assert.equal(motivo({ cooperativa: coop({ cupo_destacadas: 0 }) }),
-        'Tu cupo es 0: solicita frecuencias destacadas al administrador.');
+        'Tu cupo es 0: solicita frecuencias destacadas al superadministrador.');
     assert.match(motivo({ cooperativa: coop({ destacadas_hasta: '2026-11-01' }) }), /venció el 01\/11\/2026/);
     assert.match(motivo({ cooperativa: coop({ estado: 'suspendida' }) }), /suspendida/);
     assert.match(motivo({ frecuencia: frec(1, { activa: false }) }), /Activa la frecuencia/);

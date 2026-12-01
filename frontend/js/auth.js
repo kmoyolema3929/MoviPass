@@ -103,9 +103,9 @@ export function destinoDelPerfil(perfil) {
 
 /** Mensajes para los problemas de destinoDelPerfil(). */
 export const MENSAJES_ACCESO = {
-  'sin-perfil': 'No se encontró el perfil de tu cuenta. Contacta al administrador.',
-  suspendida: 'Tu cuenta está suspendida. Comunícate con tu cooperativa o con el administrador de MoviPass.',
-  'sin-rol': 'Tu cuenta no tiene un rol asignado. Contacta al administrador.'
+  'sin-perfil': 'No se encontró el perfil de tu cuenta. Contacta al superadministrador de MoviPass.',
+  suspendida: 'Tu cuenta está suspendida. Comunícate con tu cooperativa o con el superadministrador de MoviPass.',
+  'sin-rol': 'Tu cuenta no tiene un rol asignado. Contacta al superadministrador de MoviPass.'
 };
 
 /**

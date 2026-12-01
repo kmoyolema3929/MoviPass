@@ -395,7 +395,7 @@ async function iniciar() {
 
         if (idsCooperativas.length === 0) {
             $('listaPendientes').replaceChildren(
-                elemento('p', 'text-danger', 'Tu cuenta aún no está asignada a una cooperativa. Contacta al administrador.')
+                elemento('p', 'text-danger', 'Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.')
             );
             return;
         }
