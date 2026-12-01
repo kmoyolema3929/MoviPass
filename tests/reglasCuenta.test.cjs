@@ -28,19 +28,36 @@ test('un registro válido no tiene errores (teléfono opcional)', async () => {
     assert.deepEqual(revisarRegistro({ ...valido, telefono: '0991234567' }, { hoy: HOY }), {});
 });
 
-test('registro: cada campo obligatorio tiene su mensaje', async () => {
+test('registro mínimo (cambio 12): nombre, apellido, correo, contraseña y términos', async () => {
     const { revisarRegistro } = await cargar();
     const errores = revisarRegistro({
-        cedula: '1712345678', nombres: 'A', apellidos: '', fecha_nacimiento: '', telefono: '0812345678',
-        email: 'no-es-correo', password: 'corta1', confirmacion: 'otra', terminos: false
-    }, { hoy: HOY });
+        nombres: 'A', apellidos: '', email: 'no-es-correo', password: 'corta1', terminos: false
+    });
 
-    assert.deepEqual(Object.keys(errores).sort(), [
-        'apellidos', 'cedula', 'confirmacion', 'email', 'fecha_nacimiento', 'nombres', 'password', 'telefono', 'terminos'
-    ]);
-    assert.match(errores.cedula, /no es válida/);
+    assert.deepEqual(Object.keys(errores).sort(), ['apellidos', 'email', 'nombres', 'password', 'terminos']);
+    assert.equal(errores.nombres, 'Escribe tu nombre (mínimo 2 letras).');
+    assert.equal(errores.apellidos, 'Escribe tu apellido (mínimo 2 letras).');
     assert.match(errores.terminos, /Términos de uso y la Política de privacidad/);
-    assert.match(errores.confirmacion, /no coinciden/);
+
+    // Un nombre y un apellido bastan; ya no se piden cédula, fecha, teléfono ni confirmación.
+    assert.deepEqual(revisarRegistro({
+        nombres: 'Ana', apellidos: 'Loor', email: 'ana@correo.com', password: 'Viaje#2026', terminos: true
+    }), {});
+    assert.match(revisarRegistro({ nombres: 'Ana2', apellidos: 'Loor', email: 'a@b.ec', password: 'Viaje#2026', terminos: true }).nombres,
+        /Tu nombre solo puede tener letras/);
+});
+
+test('datos del signUp del registro mínimo: cédula y fecha vacías como null', async () => {
+    const { datosDeSignUp } = await cargar();
+    assert.deepEqual(datosDeSignUp({ nombres: ' Ana ', apellidos: 'Loor', terminos: true }), {
+        cedula: null,
+        nombres: 'Ana',
+        apellidos: 'Loor',
+        telefono: null,
+        fecha_nacimiento: null,
+        acepta_terminos: true,
+        origen: 'registro'
+    });
 });
 
 test('contraseña segura (regla de Supabase): 8 o más, con minúscula, mayúscula, número y símbolo', async () => {
@@ -182,9 +199,12 @@ test('pantallas: registro, login, verificación, recuperación y perfil', () => 
     const login = leer('frontend/pages/login.html');
     const perfil = leer('frontend/pages/perfil.html');
 
-    for (const etiqueta of ['Cédula \\*', 'Fecha de nacimiento \\*', 'Nombres \\*', 'Apellidos \\*',
-        'Correo electrónico \\*', 'Teléfono \\(opcional\\)', 'Contraseña \\*', 'Confirmar contraseña \\*']) {
+    // Cambio 12: registro mínimo.
+    for (const etiqueta of ['Nombre \\*', 'Apellido \\*', 'Correo electrónico \\*', 'Contraseña \\*']) {
         assert.match(registro, new RegExp(`>${etiqueta}<`));
+    }
+    for (const quitado of ['cedulaInput', 'fechaNacimientoInput', 'telefonoInput', 'passConfirmacion']) {
+        assert.doesNotMatch(registro, new RegExp(`id="${quitado}"`));
     }
     assert.match(registro, /\* Campo obligatorio/);
     assert.match(registro, /href="terminos\.html"[^>]*>Términos de uso</);

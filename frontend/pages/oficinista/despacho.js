@@ -1,6 +1,6 @@
 // Despacho del día (cambio 4, parte 4.1): el oficinista ve los viajes de hoy
 // de su cooperativa y habilita cada uno a un usuario bus (por defecto, el
-// usuario bus asignado a ese bus). El viaje queda "pendiente de inicio".
+// chofer habitual de ese bus; se puede elegir cualquier usuario bus activo). El viaje queda "pendiente de inicio".
 import { supabase } from '../../js/supabaseClient.js';
 import { exigirRoles } from '../../js/guardas.js';
 import { obtenerContextoGestion } from '../../js/contextoUsuario.js';
@@ -10,9 +10,10 @@ import { ponerOpciones } from '../../js/combos.js';
 import { conBotonOcupado, limpiarAlEscribir, mostrarErrores } from '../../js/formularios.js';
 import { mensajeErrorBase } from '../../js/erroresBase.js';
 import {
-    estadoOperativo, motivoNoHabilitable, revisarUsuarioBus, textoBus, textoTipoViaje,
-    textoUsuarioBus, usuarioBusPorDefecto
+    disponibilidadDespacho, estadoOperativo, motivoNoHabilitable, revisarUsuarioBus, textoBus, textoTipoViaje,
+    textoUsuarioBus, usuariosQueOperan
 } from '../../js/reglasOperacion.js';
+import { llegadaAprox, textoLlegada } from '../../js/duracionViaje.js';
 
 const $ = (id) => document.getElementById(id);
 const lista = $('listaViajes');
@@ -55,7 +56,8 @@ function dibujar() {
     lista.replaceChildren();
 
     const viajes = despacho.viajes ?? [];
-    const usuarios = despacho.usuarios_bus ?? [];
+    // Cambio 12 (revisión final): el dueño no conduce ni vende (la base tampoco lo deja).
+    const usuarios = usuariosQueOperan(despacho.usuarios_bus);
 
     if (viajes.length === 0) {
         lista.appendChild(el('p', 'text-muted col-12', 'Hoy no hay viajes de tu cooperativa. Revisa la hoja de ruta.'));
@@ -82,6 +84,11 @@ function crearTarjeta(viaje, usuarios) {
         el('div', 'fs-4 fw-bold', formatearHora(viaje.hora)),
         el('div', 'fw-semibold', `${viaje.origen} → ${viaje.destino}`)
     );
+    // Cambio 12: llegada aproximada (o que falta la duración en «Frecuencias»).
+    const llegada = llegadaAprox(formatearHora(viaje.hora), viaje.duracion_minutos);
+    titulo.appendChild(llegada
+        ? el('div', 'small text-muted', textoLlegada(llegada))
+        : el('div', 'small text-warning-emphasis', 'Sin duración: complétala en Frecuencias.'));
     cabecera.append(titulo, el('span', `badge ${estado.clase}`, estado.texto));
 
     const datos = el('ul', 'list-unstyled small mb-3');
@@ -126,21 +133,51 @@ function crearFormulario(viaje, usuarios) {
     select.dataset.campo = 'usuario_bus';
     select.setAttribute('aria-describedby', `${idCampo}-error`);
 
+    // Cambio 12: los que se cruzan con otro viaje suyo salen desactivados, con el motivo.
+    const disponibilidad = disponibilidadDespacho(viaje, usuarios);
     ponerOpciones(select, usuarios, {
         valor: (u) => u.id,
         texto: textoUsuarioBus,
-        porDefecto: usuarioBusPorDefecto(viaje, usuarios),
+        porDefecto: disponibilidad.porDefecto,
         unica: false,
         vacio: 'No hay usuarios bus activos'
     });
+    for (const { usuario, motivo } of disponibilidad.ocupados) {
+        const opcion = [...select.options].find((o) => o.value === usuario.id);
+        if (!opcion) continue;
+        opcion.disabled = true;
+        opcion.textContent = `${textoUsuarioBus(usuario)} — ${motivo}`;
+    }
 
     const aviso = el('div', 'invalid-feedback');
     aviso.id = `${idCampo}-error`;
     aviso.dataset.error = 'usuario_bus';
 
-    const nota = el('div', 'form-text', viaje.bus?.usuario_bus_id
-        ? 'Por defecto, el usuario bus asignado a este bus. * Campo obligatorio'
-        : 'Este bus no tiene usuario bus asignado: elige uno. * Campo obligatorio');
+    const habitual = viaje.bus?.usuario_bus_id;
+    const nota = el('div', 'form-text', !habitual
+        ? 'Este bus no tiene chofer habitual: elige un usuario bus. * Campo obligatorio'
+        : viaje.no_disponibles?.[habitual]
+            ? 'El chofer habitual de este bus no está disponible: elige otro usuario bus. * Campo obligatorio'
+            : 'Por defecto, el chofer habitual de este bus. * Campo obligatorio');
+
+    // Quiénes no están disponibles y por qué (también se lee en el teléfono).
+    const extras = [];
+    if (disponibilidad.cruceActual) {
+        extras.push(el('div', 'alert alert-warning small py-2 px-3 mt-2 mb-0',
+            `La asignación actual se cruza con otro viaje: ${disponibilidad.cruceActual}`));
+    }
+    if (disponibilidad.ocupados.length) {
+        const detalle = el('details', 'mp-despacho__ocupados small mt-2');
+        detalle.appendChild(el('summary', '', `No disponibles (${disponibilidad.ocupados.length})`));
+        const listaOcupados = el('ul', 'mb-0 ps-3');
+        disponibilidad.ocupados.forEach(({ usuario, motivo }) => {
+            const li = el('li');
+            li.append(el('strong', '', textoUsuarioBus(usuario)), document.createTextNode(`: ${motivo}`));
+            listaOcupados.appendChild(li);
+        });
+        detalle.appendChild(listaOcupados);
+        extras.push(detalle);
+    }
 
     const acciones = el('div', 'd-flex flex-wrap gap-2 mt-2');
     const habilitado = viaje.estado_operativo === 'pendiente_inicio';
@@ -156,12 +193,12 @@ function crearFormulario(viaje, usuarios) {
         acciones.appendChild(btnQuitar);
     }
 
-    form.append(label, select, aviso, nota, acciones);
+    form.append(label, select, aviso, nota, ...extras, acciones);
     limpiarAlEscribir(form);
 
     form.addEventListener('submit', (evento) => {
         evento.preventDefault();
-        if (!mostrarErrores(form, { usuario_bus: revisarUsuarioBus(select.value, usuarios) })) return;
+        if (!mostrarErrores(form, { usuario_bus: revisarUsuarioBus(select.value, usuarios, viaje.no_disponibles) })) return;
         habilitar(viaje, select.value, btnHabilitar, form);
     });
 

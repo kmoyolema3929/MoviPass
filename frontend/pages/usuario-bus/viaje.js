@@ -6,6 +6,9 @@
 //    pasajero, parada donde sube y cobro en efectivo. Boleto con QR.
 //  - Manifiesto, iniciar y finalizar el viaje.
 // Validar y vender solo con el viaje en curso; la base lo exige igual.
+// Cambio 12 (revisión final): con la cooperativa suspendida no se vende (se
+// sigue validando a los que ya compraron); el dueño no opera viajes; tras
+// vender, el boleto sale con el QR grande para mostrarlo al pasajero.
 import { supabase } from '../../js/supabaseClient.js';
 import { exigirRoles } from '../../js/guardas.js';
 import { mostrarAlerta } from '../../js/alertas.js';
@@ -23,12 +26,18 @@ import {
     textoBus, textoTarifaPagada
 } from '../../js/reglasOperacion.js';
 import { ORIGENES_VENTA, crearBoletoImpreso, datosBoleto } from '../../js/boletoImpreso.js';
+import { marcaDelMarco } from '../../js/diseno.js';
+import { llegadasDeViajes } from '../../js/consultaBusqueda.js';
+import { MENSAJES_BUS, modoPanelBus } from '../../js/panelUsuarioBus.js';
 import {
     claseTipoAsiento, columnasDelMapa, crearAsientoBloqueado, crearCeldaEspecial, especialesPorPiso
 } from '../../js/celdasEspeciales.js';
 
 const $ = (id) => document.getElementById(id);
 const viajeId = new URLSearchParams(window.location.search).get('viaje');
+// Cambio 12: llegada aproximada para el boleto (null si la frecuencia no tiene duración).
+let llegadaViaje = null;
+llegadasDeViajes([viajeId]).then((m) => { llegadaViaje = m.get(viajeId) ?? null; });
 
 let viaje = null;
 let boletos = [];
@@ -51,7 +60,13 @@ function el(etiqueta, clase, texto) {
     return nodo;
 }
 
-const acciones = () => accionesDelViaje(viaje);
+// Cambio 12: cooperativa suspendida = no se vende (mi_panel_bus()).
+let cooperativaSuspendida = false;
+
+const acciones = () => {
+    const a = accionesDelViaje(viaje);
+    return cooperativaSuspendida ? { ...a, vender: false, avisoVender: MENSAJES_BUS.suspendida } : a;
+};
 
 /* ======================================================================
    Carga del viaje y del manifiesto
@@ -73,9 +88,13 @@ async function cargarManifiesto() {
     if (estadoAntes !== viaje.estado_operativo && acciones().vender) await prepararVenta();
 }
 
-function cifra(valor, texto) {
-    const caja = el('div');
-    caja.append(el('strong', '', String(valor)), el('span', '', texto));
+/** Tarjeta de cifra, como las de los demás paneles (.mp-cifra del tema). */
+function cifra(valor, texto, icono, clase = '') {
+    const caja = el('div', `mp-cifra mp-viaje-bus__cifra ${clase}`.trim());
+    const cabeza = el('span', 'mp-gerente__cifra-icono');
+    cabeza.appendChild(el('i', `bi bi-${icono}`));
+    cabeza.firstChild.setAttribute('aria-hidden', 'true');
+    caja.append(cabeza, el('span', 'mp-cifra__valor', String(valor)), el('span', 'mp-cifra__etiqueta', texto));
     return caja;
 }
 
@@ -86,56 +105,53 @@ function dibujarCabecera() {
 
     const cuerpo = el('div', 'card-body');
 
-    const fila = el('div', 'd-flex justify-content-between align-items-start gap-2 mb-2');
-    const titulo = el('div');
-    titulo.append(
-        el('div', 'viaje-hora', formatearHora(viaje.hora)),
-        el('div', 'viaje-ruta', `${viaje.origen} → ${viaje.destino}`)
+    // Encabezado compacto: hora y ruta, con la etiqueta del estado («En curso»).
+    const fila = el('div', 'mp-viaje-bus__fila');
+    fila.append(
+        el('span', 'mp-viaje-bus__hora', formatearHora(viaje.hora)),
+        el('h1', 'mp-viaje-bus__ruta', `${viaje.origen} → ${viaje.destino}`),
+        el('span', `badge ${estado.clase} mp-viaje-bus__estado`, estado.texto)
     );
-    fila.append(titulo, el('span', `badge fs-6 ${estado.clase}`, estado.texto));
 
     const detalle = [
-        `${formatearFecha(viaje.fecha)} · Bus ${textoBus(viaje.bus)}`,
+        formatearFecha(viaje.fecha),
+        `Bus ${textoBus(viaje.bus)}`,
         viaje.salida_real ? `Salida real ${horaReal(viaje.salida_real)}` : '',
         viaje.llegada_real ? `Llegada real ${horaReal(viaje.llegada_real)}` : ''
     ].filter(Boolean).join(' · ');
 
-    const cifras = el('div', 'cifras my-3');
+    // Cifras: datos, no botones. La recaudación en ruta también es un dato.
+    const cifras = el('div', 'mp-viaje-bus__cifras');
     cifras.append(
-        cifra(conteo.abordados, 'abordaron'),
-        cifra(conteo.porAbordar, 'por abordar'),
-        cifra(conteo.sinPagar, 'sin pagar'),
-        cifra(conteo.libres, 'libres')
+        cifra(conteo.abordados, 'Abordaron', 'person-check'),
+        cifra(conteo.porAbordar, 'Por abordar', 'hourglass-split'),
+        cifra(conteo.sinPagar, 'Sin pagar', 'exclamation-circle'),
+        cifra(conteo.libres, 'Libres', 'grid-3x3-gap'),
+        cifra(dinero(viaje.en_ruta?.total ?? 0), 'Recaudado en ruta', 'cash-coin', 'mp-viaje-bus__cifra--dinero')
     );
 
-    cuerpo.append(fila, el('p', 'mb-0', detalle), cifras);
-
-    const botones = el('div', 'd-grid gap-2');
+    cuerpo.append(fila, el('p', 'mp-viaje-bus__meta', detalle), cifras);
 
     if (a.iniciar) {
-        const btn = el('button', 'btn btn-success btn-xl', 'Iniciar viaje');
+        const btn = el('button', 'btn btn-success btn-lg w-100 mt-3', 'Iniciar viaje');
         btn.type = 'button';
         btn.addEventListener('click', () => iniciarViaje(btn));
-        botones.appendChild(btn);
+        cuerpo.appendChild(btn);
     }
 
-    if (a.aviso) botones.appendChild(el('p', 'fw-bold mb-0 text-center', a.aviso));
+    if (a.aviso) cuerpo.appendChild(el('p', 'fw-bold mb-0 mt-3 text-center', a.aviso));
 
-    if (a.reporte) {
-        const enlace = el('a', 'btn btn-outline-dark btn-xl',
-            `Recaudación en ruta: ${dinero(viaje.en_ruta?.total ?? 0)}`);
-        enlace.href = `recaudacion.html?viaje=${encodeURIComponent(viaje.id)}`;
-        botones.appendChild(enlace);
-    }
-
+    // «Finalizar viaje»: secundario y aparte de las demás acciones (pide confirmación).
     if (a.finalizar) {
-        const btn = el('button', 'btn btn-outline-danger btn-xl', 'Finalizar viaje');
+        const cierre = el('div', 'mp-viaje-bus__cierre');
+        cierre.appendChild(el('span', 'small text-muted', 'Al llegar al destino:'));
+        const btn = el('button', 'btn btn-outline-secondary', 'Finalizar viaje');
         btn.type = 'button';
         btn.addEventListener('click', () => finalizarViaje(btn));
-        botones.appendChild(btn);
+        cierre.appendChild(btn);
+        cuerpo.appendChild(cierre);
     }
 
-    cuerpo.appendChild(botones);
     $('cabeceraViaje').replaceChildren(cuerpo);
 }
 
@@ -150,7 +166,7 @@ function aplicarBloqueos() {
     const vendiendoResultado = !$('ventaResultado').classList.contains('d-none');
     $('zonaVender').classList.toggle('d-none', !a.vender || vendiendoResultado);
     $('venderBloqueado').classList.toggle('d-none', a.vender);
-    $('venderBloqueado').textContent = a.aviso;
+    $('venderBloqueado').textContent = a.avisoVender ?? a.aviso;
 
     if (!a.validar) detenerCamara();
 }
@@ -273,12 +289,12 @@ function mostrarResultado(r, volverA = 'validar') {
 
     caja.appendChild(el('div', 'resultado-mensaje', r?.mensaje ?? ''));
 
-    const cerrar = el('button', 'btn btn-light btn-xl w-100 mt-3', 'Siguiente pasajero');
+    const cerrar = el('button', 'btn btn-light btn-lg w-100 mt-3', 'Siguiente pasajero');
     cerrar.type = 'button';
     cerrar.addEventListener('click', () => {
         caja.classList.add('d-none');
         if (volverA && volverA !== 'validar') mostrarSeccion(volverA);
-        else $('codigo').focus();
+        else (modoValidar === 'cedula' ? $('cedulaBuscar') : $('codigo')).focus();
     });
     caja.appendChild(cerrar);
 
@@ -290,6 +306,19 @@ function mostrarResultado(r, volverA = 'validar') {
         navigator.vibrate?.(r?.resultado === 'abordado' ? 120 : [200, 100, 200]);
     } catch (_) { /* sin vibración */ }
 }
+
+/* ---------- Sin cámara: «Escribir el código» o «Buscar por cédula» ---------- */
+
+let modoValidar = 'codigo';
+
+document.querySelectorAll('input[name="modoValidar"]').forEach((opcion) => {
+    opcion.addEventListener('change', () => {
+        if (!opcion.checked) return;
+        modoValidar = opcion.value;
+        $('formCodigo').classList.toggle('d-none', modoValidar !== 'codigo');
+        $('formCedula').classList.toggle('d-none', modoValidar !== 'cedula');
+    });
+});
 
 /* ---------- Código escrito ---------- */
 
@@ -661,7 +690,7 @@ function dibujarPasajeros() {
 
     seleccionados.forEach((numero) => {
         const d = datos.get(numero);
-        const tarjeta = el('div', 'border border-2 border-dark rounded p-3 mb-3');
+        const tarjeta = el('div', 'mp-tarjeta mb-3');
         tarjeta.appendChild(el('h3', 'h5 mb-2', `Asiento ${numero}`));
 
         const fila = el('div', 'row g-2');
@@ -747,7 +776,7 @@ function actualizarResumen() {
     r.lineas.forEach((l) => tabla.appendChild(
         filaResumen(`Asiento ${l.numero_asiento} · ${l.tarifa}${l.descuento > 0 ? ` (−${l.descuento} %)` : ''}`, dinero(l.precio))));
     if (r.descuento > 0) tabla.appendChild(filaResumen('Descuentos', `−${dinero(r.descuento)}`, 'border-top'));
-    tabla.appendChild(filaResumen('Total a cobrar en efectivo', dinero(r.total), 'table-dark fw-bold fs-5'));
+    tabla.appendChild(filaResumen('Total a cobrar en efectivo', dinero(r.total), 'table-light fw-bold fs-5'));
 }
 
 const formVenta = $('formVenta');
@@ -799,15 +828,21 @@ function mostrarVenta(venta) {
         fecha: viaje.fecha,
         hora: viaje.hora,
         bus: textoBus(viaje.bus),
-        cooperativa: viaje.cooperativa?.nombre ?? ''
+        precio: viaje.precio, // tarifa normal: el boleto muestra el descuento (cambio 12)
+        cooperativa: viaje.cooperativa?.nombre ?? '',
+        llegada: llegadaViaje,
+        // Cambio 12: el boleto lo recibe el pasajero, con el logo y los colores de la cooperativa.
+        marca: marcaDelMarco()
     };
 
+    // Cambio 12: QR grande, para que el pasajero lo vea o lo fotografíe.
     $('boletos').replaceChildren(...venta.boletos.map((b) =>
-        crearBoletoImpreso(datosBoleto(b, datosViaje, { tipos, origen: 'EN_RUTA' }), { descargar: true })));
+        crearBoletoImpreso(datosBoleto(b, datosViaje, { tipos, origen: 'EN_RUTA' }), { descargar: true, grande: true })));
 
     seleccionados = [];
     datos.clear();
-    window.scrollTo({ top: 0 });
+    $('ventaResultado').scrollIntoView({ block: 'start' });
+    $('ventaResultado').focus({ preventScroll: true });
 }
 
 $('btnImprimir').addEventListener('click', () => window.print());
@@ -870,6 +905,22 @@ async function iniciar() {
         window.location.replace('index.html');
         return;
     }
+
+    // Cambio 12: la función y el estado de la cooperativa (sin la migración, se sigue igual).
+    const { data: panel, error: errorPanel } = await supabase.rpc('mi_panel_bus');
+    if (errorPanel) console.warn('No se pudo leer la función del usuario bus:', errorPanel);
+    const modo = errorPanel ? null : modoPanelBus(panel);
+    if (modo?.modo === 'dueno') {
+        const aviso = el('div', 'card-body');
+        const volver = el('a', 'btn btn-primary btn-lg w-100 mt-2', 'Ir a mis buses');
+        volver.href = 'index.html';
+        aviso.append(el('p', 'fw-bold mb-0', MENSAJES_BUS.duenoNoVende), volver);
+        $('cabeceraViaje').replaceChildren(aviso);
+        document.querySelector('.barra-inferior').classList.add('d-none');
+        ['secValidar', 'secVender', 'secManifiesto'].forEach((id) => $(id).classList.add('d-none'));
+        return;
+    }
+    cooperativaSuspendida = Boolean(modo?.suspendida);
 
     try {
         const { data, error } = await supabase

@@ -112,20 +112,22 @@ test('pantallas: obligatorios con * y opcionales con (opcional)', () => {
     assert.match(personal, /<th>Bus asignado<\/th>/);
 
     // Cambio 3: fecha de nacimiento, nota de obligatorios y asignar una cuenta existente.
-    const gerentes = leer('frontend/pages/administrador/gestor-gerentes.html');
-    for (const pagina of [personal, gerentes]) {
-        assert.match(pagina, />Fecha de nacimiento \*</);
-        assert.match(pagina, /\* Campo obligatorio/);
-    }
+    assert.match(personal, /\* Campo obligatorio/);
+    assert.match(personal, />Fecha de nacimiento \*</);
     assert.match(personal, />Asignar cuenta existente</);
-    assert.match(gerentes, />Teléfono \(opcional\)</);
-    assert.doesNotMatch(gerentes, /0999999999/);
+
+    // Cambio 12: «Gerentes» ya no existe; el usuario (gerente) se asigna con
+    // «Asignar usuario» en el panel (tests/panelAdmin.test.cjs).
+    const gerentes = leer('frontend/pages/administrador/gestor-gerentes.html');
+    assert.match(gerentes, /location\.replace\('index\.html#cooperativas'\)/);
+    assert.doesNotMatch(gerentes, /<form/);
 });
 
-test('el panel de la cooperativa enlaza «Mi personal» y las direcciones antiguas llevan ahí', () => {
-    const panel = leer('frontend/pages/cooperativa/index.html');
-
-    assert.match(panel, /href="personal\.html"/);
+test('el gerente llega a «Mi personal» (menú y paso «Personal») y las direcciones antiguas llevan ahí', () => {
+    // Cambio 12: el panel ya no tiene accesos rápidos; «Mi personal» está en el
+    // menú y el paso «Personal» de la configuración lleva ahí con el formulario abierto.
+    assert.match(leer('frontend/js/menus.js'), /ruta: 'cooperativa\/personal\.html'/);
+    assert.match(leer('frontend/js/panelGerente.js'), /personal\.html#nuevo-oficinista/);
     assert.match(leer('frontend/pages/cooperativa/gestor-oficinistas.html'), /personal\.html\?tipo=oficinista/);
     assert.match(leer('frontend/pages/cooperativa/gestor-usuarios-bus.html'), /personal\.html\?tipo=bus/);
 });

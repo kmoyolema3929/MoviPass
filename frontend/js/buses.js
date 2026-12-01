@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 import { exigirRoles } from "./guardas.js";
+import { prepararSiguientePaso, revisarSiguientePaso } from "./siguientePaso.js";
 import { crearLote } from "./buses-lote.js";
 import { normalizarPlaca, prepararCampoPlaca } from "./validaciones.js";
 import { llenarCombo, ponerOpciones } from "./combos.js";
@@ -8,11 +9,15 @@ import { obtenerMarcasCarroceria, obtenerMarcasChasis } from "./catalogos.js";
 import {
     CREAR_PLANTILLA,
     FOTO,
+    MENSAJE_USUARIO_BUS_OCUPADO,
     datosDelBus,
     esMarcaOtro,
     mensajeErrorBus,
+    opcionesDuenoBus,
+    opcionesUsuarioBus,
     revisarBus,
     rutaFoto,
+    textoUsuarioBusDelBus,
     validarFoto
 } from "./formularioBus.js";
 
@@ -20,7 +25,7 @@ import {
 const columnas = [
     "id", "cooperativa_id", "numero_interno", "numero_interno_provisional", "placa", "dueno",
     "grupo_id", "tipo_bus", "plantilla_id", "marca_carroceria_id", "marca_carroceria_otra",
-    "marca_chasis_id", "marca_chasis_otra", "chasis", "foto_ruta", "usuario_bus_id"
+    "marca_chasis_id", "marca_chasis_otra", "chasis", "foto_ruta", "usuario_bus_id", "dueno_usuario_id"
 ].join(", ");
 
 const BORRADOR = "borradorBus";
@@ -49,7 +54,8 @@ const campos = {
     marcaChasisOtra: $("marcaChasisOtra"),
     chasis: $("chasis"),
     dueno: $("dueno"),
-    usuarioBusId: $("usuarioBus")
+    usuarioBusId: $("usuarioBus"),
+    duenoUsuarioId: $("duenoUsuario")
 };
 const fotoBus = $("fotoBus");
 const errorFoto = $("errorFoto");
@@ -129,7 +135,7 @@ function mostrarEstadoTabla(texto) {
     const fila = document.createElement("tr");
     const celda = document.createElement("td");
 
-    celda.colSpan = 6;
+    celda.colSpan = 7;
     celda.className = "text-center text-muted py-4";
     celda.textContent = texto;
 
@@ -187,11 +193,23 @@ function ponerCombos(bus = null) {
     }
 
     if (listas.usuariosBus) {
-        ponerOpciones(campos.usuarioBusId, listas.usuariosBus, {
-            todos: listas.usuariosBus.length ? "Sin asignar" : "Sin asignar (aún no hay usuarios bus)",
+        // Cambio 12: chofer habitual = usuarios bus ACTIVOS con función «chofer»; el
+        // que ya tiene el bus se conserva. Los que son habituales de otro bus se marcan.
+        const opciones = opcionesUsuarioBus(listas.usuariosBus, buses, bus?.id ?? "");
+        ponerOpciones(campos.usuarioBusId, opciones, {
+            todos: opciones.length ? "Sin asignar" : "Sin asignar (aún no hay choferes activos)",
             valor: u => u.id,
-            texto: u => `${u.apellidos} ${u.nombres}${u.estado === "suspendido" ? " (suspendido)" : ""}`,
+            texto: u => u.texto,
             porDefecto: bus?.usuario_bus_id ?? ""
+        });
+
+        // Cambio 12 (revisión final): la cuenta del dueño (usuarios bus con función «dueño»).
+        const duenos = opcionesDuenoBus(listas.usuariosBus, buses, bus?.id ?? "");
+        ponerOpciones(campos.duenoUsuarioId, duenos, {
+            todos: duenos.length ? "Sin cuenta" : "Sin cuenta (aún no hay dueños con cuenta)",
+            valor: u => u.id,
+            texto: u => u.texto,
+            porDefecto: bus?.dueno_usuario_id ?? ""
         });
     }
 
@@ -257,12 +275,14 @@ async function cargarCombos() {
             todos: "Sin especificar", error: "No se pudieron cargar las marcas."
         }),
         cargarCombo("usuariosBus", campos.usuarioBusId, obtenerUsuariosBus, {
-            todos: "Sin asignar", valor: u => u.id, texto: u => `${u.apellidos} ${u.nombres}`,
+            todos: "Sin asignar", valor: u => u.id, texto: u => `${u.nombres} ${u.apellidos}`,
             error: "No se pudieron cargar los usuarios bus."
         })
     ]);
 
     ponerCombos(null);
+    // La columna «Chofer habitual» de la tabla necesita los nombres.
+    if (buses.length) mostrarBuses();
 }
 
 // ---------------------------------------------------------------------
@@ -383,6 +403,12 @@ function mostrarBuses() {
 
         const dueno = celda(bus.dueno === "Por registrar" ? "" : bus.dueno);
         if (bus.dueno === "Por registrar") dueno.appendChild(insignia("por registrar", "text-bg-warning"));
+        // Cambio 12 (revisión final): el dueño tiene cuenta y ve este bus en su panel.
+        if (bus.dueno_usuario_id) dueno.appendChild(insignia("con cuenta", "text-bg-info"));
+
+        // Cambio 12: el chofer habitual (el despacho lo propone).
+        const usuarioBus = celda(textoUsuarioBusDelBus(bus, listas.usuariosBus ?? []));
+        if (!bus.usuario_bus_id) usuarioBus.classList.add("text-muted");
 
         const acciones = document.createElement("td");
         acciones.className = "text-nowrap";
@@ -594,14 +620,27 @@ async function guardarBus(evento) {
             aviso ? "warning" : "success");
 
         guardado = true;
+        void revisarSiguientePaso();
     } catch (error) {
         console.error("Error al guardar el bus:", error);
 
         // Si la foto nueva se subió pero el bus no se guardó, se borra.
         if (idActual && fotoNueva) await borrarFoto(fotoNueva);
 
-        mostrarErrorFormulario(mensajeErrorBus(error, "guardar"));
-        errorFormulario.scrollIntoView({ block: "nearest" });
+        const mensaje = mensajeErrorBus(error, "guardar");
+        mostrarErrorFormulario(mensaje);
+
+        // Repetido en la base (p. ej. una placa de otra cooperativa): se marca el campo.
+        if (error?.code === "23505") {
+            const campo = mensaje === MENSAJE_USUARIO_BUS_OCUPADO ? "usuarioBusId"
+                : /número interno/.test(mensaje) ? "numeroInterno" : "placa";
+            mostrarErrores({ [campo]: mensaje });
+        } else if (error?.code === "23503" && /chofer habitual/i.test(mensaje)) {
+            // Cambio 12: la base exige un usuario bus con función «chofer» de la cooperativa.
+            mostrarErrores({ usuarioBusId: mensaje });
+        } else {
+            errorFormulario.scrollIntoView({ block: "nearest" });
+        }
     } finally {
         cambiarOcupado(false);
     }
@@ -659,7 +698,7 @@ function reanudarBorrador() {
         campos[clave].value = valores[clave] ?? "";
     });
 
-    ["grupoId", "marcaCarroceriaId", "marcaChasisId", "usuarioBusId"].forEach(clave => {
+    ["grupoId", "marcaCarroceriaId", "marcaChasisId", "usuarioBusId", "duenoUsuarioId"].forEach(clave => {
         const select = campos[clave];
         if ([...select.options].some(o => o.value === valores[clave])) select.value = valores[clave];
     });
@@ -686,6 +725,13 @@ botonNuevo.addEventListener("click", function () {
 });
 
 prepararCampoPlaca(campos.placa);
+
+// Al elegir la cuenta del dueño, si «Dueño o socio» está vacío se escribe su nombre.
+campos.duenoUsuarioId.addEventListener("change", () => {
+    const elegido = opcionesDuenoBus(listas.usuariosBus ?? [], buses, busId.value)
+        .find(u => u.id === campos.duenoUsuarioId.value);
+    if (elegido && !campos.dueno.value.trim()) campos.dueno.value = elegido.nombre;
+});
 
 Object.values(campos).forEach(campo => {
     campo.addEventListener("input", () => campo.classList.remove("is-invalid"));
@@ -742,6 +788,7 @@ const lote = crearLote({
         mostrarBuses();
 
         mostrarMensaje(`${nuevos.length} buses registrados correctamente.`, "success");
+        void revisarSiguientePaso();
     }
 });
 
@@ -754,6 +801,7 @@ async function iniciar() {
         const rol = await exigirRoles(["cooperativa"]);
 
         if (!rol) return; // ya fue redirigido
+        void prepararSiguientePaso(rol); // cambio 12: aviso «¡Listo! Siguiente…» la primera vez
 
         accesoPermitido = true;
 

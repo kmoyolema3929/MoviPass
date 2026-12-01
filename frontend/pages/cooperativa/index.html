@@ -2,131 +2,89 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <!-- Oculta la página hasta que guardas.js compruebe la sesión -->
+    <script src="../../js/ocultarPagina.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../../img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="../../img/movipass.png" type="image/png" sizes="256x256">
     <title>Panel del gerente - MoviPass</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../../css/movipass.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <style>
-        .hero { border-left: .35rem solid var(--mp-marca); }
-        .hero.listo { border-left-color: #198754; }
-
-        .paso-num {
-            width: 2.25rem; height: 2.25rem; flex: 0 0 2.25rem;
-            display: flex; align-items: center; justify-content: center;
-            border-radius: 50%; font-weight: 700;
-            background: #e9ecef; color: #495057;
-        }
-        .paso.hecho .paso-num { background: #198754; color: #fff; }
-        .paso.actual { background: var(--mp-marca-suave); }
-        .paso.actual .paso-num { background: var(--mp-marca); color: var(--mp-marca-texto); }
-        /* Cambio 1: asistente de primera vez */
-        .asistente-icono { width: 64px; height: 64px; border-radius: var(--mp-radio); background: var(--mp-marca-suave);
-            color: var(--mp-marca); display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; }
-        .paso.bloqueado .paso-info { opacity: .65; }
-    </style>
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
 
-    <main class="container my-4 flex-grow-1" style="max-width: 980px;">
-        <div class="mp-cabecera">
-            <div>
-                <h1>Hola, <span id="nombreCoop">gerente</span></h1>
-                <p>Aquí ves qué te falta para vender boletos y a dónde ir ahora.</p>
-            </div>
-            <button id="btnVerAsistente" type="button" class="btn btn-outline-primary btn-sm" hidden>
-                <i class="bi bi-magic me-1" aria-hidden="true"></i>Ver el asistente
-            </button>
-        </div>
+    <!-- Cambio 12: panel del gerente rediseñado (inicioGerente.js y panelGerente.js) -->
+    <main id="panelGerente" class="container my-4 flex-grow-1 mp-gerente" style="max-width: 1100px;" aria-busy="true">
 
-        <!-- Cambio 1: avisos (comprobantes por aprobar, perfil incompleto, cupo de destacadas...) -->
-        <section id="avisosGerente" class="mp-tarjeta mb-4 p-3" aria-labelledby="tituloAvisos" hidden>
-            <h2 id="tituloAvisos" class="h6 mb-2"><i class="bi bi-bell me-1" aria-hidden="true"></i>Avisos</h2>
-            <ul id="listaAvisosGerente" class="list-unstyled mb-0 d-grid gap-2"></ul>
+        <!-- 1. Franja (cambio 12, franjaPanel.js): la cooperativa y la fecha; a la
+             derecha su logo, el gerente y su rol -->
+        <header class="mp-gerente__cabecera mp-franja-panel mb-4">
+            <div class="mp-franja-panel__izq">
+                <h1 id="franjaTitulo" class="h3 mb-1"><span class="mp-esqueleto d-inline-block" style="width: 12rem; height: 1.6rem;"></span></h1>
+                <p id="fechaHoy" class="mp-gerente__fecha mb-0"></p>
+                <button id="btnVerAsistente" type="button" class="btn btn-sm mp-gerente__boton-claro mt-2" hidden>
+                    <i class="bi bi-magic me-1" aria-hidden="true"></i>Ver el asistente
+                </button>
+            </div>
+            <div class="mp-gerente__coop">
+                <span id="franjaLogo" class="mp-gerente__logo" aria-hidden="true"></span>
+                <div class="min-w-0">
+                    <p id="franjaUsuario" class="mp-gerente__nombre mb-0"><span class="mp-esqueleto d-inline-block" style="width: 9rem;"></span></p>
+                    <p id="franjaRol" class="mp-gerente__rol mb-0"></p>
+                </div>
+            </div>
+        </header>
+
+        <div id="alertContainer" role="alert" aria-live="polite"></div>
+
+        <!-- 2. Configuración: solo mientras falte algún paso -->
+        <section id="configuracion" class="mp-tarjeta mp-gerente__config mb-4" aria-labelledby="tituloConfiguracion" hidden>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <h2 id="tituloConfiguracion" class="h5 mb-0"><i class="bi bi-gear me-2" aria-hidden="true"></i>Configura tu cooperativa</h2>
+                <span id="avanceTexto" class="fw-semibold small"></span>
+            </div>
+            <div id="avanceBarra" class="progress mb-3" role="progressbar" aria-label="Avance de la configuración" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" style="height: .5rem;">
+                <div class="progress-bar" style="width: 0%;"></div>
+            </div>
+            <ol id="chipsPasos" class="mp-chips-pasos" aria-label="Pasos de la configuración"></ol>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+                <p id="siguientePaso" class="mb-0"></p>
+                <a id="btnSiguientePaso" class="btn btn-primary btn-sm" href="#"></a>
+            </div>
         </section>
 
-        <!-- Siguiente paso: lo único que necesitas mirar primero -->
-        <section id="hero" class="card hero shadow-sm mb-4" aria-live="polite">
-            <div class="card-body p-4">
-                <p id="heroEtiqueta" class="text-muted small mb-1">Revisando tu cooperativa...</p>
-                <h2 id="heroTitulo" class="h4 mb-2"></h2>
-                <p id="heroTexto" class="mb-3"></p>
-                <a id="heroBoton" class="btn btn-primary d-none" href="#"></a>
+        <!-- 3. Cifras de hoy -->
+        <section class="mb-4" aria-labelledby="tituloHoy">
+            <h2 id="tituloHoy" class="h5 mb-2"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Hoy</h2>
+            <div id="cifrasHoy" class="mp-gerente__cifras">
+                <div class="mp-esqueleto mp-gerente__esqueleto-cifra"></div>
+                <div class="mp-esqueleto mp-gerente__esqueleto-cifra"></div>
+                <div class="mp-esqueleto mp-gerente__esqueleto-cifra"></div>
+                <div class="mp-esqueleto mp-gerente__esqueleto-cifra"></div>
+                <div class="mp-esqueleto mp-gerente__esqueleto-cifra"></div>
             </div>
         </section>
 
-        <!-- Cambio 4.4: grupos cuya hoja de ruta automática no se pudo generar -->
-        <section id="avisosHojaRuta" class="alert alert-danger shadow-sm mb-4 d-none" role="alert" aria-live="polite">
-            <h2 class="h6 fw-bold mb-2">La hoja de ruta automática no se pudo generar</h2>
-            <ul id="listaAvisosHojaRuta" class="mb-2 ps-3"></ul>
-            <a href="../frecuencias/hoja-ruta.html" class="btn btn-sm btn-danger">Ir a la hoja de ruta</a>
+        <!-- 4. Viajes de hoy (todo el ancho). Cambio 12: los avisos están solo en la campana del marco. -->
+        <section class="mp-tarjeta mb-4" aria-labelledby="tituloViajesHoy">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <h2 id="tituloViajesHoy" class="h5 mb-0"><i class="bi bi-signpost-2 me-2" aria-hidden="true"></i>Viajes de hoy</h2>
+                <a id="enlaceDespacho" class="small" href="../oficinista/despacho.html">Ver despacho<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
+            </div>
+            <ul id="listaViajesHoy" class="list-unstyled mb-0 mp-gerente__viajes">
+                <li class="mp-esqueleto mb-2" style="height: 2.5rem;"></li>
+                <li class="mp-esqueleto mb-2" style="height: 2.5rem;"></li>
+                <li class="mp-esqueleto" style="height: 2.5rem;"></li>
+            </ul>
+            <div id="sinViajesHoy" class="mp-vacio py-3" hidden>
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                <strong>No hay viajes para hoy</strong>
+                <a class="btn btn-primary btn-sm mt-2" href="../frecuencias/hoja-ruta.html">
+                    <i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>Generar hoja de ruta
+                </a>
+            </div>
         </section>
-
-        <!-- Preparación inicial: aquí el orden sí importa -->
-        <h2 class="h5 mb-2">Prepara tu cooperativa</h2>
-        <ol id="listaPasos" class="list-group list-group-flush shadow-sm rounded border mb-5 p-0"></ol>
-
-        <!-- Gestión: no tiene orden, se usa cuando hace falta -->
-        <h2 class="h5 mb-2">Gestión</h2>
-        <div class="row g-3">
-            <div class="col-md-6">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h3 class="h6">Mi personal</h3>
-                        <p class="text-muted small">Crea las cuentas de tus oficinistas (venden en ventanilla y validan pagos) y de tus usuarios bus (chofer, controlador o dueño, que usan la aplicación en el bus).</p>
-                        <a href="personal.html" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Ir a «Mi personal»</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h3 class="h6">Despacho del día</h3>
-                        <p class="text-muted small">Habilita los viajes de hoy a cada usuario bus. Tus oficinistas también pueden hacerlo y cada uno ve lo que hizo el otro.</p>
-                        <a href="../oficinista/despacho.html" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Ir al despacho</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h3 class="h6">Reportes</h3>
-                        <p class="text-muted small">Consulta ventas, ingresos, próximos viajes y pagos pendientes de validar.</p>
-                        <a href="reportes.html" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Ver reportes</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h3 class="h6">Recaudación en ruta</h3>
-                        <p class="text-muted small">Lo que cobró cada usuario bus a los pasajeros que subieron en el camino, por viaje y en PDF.</p>
-                        <a href="../oficinista/recaudacion-ruta.html" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Ver recaudación</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h3 class="h6">Mi cooperativa</h3>
-                        <p class="text-muted small">Sube el logo y elige los colores: se ven en tus pantallas, en las de tu personal y en tus viajes de la portada.</p>
-                        <a href="mi-cooperativa.html" class="btn btn-outline-primary btn-sm mt-auto align-self-start">Logo y colores</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card shadow-sm h-100">
-                    <div class="card-body d-flex flex-column">
-                        <h3 class="h6">Mis viajes</h3>
-                        <p class="text-muted small">Compra boletos para ti en cualquier cooperativa, sin una segunda cuenta.</p>
-                        <div class="d-flex flex-wrap gap-2 mt-auto">
-                            <a href="../cliente/buscar.html" class="btn btn-outline-primary btn-sm">Comprar boletos</a>
-                            <a href="../compra/historial.html" class="btn btn-outline-primary btn-sm">Mis compras</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
     </main>
 
     <!-- Cambio 1: asistente de primera vez (se puede saltar y no vuelve a salir) -->
@@ -142,7 +100,7 @@
                 <div class="modal-body">
                     <ol id="pasosAsistente" class="mp-pasos" aria-label="Pasos para preparar tu cooperativa"></ol>
                     <div class="text-center">
-                        <span id="iconoAsistente" class="asistente-icono mb-3" aria-hidden="true"></span>
+                        <span id="iconoAsistente" class="mp-gerente__asistente-icono mb-3" aria-hidden="true"></span>
                         <h3 id="pasoTitulo" class="h5"></h3>
                         <p id="pasoTexto" class="text-muted"></p>
                         <p id="pasoEstado" class="small fw-semibold"></p>
@@ -158,349 +116,7 @@
         </div>
     </div>
 
-    <footer class="bg-secondary text-white text-center py-3 mt-auto">
-        <div class="container"><p class="mb-0">&copy; 2026 MoviPass.</p></div>
-    </footer>
-
-    <script type="module">
-        import { exigirRoles } from '../../js/guardas.js';
-        import { supabase } from '../../js/supabaseClient.js';
-        import { obtenerBusesDeCooperativa } from '../../js/asientosService.js';
-        import { avisoHojaRuta, gruposConAviso } from '../../js/reglasOperacion.js';
-        import { PASOS_ASISTENTE, debeMostrarAsistente, estadoAsistente, pasoInicial, saludoAsistente, textoAvance } from '../../js/asistente.js';
-        import { enlaceAviso } from '../../js/menus.js';
-
-        const $ = id => document.getElementById(id);
-        const clave = t => String(t ?? '').trim().toLowerCase();
-        const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-        // Fecha de hoy en Ecuador (formato AAAA-MM-DD), igual que usa la base de datos
-        const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
-
-        function el(etiqueta, clases, texto) {
-            const nodo = document.createElement(etiqueta);
-            if (clases) nodo.className = clases;
-            if (texto !== undefined) nodo.textContent = texto;
-            return nodo;
-        }
-
-        // Solo el gerente (rol 'cooperativa'). guardas.js conecta #btnCerrarSesion.
-        const rol = await exigirRoles(['cooperativa']);
-
-        async function obtenerCooperativa() {
-            try {
-                const { data: { session } } = await supabase.auth.getSession();
-                if (!session) return null;
-
-                const { data, error } = await supabase
-                    .from('cooperativas_usuarios')
-                    .select('cooperativa_id, cooperativas(nombre)')
-                    .eq('perfil_id', session.user.id)
-                    .limit(1)
-                    .maybeSingle();
-
-                if (error) throw error;
-                if (!data) return null;
-
-                return { id: data.cooperativa_id, nombre: data.cooperativas?.nombre };
-            } catch (err) {
-                console.error('No se pudo cargar la cooperativa del gerente:', err);
-                return null;
-            }
-        }
-
-        async function cargarDatos(coopId) {
-            const [buses, plantillas, frecuencias, grupos] = await Promise.all([
-                obtenerBusesDeCooperativa(coopId),
-                supabase.from('plantillas_bus').select('id', { count: 'exact', head: true }).eq('cooperativa_id', coopId),
-                supabase.from('frecuencias').select('id').eq('cooperativa_id', coopId),
-                supabase.from('grupos_bus').select('id, nombre, aviso_hoja_ruta, aviso_hoja_ruta_en').eq('cooperativa_id', coopId)
-            ]);
-
-            if (frecuencias.error) throw frecuencias.error;
-            if (grupos.error) throw grupos.error;
-            if (plantillas.error) throw plantillas.error;
-
-            const frecIds = frecuencias.data.map(f => f.id);
-            let hojasProximas = 0;
-
-            if (frecIds.length > 0) {
-                const { count, error } = await supabase
-                    .from('hojas_ruta')
-                    .select('*', { count: 'exact', head: true })
-                    .in('frecuencia_id', frecIds)
-                    .gte('fecha', hoy());
-
-                if (error) throw error;
-                hojasProximas = count ?? 0;
-            }
-
-            return {
-                nGrupos: grupos.data.length,
-                avisos: gruposConAviso(grupos.data),
-                nPlantillas: plantillas.count ?? 0,
-                nBuses: buses.length,
-                // Placas de los buses que todavía no tienen plantilla de asientos
-                sinPlantilla: buses.filter(b => !b.plantilla_id).map(b => b.placa),
-                nFrecuencias: frecIds.length,
-                hojasProximas
-            };
-        }
-
-        // Los 5 pasos de preparación, en el orden en que deben hacerse
-        function armarPasos(d) {
-            const faltanAsientos = d.sinPlantilla.length > 0;
-
-            return [
-                {
-                    titulo: 'Crea tus grupos de bus',
-                    porque: 'Agrupa tus buses, por ejemplo «Cómodos (importados)», «Provinciales (viajes cortos)» o «Rancheras». Cada bus pertenece a un grupo.',
-                    detalle: d.nGrupos > 0 ? `${plural(d.nGrupos, 'grupo creado', 'grupos creados')}.` : 'Aún no tienes grupos.',
-                    href: '../bus/grupos.html',
-                    boton: d.nGrupos > 0 ? 'Ver grupos' : 'Crear grupos',
-                    hecho: d.nGrupos > 0
-                },
-                {
-                    titulo: 'Crea tus plantillas de asientos',
-                    porque: 'Diseña la distribución de asientos una vez, ponle un nombre y úsala en todos los buses iguales. Sin plantilla no puedes asignar el bus a un día.',
-                    detalle: d.nPlantillas > 0
-                        ? `${plural(d.nPlantillas, 'plantilla creada', 'plantillas creadas')}.`
-                        : 'Aún no tienes plantillas.',
-                    href: 'plantilla-asientos.html',
-                    boton: d.nPlantillas > 0 ? 'Ver mis plantillas' : 'Crear plantillas',
-                    hecho: d.nPlantillas > 0
-                },
-                {
-                    titulo: 'Registra tus buses',
-                    porque: 'Cada bus lleva placa, chasis, carrocería, su grupo y su plantilla de asientos.',
-                    detalle: d.nBuses === 0
-                        ? (d.nGrupos === 0 ? 'Primero crea un grupo.' : 'Aún no tienes buses.')
-                        : faltanAsientos
-                            ? `Buses sin plantilla de asientos: ${d.sinPlantilla.join(', ')}.`
-                            : `${plural(d.nBuses, 'bus registrado', 'buses registrados')}, todos con plantilla.`,
-                    href: '../bus/buses.html',
-                    boton: d.nBuses > 0 ? 'Ver buses' : 'Registrar buses',
-                    hecho: d.nBuses > 0 && !faltanAsientos,
-                    bloqueado: d.nGrupos === 0
-                },
-                {
-                    titulo: 'Registra tus frecuencias',
-                    porque: 'Son las frecuencias aprobadas para tu cooperativa, con su número de resolución.',
-                    detalle: d.nFrecuencias > 0 ? `${plural(d.nFrecuencias, 'frecuencia registrada', 'frecuencias registradas')}.` : 'Aún no tienes frecuencias.',
-                    href: '../frecuencias/gestor-frecuencias.html',
-                    boton: d.nFrecuencias > 0 ? 'Ver frecuencias' : 'Registrar frecuencias',
-                    hecho: d.nFrecuencias > 0
-                },
-                {
-                    titulo: 'Genera la hoja de ruta',
-                    porque: 'Por cada grupo de bus, MoviPass reparte los buses entre las frecuencias, con un descanso y un retén, y los rota un lugar cada día. Cada noche se genera sola hasta 7 días adelante; si quieres vender más días, genéralos tú (hasta 14).',
-                    detalle: d.hojasProximas > 0
-                        ? `${plural(d.hojasProximas, 'hoja de ruta desde hoy', 'hojas de ruta desde hoy')}.`
-                        : (d.nBuses === 0 || faltanAsientos || d.nFrecuencias === 0)
-                            ? 'Antes necesitas buses con asientos y al menos una frecuencia.'
-                            : 'Aún no hay días asignados.',
-                    href: '../frecuencias/hoja-ruta.html',
-                    boton: d.hojasProximas > 0 ? 'Generar más días' : 'Generar hoja de ruta',
-                    hecho: d.hojasProximas > 0,
-                    bloqueado: d.nBuses === 0 || faltanAsientos || d.nFrecuencias === 0
-                }
-            ];
-        }
-
-        function pintarPasos(pasos, actual) {
-            const lista = $('listaPasos');
-            lista.replaceChildren();
-
-            pasos.forEach((paso, i) => {
-                const fila = el('li', 'list-group-item paso d-flex align-items-center gap-3 flex-wrap p-3');
-                if (paso.hecho) fila.classList.add('hecho');
-                if (paso === actual) fila.classList.add('actual');
-                if (paso.bloqueado && !paso.hecho) fila.classList.add('bloqueado');
-
-                const numero = el('div', 'paso-num', paso.hecho ? '✓' : String(i + 1));
-                numero.setAttribute('aria-hidden', 'true');
-
-                const info = el('div', 'paso-info flex-grow-1');
-                info.append(el('h3', 'h6 mb-1', paso.titulo));
-                info.append(el('p', 'small text-muted mb-0', paso.detalle));
-
-                let accion;
-                if (paso.bloqueado && !paso.hecho) {
-                    accion = el('button', 'btn btn-sm btn-outline-secondary', paso.boton);
-                    accion.type = 'button';
-                    accion.disabled = true;
-                } else {
-                    accion = el('a', paso === actual ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-primary', paso.boton);
-                    accion.href = paso.href;
-                }
-
-                fila.append(numero, info, accion);
-                lista.appendChild(fila);
-            });
-        }
-
-        function pintarHero(pasos, actual, d) {
-            const hero = $('hero');
-            const boton = $('heroBoton');
-
-            if (actual) {
-                $('heroEtiqueta').textContent = 'Siguiente paso';
-                $('heroTitulo').textContent = actual.titulo;
-                $('heroTexto').textContent = actual.porque;
-                boton.textContent = actual.boton;
-                boton.href = actual.href;
-                boton.classList.remove('d-none');
-                return;
-            }
-
-            hero.classList.add('listo');
-            $('heroEtiqueta').textContent = 'Todo listo';
-            $('heroTitulo').textContent = 'Tu cooperativa ya puede vender boletos';
-            $('heroTexto').textContent =
-                `Tienes ${plural(d.hojasProximas, 'hoja de ruta programada', 'hojas de ruta programadas')} desde hoy. ` +
-                'Cada noche MoviPass programa sola los días que falten hasta 7 días adelante.';
-            boton.textContent = 'Generar más días';
-            boton.href = '../frecuencias/hoja-ruta.html';
-            boton.classList.remove('d-none');
-        }
-
-        // Cambio 4.4: avisos de la generación nocturna (se quitan al generar bien).
-        function pintarAvisosHojaRuta(grupos) {
-            const lista = $('listaAvisosHojaRuta');
-            lista.replaceChildren();
-
-            grupos.forEach(grupo => {
-                const aviso = avisoHojaRuta(grupo);
-                const item = el('li', 'mb-1');
-                item.append(el('strong', '', `${aviso.titulo}: `), document.createTextNode(`${aviso.texto} ${aviso.cuando}`.trim()));
-                lista.appendChild(item);
-            });
-
-            $('avisosHojaRuta').classList.toggle('d-none', grupos.length === 0);
-        }
-
-        function mostrarAviso(etiqueta, titulo, texto) {
-            $('heroEtiqueta').textContent = etiqueta;
-            $('heroTitulo').textContent = titulo;
-            $('heroTexto').textContent = texto;
-        }
-
-        /* ---------- Cambio 1: asistente de primera vez ---------- */
-        let progreso = null;
-        let pasoActual = 0;
-        const modalAsistente = bootstrap.Modal.getOrCreateInstance($('modalAsistente'));
-
-        function pintarAsistente() {
-            const pasos = estadoAsistente(progreso);
-            const paso = pasos[pasoActual];
-
-            $('tituloAsistente').textContent = saludoAsistente(progreso);
-            $('avanceAsistente').textContent = textoAvance(progreso);
-            $('pasosAsistente').replaceChildren(...pasos.map((p, i) => {
-                const li = el('li', p.hecho ? 'hecho' : '', p.titulo);
-                if (i === pasoActual) li.setAttribute('aria-current', 'step');
-                return li;
-            }));
-
-            $('iconoAsistente').replaceChildren(el('i', `bi bi-${paso.icono}`));
-            $('pasoTitulo').textContent = `${pasoActual + 1}. ${paso.titulo}`;
-            $('pasoTexto').textContent = paso.texto;
-            $('pasoEstado').textContent = paso.hecho ? `Listo: ya tienes ${paso.cantidad}.` : 'Todavía no tienes ninguno.';
-            $('pasoEstado').className = `small fw-semibold ${paso.hecho ? 'text-success' : 'text-muted'}`;
-            $('pasoIr').href = `../${paso.ruta}`;
-            $('pasoIr').textContent = paso.hecho ? `Ver ${paso.titulo.toLowerCase()}` : `Crear ${paso.titulo.toLowerCase()}`;
-
-            $('btnAtrasAsistente').disabled = pasoActual === 0;
-            $('btnSiguienteAsistente').textContent = pasoActual === PASOS_ASISTENTE.length - 1 ? 'Terminar' : 'Siguiente';
-        }
-
-        /** Saltar o terminar: no vuelve a salir solo (se puede abrir con «Ver el asistente»). */
-        async function cerrarAsistente() {
-            modalAsistente.hide();
-            if (progreso?.cerrado) return;
-            const { error } = await supabase.rpc('cerrar_asistente');
-            if (error) console.error('No se pudo guardar que cerraste el asistente:', error);
-            else progreso = { ...progreso, cerrado: true };
-        }
-
-        async function iniciarAsistente(cooperativaId) {
-            try {
-                const { data, error } = await supabase.rpc('progreso_asistente', { p_cooperativa_id: cooperativaId });
-                if (error) throw error;
-                progreso = data;
-                pasoActual = pasoInicial(progreso);
-                $('btnVerAsistente').hidden = false;
-                if (debeMostrarAsistente(progreso)) {
-                    pintarAsistente();
-                    modalAsistente.show();
-                }
-            } catch (err) {
-                console.error('No se pudo cargar el asistente:', err);
-            }
-        }
-
-        $('btnAtrasAsistente').addEventListener('click', () => { pasoActual = Math.max(0, pasoActual - 1); pintarAsistente(); });
-        $('btnSiguienteAsistente').addEventListener('click', () => {
-            if (pasoActual === PASOS_ASISTENTE.length - 1) { void cerrarAsistente(); return; }
-            pasoActual += 1;
-            pintarAsistente();
-        });
-        $('btnSaltarAsistente').addEventListener('click', () => void cerrarAsistente());
-        $('btnVerAsistente').addEventListener('click', () => { pintarAsistente(); modalAsistente.show(); });
-
-        /* ---------- Cambio 1: avisos ---------- */
-        async function cargarAvisos() {
-            try {
-                const { data, error } = await supabase.rpc('mis_avisos');
-                if (error) throw error;
-                const avisos = data ?? [];
-                const clases = { danger: 'mp-aviso--peligro', warning: 'mp-aviso--aviso', info: 'mp-aviso--info' };
-                $('listaAvisosGerente').replaceChildren(...avisos.map(a => {
-                    const li = el('li', `mp-aviso align-items-center ${clases[a.nivel] ?? 'mp-aviso--info'}`);
-                    li.appendChild(el('span', 'flex-grow-1', a.mensaje));
-                    const ruta = enlaceAviso(a.codigo, 'cooperativa');
-                    if (ruta) {
-                        const ir = el('a', 'btn btn-sm btn-light border', 'Ver');
-                        ir.href = `../${ruta}`;
-                        li.appendChild(ir);
-                    }
-                    return li;
-                }));
-                $('avisosGerente').hidden = avisos.length === 0;
-            } catch (err) {
-                console.warn('No se pudieron cargar los avisos:', err);
-            }
-        }
-
-        if (rol) {
-            const coop = await obtenerCooperativa();
-
-            if (coop?.nombre) $('nombreCoop').textContent = coop.nombre;
-
-            if (!coop?.id) {
-                // Sin cooperativa asignada no se muestra ni se cuenta nada
-                mostrarAviso('Cuenta sin cooperativa', 'Aún no tienes una cooperativa asignada', 'Contacta al superadministrador de MoviPass para que te asigne una.');
-            } else {
-                try {
-                    const datos = await cargarDatos(coop.id);
-                    const pasos = armarPasos(datos);
-                    const actual = pasos.find(p => !p.hecho) ?? null;
-
-                    pintarHero(pasos, actual, datos);
-                    pintarPasos(pasos, actual);
-                    pintarAvisosHojaRuta(datos.avisos);
-                    void iniciarAsistente(coop.id);
-                    void cargarAvisos();
-                } catch (err) {
-                    console.error('No se pudo calcular el avance:', err);
-
-                    mostrarAviso('Sin datos', 'No pudimos revisar el avance', 'Revisa tu conexión y recarga la página. Mientras tanto puedes entrar a cada sección.');
-
-                    // Los pasos siguen disponibles, sin estados
-                    pintarPasos(armarPasos({ nGrupos: 1, nPlantillas: 1, nBuses: 1, sinPlantilla: [], nFrecuencias: 1, hojasProximas: 0 })
-                        .map(p => ({ ...p, hecho: false, bloqueado: false, detalle: '' })), null);
-                }
-            }
-        }
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="../../js/inicioGerente.js"></script>
 </body>
 </html>

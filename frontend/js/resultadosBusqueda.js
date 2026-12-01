@@ -1,250 +1,145 @@
 // frontend/js/resultadosBusqueda.js
-// Resultados del buscador (cambio 1, parte B): una tarjeta por viaje con el
-// logo y los colores de la cooperativa, la ruta en grande, la hora, el precio
-// y los asientos libres. «Mostrar más» trae la foto del bus y su plantilla de
-// asientos en solo lectura. Filtros por cooperativa y por grupo de bus sobre
-// los resultados. Todo con createElement y textContent (sin innerHTML).
+// Resultados del buscador (cambio 1, parte B): una tarjeta por viaje
+// (tarjetaViaje.js: logo y colores de la cooperativa, ruta, hora, precio,
+// asientos libres y «Ver más»). Cambio 12 (filtro simple): «Cooperativa» y
+// «Tipo de viaje» de «Más filtros» se aplican sobre los resultados (las
+// mismas listas que usa proximosViajes.js cuando no hay ruta) y «Esta semana»
+// deja solo hasta el domingo. Todo con createElement y textContent (sin innerHTML).
+// Cambio 12: paginación numerada (paginacion.js), 10 por página. buscar_viajes()
+// trae todos los viajes de esa ruta y fecha (suelen ser pocos): se paginan en
+// la pantalla. Una búsqueda nueva o un filtro nuevo vuelven a la página 1.
+// Cambio 12: cada frecuencia destacada que cumple los filtros sale una vez
+// como destacada (su próximo viaje, con «⭐ Destacado»), hasta 3 al inicio de
+// cada página, intercalados por cooperativa y rotando cada día
+// (ordenarConDestacados). Los demás viajes, sin etiqueta. Cada viaje una vez.
 
-import { detalleViaje, urlFotoBus } from './consultaBusqueda.js';
-import { dibujarMapaSoloLectura } from './mapaSoloLectura.js';
-import { iniciales, variablesMarca } from './marcaCooperativa.js';
-import { fechaCorta, filtrarViajes, opcionesFiltro, textoAsientosLibres, textoEstado, urlSeleccion } from './filtrosBusqueda.js';
+import { crearListaPorFecha } from './tarjetaViaje.js';
+import { fechaEcuador, filtrarViajes, opcionesFiltro, ordenarConDestacados, textoContador, textoEstado } from './filtrosBusqueda.js';
+import { VIAJES_POR_PAGINA, elementosPagina, irAlTitulo, pintarPaginacion } from './paginacion.js';
 
 const formulario = document.getElementById('form-busqueda');
 const seccion = document.getElementById('resultados-busqueda');
+const titulo = document.getElementById('titulo-resultados');
 const estado = document.getElementById('estado-resultados');
 const tarjetas = document.getElementById('tarjetas-viajes');
-const filtros = document.getElementById('filtros-resultados');
+const paginacion = document.getElementById('paginacion-resultados');
+// Cambio 12: la «Cooperativa» de «Más filtros» (la misma de «Viajes disponibles»).
 const filtroCooperativa = document.getElementById('filtro-cooperativa');
-const filtroGrupo = document.getElementById('filtro-grupo');
+// Cambio 12: «Tipo de viaje» (del formulario: vale para estos resultados y para «Viajes disponibles»).
+const filtroTipo = document.getElementById('tipo-viaje');
+// Contador de la cabecera (cambio 12; portada y cliente/buscar.html).
+const contador = document.getElementById('contador-resultados');
 let viajesEncontrados = [];
+let pagina = 1;
+// ¿La búsqueda tenía fecha? Sin fecha (cambio 12) son los próximos viajes desde hoy.
+let conFecha = true;
+// Cambio 12: «Esta semana» (hasta el domingo); '' = sin límite.
+let hasta = '';
+// Cooperativa elegida antes de llegar los resultados (se conserva si está en ellos).
+let cooperativaDeseada = '';
 
-function crearElemento(etiqueta, clases, texto) {
-    const elemento = document.createElement(etiqueta);
-    elemento.className = clases;
-    if (texto !== undefined) elemento.textContent = texto;
-    return elemento;
+function ponerContador(texto) {
+    if (contador) contador.textContent = texto;
 }
 
-/** Marca cada parte de la tarjeta (data-parte) para las pruebas y los estilos. */
-function parte(elemento, nombre) {
-    if (!elemento.dataset) elemento.dataset = {}; // en el navegador dataset ya existe (y es de solo lectura)
-    elemento.dataset.parte = nombre;
-    return elemento;
+function ocultarPaginacion() {
+    if (!paginacion) return;
+    paginacion.replaceChildren();
+    paginacion.hidden = true;
+}
+
+function crearOpcion(texto, valor) {
+    const opcion = document.createElement('option');
+    opcion.textContent = texto;
+    opcion.value = valor;
+    return opcion;
 }
 
 /* ---------- Filtros ---------- */
 
-function llenarSelector(selector, opciones, titulo) {
+function llenarSelector(selector, opciones, titulo, valor = '') {
     if (!selector) return;
-    const todas = crearElemento('option', '', titulo);
-    todas.value = '';
-    const elementos = opciones.map(([valor, nombre]) => {
-        const opcion = crearElemento('option', '', nombre);
-        opcion.value = valor;
-        return opcion;
-    });
-    selector.replaceChildren(todas, ...elementos);
-    selector.value = '';
+    selector.replaceChildren(crearOpcion(titulo, ''), ...opciones.map(([v, nombre]) => crearOpcion(nombre, v)));
+    selector.value = opciones.some(([v]) => v === valor) ? valor : '';
+    if (selector.value && selector.dataset) delete selector.dataset.elegida;
 }
 
 function reiniciarFiltros() {
     viajesEncontrados = [];
-    llenarSelector(filtroCooperativa, [], 'Todas las cooperativas');
-    llenarSelector(filtroGrupo, [], 'Todos los grupos de bus');
-    if (filtros) filtros.hidden = true;
+    pagina = 1;
 }
 
+/** Dibuja la página actual de los viajes que cumplen los filtros. */
 function mostrarFiltrados() {
-    const visibles = filtrarViajes(viajesEncontrados, {
+    // Primero se filtra y después se arman las páginas con sus destacados:
+    // un destacado que no cumple los filtros no sale.
+    const visibles = ordenarConDestacados(filtrarViajes(viajesEncontrados, {
         cooperativa: filtroCooperativa?.value ?? '',
-        grupo: filtroGrupo?.value ?? ''
+        tipo: filtroTipo?.value ?? '',
+        hasta
+    }), { hoy: fechaEcuador(), porPagina: VIAJES_POR_PAGINA });
+    tarjetas.replaceChildren(...crearListaPorFecha(elementosPagina(visibles, pagina)));
+    estado.textContent = textoEstado(viajesEncontrados.length, visibles.length, { conFecha, semana: Boolean(hasta) });
+    ponerContador(viajesEncontrados.length ? textoContador(visibles.length) : '');
+    pintarPaginacion(paginacion, {
+        pagina,
+        total: visibles.length,
+        alCambiar: (destino) => {
+            pagina = destino;
+            mostrarFiltrados();
+            // El título del panel (en la portada es un <span> dentro del <h2>).
+            irAlTitulo(titulo?.closest?.('h2') ?? titulo);
+        }
     });
-    tarjetas.replaceChildren(...visibles.map(crearTarjeta));
-    estado.textContent = textoEstado(viajesEncontrados.length, visibles.length);
 }
 
-filtroCooperativa?.addEventListener('change', mostrarFiltrados);
-filtroGrupo?.addEventListener('change', mostrarFiltrados);
-
-/* ---------- Tarjeta ---------- */
-
-/**
- * Ruta de la selección de asientos. Se calcula desde la página actual:
- *  - index raíz (/index.html)          -> pages/seleccion-asientos.html
- *  - cualquier página dentro de /pages -> ../seleccion-asientos.html
- */
-function rutaSeleccionAsientos() {
-    const base = document.baseURI;
-    if (!base) return 'seleccion-asientos.html'; // respaldo para pruebas/entornos sin URL
-
-    const url = new URL(base);
-    const relativa = /\/pages\//.test(url.pathname) ? '../seleccion-asientos.html' : 'pages/seleccion-asientos.html';
-    return new URL(relativa, url).href;
-}
-
-function crearLogo(viaje) {
-    const logo = crearElemento('span', 'mp-logo');
-    logo.setAttribute('aria-hidden', 'true');
-    if (viaje.logoUrl) {
-        const img = crearElemento('img', '');
-        img.src = viaje.logoUrl;
-        img.alt = '';
-        img.loading = 'lazy';
-        logo.appendChild(img);
-    } else {
-        logo.textContent = iniciales(viaje.cooperativaNombre);
-    }
-    return logo;
-}
-
-async function mostrarDetalle(viaje, zona, boton) {
-    if (zona.dataset.cargado === 'si') return;
-    zona.replaceChildren(crearElemento('p', 'small text-muted mb-0', 'Cargando el bus…'));
-
-    try {
-        const detalle = await detalleViaje(viaje.id);
-        zona.replaceChildren();
-
-        if (!detalle) {
-            zona.appendChild(crearElemento('p', 'small text-danger mb-0', 'Este viaje ya no está a la venta. Busca otro viaje.'));
-            return;
-        }
-
-        if (detalle.bus?.foto_ruta) {
-            const foto = crearElemento('img', 'mp-viaje__foto mb-2');
-            foto.src = urlFotoBus(detalle.bus.foto_ruta);
-            foto.alt = `Foto del bus ${detalle.bus.numero_interno ?? ''} de ${viaje.cooperativaNombre}`.trim();
-            foto.loading = 'lazy';
-            zona.appendChild(foto);
-        }
-
-        const datos = [
-            ['Bus', [detalle.bus?.numero_interno && `N.º ${detalle.bus.numero_interno}`, detalle.bus?.tipo_bus].filter(Boolean).join(' · ')],
-            ['Paradas', (detalle.viaje?.paradas ?? []).map(p => p.nombre).join(', ')]
-        ].filter(([, valor]) => valor);
-
-        if (datos.length) {
-            const lista = crearElemento('dl', 'row small mb-2');
-            for (const [nombre, valor] of datos) {
-                lista.append(crearElemento('dt', 'col-4', nombre), crearElemento('dd', 'col-8 mb-1 text-break', valor));
-            }
-            zona.appendChild(lista);
-        }
-
-        const mapa = crearElemento('div', 'vista-previa');
-        mapa.setAttribute('aria-label', 'Plantilla de asientos del bus (solo lectura)');
-        dibujarMapaSoloLectura(mapa, {
-            asientos: detalle.asientos ?? [],
-            distribucion: detalle.distribucion ?? null,
-            ocupados: detalle.ocupados ?? []
-        });
-        zona.appendChild(mapa);
-        zona.dataset.cargado = 'si';
-    } catch (error) {
-        console.error('No se pudo cargar el detalle del viaje:', error);
-        zona.replaceChildren(crearElemento('p', 'small text-danger mb-0', 'No se pudo cargar el bus. Inténtalo de nuevo.'));
-        boton.setAttribute('aria-expanded', 'false');
-        zona.hidden = true;
-    }
-}
-
-function crearTarjeta(viaje) {
-    const columna = crearElemento('div', 'col-12 col-md-6 col-xl-4');
-    const tarjeta = crearElemento('article', 'card h-100 mp-viaje');
-    // Colores de la cooperativa solo en su tarjeta.
-    for (const [nombre, valor] of Object.entries(variablesMarca({
-        color_primario: viaje.colorPrimario, color_secundario: viaje.colorSecundario
-    }))) {
-        tarjeta.style?.setProperty?.(nombre, valor);
-    }
-    const cuerpo = crearElemento('div', 'card-body d-flex flex-column gap-2');
-
-    // Cooperativa (logo y nombre) y grupo de bus.
-    const cabecera = parte(crearElemento('div', 'd-flex align-items-center gap-2'), 'cooperativa');
-    const nombres = crearElemento('div', 'min-w-0');
-    nombres.append(
-        parte(crearElemento('h3', 'h6 mb-0 text-break', viaje.cooperativaNombre), 'nombre'),
-        crearElemento('small', 'text-muted', [viaje.grupoNombre, viaje.tipoBusNombre].filter(Boolean).join(' · '))
-    );
-    cabecera.append(crearLogo(viaje), nombres);
-
-    // Ruta en grande.
-    const ruta = parte(crearElemento('p', 'mp-viaje__ruta', `${viaje.origen} → ${viaje.destino}`), 'ruta');
-
-    // Hora, fecha, precio y asientos libres.
-    const datos = parte(crearElemento('div', 'd-flex flex-wrap align-items-end justify-content-between gap-2'), 'datos');
-    const cuando = crearElemento('div', '');
-    cuando.append(
-        parte(crearElemento('div', 'mp-viaje__hora', viaje.hora.slice(0, 5)), 'hora'),
-        parte(crearElemento('small', 'text-muted', fechaCorta(viaje.fecha)), 'fecha')
-    );
-    const cobro = crearElemento('div', 'text-end');
-    cobro.append(
-        parte(crearElemento('div', 'mp-viaje__precio', `$${Number(viaje.precio).toFixed(2)}`), 'precio'),
-        crearElemento('small', 'text-muted', 'por pasajero')
-    );
-    datos.append(cuando, cobro);
-
-    const libres = parte(crearElemento('span',
-        `badge align-self-start ${viaje.asientosLibres <= 5 ? 'text-bg-warning' : 'text-bg-light border'}`,
-        textoAsientosLibres(viaje.asientosLibres)), 'libres');
-
-    // Detalle: foto del bus y plantilla (se carga al abrir).
-    const idDetalle = `detalle-${viaje.id}`;
-    const zona = parte(crearElemento('div', 'border-top pt-2'), 'detalle');
-    zona.id = idDetalle;
-    zona.hidden = true;
-
-    const mas = parte(crearElemento('button', 'btn btn-link px-0 align-self-start', 'Mostrar más'), 'mostrar-mas');
-    mas.type = 'button';
-    mas.setAttribute('aria-expanded', 'false');
-    mas.setAttribute('aria-controls', idDetalle);
-    mas.addEventListener('click', () => {
-        const abrir = zona.hidden;
-        zona.hidden = !abrir;
-        mas.setAttribute('aria-expanded', String(abrir));
-        mas.textContent = abrir ? 'Mostrar menos' : 'Mostrar más';
-        if (abrir) void mostrarDetalle(viaje, zona, mas);
-    });
-
-    // Elegir asientos (la sesión se pide aquí; vuelve a este viaje después del login).
-    const enlace = parte(crearElemento('a', 'btn btn-primary mt-auto', 'Elegir asientos'), 'enlace');
-    enlace.href = urlSeleccion(rutaSeleccionAsientos(), viaje.id);
-    enlace.setAttribute('aria-label',
-        `Elegir asientos: ${viaje.cooperativaNombre}, ${viaje.origen} a ${viaje.destino}, ${viaje.hora.slice(0, 5)}`);
-
-    cuerpo.append(cabecera, ruta, datos, libres, mas, zona, enlace);
-    tarjeta.appendChild(cuerpo);
-    columna.appendChild(tarjeta);
-    return columna;
-}
+// Cambiar un filtro vuelve a la página 1 (solo con los resultados a la vista).
+const alFiltrar = () => {
+    if (seccion.hidden) return;
+    pagina = 1;
+    mostrarFiltrados();
+};
+filtroCooperativa?.addEventListener('change', alFiltrar);
+filtroTipo?.addEventListener('change', alFiltrar);
 
 /* ---------- Eventos del formulario ---------- */
 
+formulario.addEventListener('busqueda:validada', (evento) => {
+    conFecha = Boolean(evento.detail?.fecha);
+    hasta = evento.detail?.hasta ?? '';
+});
+
 formulario.addEventListener('busqueda:cargando', () => {
+    cooperativaDeseada = filtroCooperativa?.value || filtroCooperativa?.dataset?.elegida || '';
     reiniciarFiltros();
     seccion.hidden = false;
     seccion.setAttribute('aria-busy', 'true');
     tarjetas.replaceChildren();
+    ocultarPaginacion();
     estado.textContent = 'Buscando viajes…';
+    ponerContador('');
 });
 
 formulario.addEventListener('busqueda:resultados', (evento) => {
     reiniciarFiltros();
     viajesEncontrados = evento.detail;
-    llenarSelector(filtroCooperativa, opcionesFiltro(viajesEncontrados, 'cooperativa'), 'Todas las cooperativas');
-    llenarSelector(filtroGrupo, opcionesFiltro(viajesEncontrados, 'grupo'), 'Todos los grupos de bus');
-    if (filtros) filtros.hidden = viajesEncontrados.length === 0;
+    llenarSelector(filtroCooperativa, opcionesFiltro(viajesEncontrados, 'cooperativa'), 'Todas las cooperativas', cooperativaDeseada);
     seccion.hidden = false;
     seccion.removeAttribute('aria-busy');
     mostrarFiltrados();
 });
 
-formulario.addEventListener('busqueda:error', () => {
+function ocultarResultados() {
     reiniciarFiltros();
     tarjetas.replaceChildren();
+    ocultarPaginacion();
     estado.textContent = '';
+    ponerContador('');
     seccion.removeAttribute('aria-busy');
     seccion.hidden = true;
-});
+}
+
+formulario.addEventListener('busqueda:error', ocultarResultados);
+
+// «Limpiar» de la portada (cambio 12): se vuelve a la lista inicial.
+formulario.addEventListener('busqueda:limpiar', ocultarResultados);

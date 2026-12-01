@@ -13,6 +13,8 @@ import {
 } from '../../js/reglasCompra.js';
 import { horaEcuador, textoBus, viajesVendibles } from '../../js/reglasOperacion.js';
 import { crearBoletoImpreso, datosBoleto } from '../../js/boletoImpreso.js';
+import { marcaDelMarco } from '../../js/diseno.js';
+import { llegadasDeViajes } from '../../js/consultaBusqueda.js';
 
 const MAX_ASIENTOS = MAX_ASIENTOS_COMPRA;
 const DIAS_VISIBLES = 14; // igual que la hoja de ruta: hoy y hasta 14 días
@@ -32,6 +34,8 @@ let cooperativas = [];
 let tipos = [];
 let viajes = [];
 let viaje = null;
+// Cambio 12: llegada aproximada del viaje elegido ({hora, diaSiguiente}) o null.
+let llegadaViaje = null;
 let asientos = [];
 let especiales = new Map(); // baño por piso: se muestra bloqueado
 let ocupados = new Set();
@@ -147,6 +151,8 @@ $('btnLimpiar').addEventListener('click', () => {
 
 async function elegirViaje(v) {
     viaje = v;
+    llegadaViaje = null;
+    llegadasDeViajes([v.id]).then((m) => { if (viaje === v) llegadaViaje = m.get(v.id) ?? null; });
     seleccionados = [];
     datos.clear();
 
@@ -582,7 +588,11 @@ function mostrarResultado(venta) {
         fecha: viaje.fecha,
         hora: viaje.frecuencias.hora,
         bus: textoBus(viaje.buses),
-        cooperativa: cooperativas.find((c) => c.id === viaje.buses.cooperativa_id)?.nombre ?? ''
+        precio: viaje.precio, // tarifa normal: el boleto muestra el descuento (cambio 12)
+        cooperativa: cooperativas.find((c) => c.id === viaje.buses.cooperativa_id)?.nombre ?? '',
+        llegada: llegadaViaje,
+        // Cambio 12: el boleto lo recibe el pasajero, con el logo y los colores de la cooperativa.
+        marca: marcaDelMarco()
     };
 
     venta.boletos.forEach((b) => {

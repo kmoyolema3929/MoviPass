@@ -3,93 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestionar gerentes - MoviPass</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Cambio 12: el usuario (gerente) se asigna con «Asignar usuario» en la pestaña «Cooperativas» del panel. -->
+    <meta http-equiv="refresh" content="0; url=index.html#cooperativas">
+    <link rel="icon" href="../../img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="../../img/movipass.png" type="image/png" sizes="256x256">
+    <title>Gerentes - MoviPass</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../../css/movipass.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script>window.location.replace('index.html#cooperativas');</script>
 </head>
-<body class="bg-light d-flex flex-column min-vh-100">
-
-    <main class="container my-4 flex-grow-1">
-        <div class="mp-cabecera">
-            <div>
-                <h1>Gerentes</h1>
-                <p>Crea la cuenta del gerente de una cooperativa que ya existe. Para una cooperativa nueva usa
-                    <a href="../cooperativa/cooperativas.html#nueva">Nueva cooperativa</a>: crea las dos cosas en un solo paso.</p>
-            </div>
-        </div>
-
-        <div id="alertContainer" class="mb-3"></div>
-
-        <div class="row">
-            <div class="col-lg-8 col-xl-6">
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-white fw-bold py-3">Registrar nuevo gerente</div>
-                    <div class="card-body">
-                        <p class="text-muted small">* Campo obligatorio</p>
-                        <form id="formGerente" novalidate>
-                            <div class="mb-3">
-                                <label for="cooperativa" class="form-label">Cooperativa a asignar *</label>
-                                <select id="cooperativa" class="form-select" data-campo="cooperativa" required disabled>
-                                    <option value="" selected disabled>Cargando...</option>
-                                </select>
-                                <div class="invalid-feedback" data-error="cooperativa"></div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="nombres" class="form-label">Nombres *</label>
-                                <input type="text" class="form-control" id="nombres" data-campo="nombres" required maxlength="80" autocomplete="off">
-                                <div class="invalid-feedback" data-error="nombres"></div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="apellidos" class="form-label">Apellidos *</label>
-                                <input type="text" class="form-control" id="apellidos" data-campo="apellidos" required maxlength="80" autocomplete="off">
-                                <div class="invalid-feedback" data-error="apellidos"></div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="cedula" class="form-label">Cédula *</label>
-                                <input type="text" class="form-control" id="cedula" data-campo="cedula" required maxlength="10" inputmode="numeric" autocomplete="off">
-                                <div class="invalid-feedback" data-error="cedula"></div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="fecha_nacimiento" class="form-label">Fecha de nacimiento *</label>
-                                <input type="date" class="form-control" id="fecha_nacimiento" data-campo="fecha_nacimiento" required min="1900-01-01">
-                                <div class="invalid-feedback" data-error="fecha_nacimiento"></div>
-                                <div class="form-text">Debe ser mayor de 18 años.</div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="telefono" class="form-label">Teléfono (opcional)</label>
-                                <input type="tel" class="form-control" id="telefono" data-campo="telefono" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="09xxxxxxxx">
-                                <div class="invalid-feedback" data-error="telefono"></div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="email" class="form-label">Correo electrónico (será su usuario) *</label>
-                                <input type="email" class="form-control" id="email" data-campo="email" required maxlength="254" autocomplete="off">
-                                <div class="invalid-feedback" data-error="email"></div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="password" class="form-label">Contraseña temporal *</label>
-                                <div class="input-group has-validation">
-                                    <input type="text" class="form-control" id="password" data-campo="password" required maxlength="72" aria-describedby="avisoClave">
-                                    <button type="button" class="btn btn-outline-primary" data-accion="generar">Generar contraseña temporal</button>
-                                    <button type="button" class="btn btn-outline-secondary" data-accion="copiar" aria-label="Copiar la contraseña" disabled>
-                                        <i class="bi bi-clipboard" aria-hidden="true"></i>
-                                    </button>
-                                    <div class="invalid-feedback" data-error="password"></div>
-                                </div>
-                                <div class="form-text" id="avisoClave" data-aviso="password">Genera una contraseña temporal y entrégala al gerente: le llegará un código a su correo para activar la cuenta y, en su primer ingreso, deberá cambiarla por una propia.</div>
-                            </div>
-                            <button type="submit" class="btn btn-primary w-100" id="btnGuardar">Crear y asignar gerente</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
+<body class="mp-publica">
+    <main class="container my-5">
+        <p>Esta página ahora es parte del <a href="index.html#cooperativas">panel del superadministrador (pestaña «Cooperativas»)</a>.</p>
     </main>
-
-    <footer class="bg-secondary text-white text-center py-3 mt-auto">
-        <div class="container"><p class="mb-0">&copy; 2026 MoviPass.</p></div>
-    </footer>
-
-    <script type="module" src="../../js/gerentes.js"></script>
 </body>
 </html>

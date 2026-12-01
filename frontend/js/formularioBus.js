@@ -100,7 +100,84 @@ export function revisarBus(valores, contexto = {}) {
         errores.chasis = `Máximo ${LIMITES_BUS.chasis} caracteres.`;
     }
 
+    // Cambio 12: un usuario bus maneja un solo bus a la vez.
+    const problemaUsuario = revisarUsuarioBusDelBus(valores.usuarioBusId, otros);
+    if (problemaUsuario) errores.usuarioBusId = problemaUsuario;
+
     return errores;
+}
+
+/* ---------- Chofer habitual del bus (cambio 12) ----------
+   buses.usuario_bus_id es el CHOFER HABITUAL: un usuario bus con función
+   «chofer» de la cooperativa (la base lo exige: 20261209110000). Los
+   controladores y los dueños no se ofrecen (el dueño tiene «Dueño o socio»). */
+
+/** «Luis Álvarez» */
+const nombreUsuario = usuario => `${limpiar(usuario?.nombres)} ${limpiar(usuario?.apellidos)}`.trim();
+
+/** ¿Puede ser chofer habitual? Usuario bus con función «chofer». */
+export const esChofer = usuario => usuario?.funcion_bus === 'chofer';
+
+/** «12 (PBA-1234)» */
+const textoDelBus = bus => (bus?.placa ? `${bus.numero_interno} (${bus.placa})` : String(bus?.numero_interno ?? ''));
+
+/**
+ * Un chofer habitual solo en un bus a la vez. '' si está bien.
+ * @param {string} usuarioBusId el elegido ('' = sin asignar)
+ * @param {object[]} otrosBuses los demás buses de la cooperativa (con usuario_bus_id)
+ */
+export function revisarUsuarioBusDelBus(usuarioBusId, otrosBuses = []) {
+    if (!usuarioBusId) return '';
+    const otro = otrosBuses.find(bus => bus.usuario_bus_id === usuarioBusId);
+    return otro ? `Ese chofer ya es el chofer habitual del bus ${textoDelBus(otro)}. Quítalo de ese bus primero.` : '';
+}
+
+/**
+ * Opciones de «Chofer habitual»: los usuarios bus ACTIVOS de la cooperativa
+ * con función «chofer», por nombre. Controladores y dueños no aparecen. El
+ * chofer que ya tiene el bus se conserva aunque esté suspendido (para no
+ * perderlo al editar). Los que ya son chofer habitual de otro bus se marcan
+ * (y revisarUsuarioBusDelBus no deja elegirlos).
+ * @param {object[]} usuarios obtener_usuarios_bus_de_cooperativa()
+ * @param {object[]} buses los buses de la cooperativa
+ * @param {string} [busActualId] el bus que se edita ('' si es nuevo)
+ * @returns {{id: string, texto: string, ocupado: boolean}[]}
+ */
+export function opcionesUsuarioBus(usuarios = [], buses = [], busActualId = '') {
+    const actual = buses.find(bus => bus.id === busActualId)?.usuario_bus_id ?? '';
+    return (usuarios ?? [])
+        .filter(u => (u.estado === 'activo' && esChofer(u)) || u.id === actual)
+        .map(u => {
+            const otro = buses.find(bus => bus.id !== busActualId && bus.usuario_bus_id === u.id);
+            const extra = [u.estado !== 'activo' ? 'suspendido' : '', otro ? `ya en el bus ${textoDelBus(otro)}` : '']
+                .filter(Boolean).join(', ');
+            return { id: u.id, texto: `${nombreUsuario(u)}${extra ? ` (${extra})` : ''}`, ocupado: Boolean(otro) };
+        })
+        .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+}
+
+/**
+ * Cambio 12 (revisión final): opciones de «Cuenta del dueño en MoviPass»:
+ * usuarios bus ACTIVOS con función «dueño», por nombre (un dueño puede
+ * tener varios buses). El que ya tiene el bus se conserva aunque esté
+ * suspendido. La base lo exige igual (buses_validar_dueno).
+ * @returns {{id: string, texto: string}[]}
+ */
+export function opcionesDuenoBus(usuarios = [], buses = [], busActualId = '') {
+    const actual = buses.find(bus => bus.id === busActualId)?.dueno_usuario_id ?? '';
+    return (usuarios ?? [])
+        .filter(u => (u.estado === 'activo' && esDuenoBus(u)) || u.id === actual)
+        .map(u => ({ id: u.id, texto: `${nombreUsuario(u)}${u.estado !== 'activo' ? ' (suspendido)' : ''}`, nombre: nombreUsuario(u) }))
+        .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+}
+
+export const esDuenoBus = usuario => usuario?.funcion_bus === 'dueno';
+
+/** Columna «Chofer habitual» de la tabla de buses: su nombre o «Sin asignar». */
+export function textoUsuarioBusDelBus(bus, usuarios = []) {
+    if (!bus?.usuario_bus_id) return 'Sin asignar';
+    const usuario = (usuarios ?? []).find(u => u.id === bus.usuario_bus_id);
+    return usuario ? nombreUsuario(usuario) : 'Asignado';
 }
 
 /** Columnas de public.buses a partir de los valores del formulario (ya revisados). */
@@ -120,9 +197,14 @@ export function datosDelBus(valores, contexto = {}) {
         marca_chasis_id: entero(valores.marcaChasisId),
         marca_chasis_otra: esMarcaOtro(marcasChasis, valores.marcaChasisId) ? texto(valores.marcaChasisOtra) : null,
         chasis: texto(valores.chasis),
-        usuario_bus_id: valores.usuarioBusId || null
+        usuario_bus_id: valores.usuarioBusId || null,
+        // Cambio 12 (revisión final): la cuenta del dueño (ve sus buses y lo recaudado).
+        dueno_usuario_id: valores.duenoUsuarioId || null
     };
 }
+
+/** La base rechazó el chofer porque ya es el chofer habitual de otro bus (buses_usuario_bus_unico). */
+export const MENSAJE_USUARIO_BUS_OCUPADO = 'Ese chofer ya es el chofer habitual de otro bus.';
 
 /** Mensaje claro para los errores de la base al guardar o eliminar un bus. */
 export function mensajeErrorBus(error, accion = 'guardar') {
@@ -130,6 +212,8 @@ export function mensajeErrorBus(error, accion = 'guardar') {
 
     switch (error?.code) {
         case '23505':
+            // Cambio 12: índice único buses_usuario_bus_unico (un chofer habitual en un solo bus).
+            if (/usuario_bus/i.test(texto)) return MENSAJE_USUARIO_BUS_OCUPADO;
             return /numero_interno/i.test(texto)
                 ? 'Ya tienes un bus con ese número interno.'
                 : 'Ya existe un bus con esta placa.';
@@ -156,6 +240,10 @@ export function mensajeErrorBus(error, accion = 'guardar') {
             return 'El bus ya no está disponible o tus permisos cambiaron. Recarga la página.';
 
         case '23514':
+            // Mensajes de la base sobre el chofer habitual o la cuenta del dueño.
+            if (/chofer|dueño/i.test(error?.message ?? '')) return error.message;
+            return 'Revisa los campos obligatorios y la longitud de los datos.';
+
         case '22001':
             return 'Revisa los campos obligatorios y la longitud de los datos.';
 

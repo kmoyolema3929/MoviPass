@@ -5,6 +5,7 @@
 
 import { supabase } from '../../js/supabaseClient.js';
 import { exigirRoles } from '../../js/guardas.js';
+import { prepararSiguientePaso, revisarSiguientePaso } from '../../js/siguientePaso.js';
 import { obtenerContextoGestion, textoError } from '../../js/contextoUsuario.js';
 import { mostrarAlerta } from '../../js/alertas.js';
 import { fechaHoyEcuador, llenarCombo, ponerOpciones, vaciarCombo } from '../../js/combos.js';
@@ -261,6 +262,7 @@ async function generar() {
         }
 
         mostrarResultado(texto, conservados.length ? 'warning' : 'success');
+        void revisarSiguientePaso();
     } catch (error) {
         console.error('No se pudo generar la hoja de ruta:', error);
         mostrarResultado(mensajeError(error), 'danger');
@@ -310,8 +312,9 @@ async function borrarDia(fecha) {
 /* ---------- Inicio ---------- */
 
 async function iniciar() {
-    rol = await exigirRoles(['administrador', 'cooperativa', 'oficinista']);
+    rol = await exigirRoles(['cooperativa', 'oficinista']);
     if (!rol) return;
+    void prepararSiguientePaso(rol); // cambio 12: aviso «¡Listo! Siguiente…» la primera vez (solo el gerente)
     // Cambio 1: el menú del rol (diseno.js) lleva a cada panel; ya no hay «Volver».
 
     inpDesde.value = hoy();

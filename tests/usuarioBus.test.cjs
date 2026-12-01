@@ -84,7 +84,7 @@ test('resultado de la validación y tarifa pagada en grande', async () => {
 
     assert.equal(resultadoValidacion('abordado').titulo, 'PUEDE ABORDAR');
     assert.equal(resultadoValidacion('abordado').clase, 'resultado-ok');
-    assert.equal(resultadoValidacion('ya_abordo').clase, 'resultado-aviso');
+    assert.equal(resultadoValidacion('ya_abordo').clase, 'resultado-error');
     ['otro_viaje', 'no_pagado', 'anulado', 'no_existe'].forEach((r) =>
         assert.equal(resultadoValidacion(r).clase, 'resultado-error', r));
 
@@ -290,7 +290,8 @@ test('recaudación: PDF y visible para el usuario bus, el oficinista y el gerent
 
     assert.match(leer('frontend/pages/oficinista/recaudacion-ruta.js'), /exigirRoles\(\['oficinista', 'cooperativa', 'administrador'\]\)/);
     assert.match(leer('frontend/pages/oficinista/index.html'), /href="recaudacion-ruta\.html"/);
-    assert.match(leer('frontend/pages/cooperativa/index.html'), /href="\.\.\/oficinista\/recaudacion-ruta\.html"/);
+    // Cambio 12: el panel del gerente ya no tiene la tarjeta; la recaudación está en su menú.
+    assert.match(leer('frontend/js/menus.js'), /id: 'recaudacion', texto: 'Recaudación en ruta', icono: 'cash-coin', ruta: 'oficinista\/recaudacion-ruta\.html'/);
     assert.match(leer('frontend/pages/oficinista/recaudacion-ruta.html'), />Desde \*</);
     assert.match(leer('frontend/pages/usuario-bus/historial.html'), />Hasta \*</);
 });

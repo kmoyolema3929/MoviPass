@@ -4,12 +4,15 @@
 //    restaura la sesión del gerente o administrador y
 //    asignar_usuario_a_cooperativa le da el rol y la enlaza a la cooperativa.
 //    Con "Confirm email" activado, signUp no devuelve sesión y la persona
-//    recibe el código de 6 dígitos; lo escribe la primera vez que entra.
+//    recibe el código de 6 dígitos. Cambio 12: después se llama a
+//    confirmar_correo_personal(), así que entra directo con su correo y la
+//    contraseña temporal (el código puede ignorarlo). Solo si eso falla debe
+//    escribir el código la primera vez que entra.
 //  - asignarCuentaExistente: asigna una cuenta de cliente ya creada
 //    (cédula y correo deben coincidir; la base lo revisa).
 
 import { supabase } from './supabaseClient.js';
-import { limpiar } from './personal.js';
+import { AVISO_CORREO_SIN_CONFIRMAR, limpiar } from './personal.js';
 import { datosDeSignUp, limpiarCorreo } from './reglasCuenta.js';
 
 /** Error con el código y el mensaje que muestra mensajeErrorPersonal(). */
@@ -32,34 +35,45 @@ async function restaurarSesion(sesionGestor) {
 /**
  * @param {object} p
  * @param {{email, password, cedula, nombres, apellidos, telefono, fecha_nacimiento}} p.datos
+ *        (gerente: solo nombres, apellidos, email y password; lo demás se ignora)
  * @param {string} p.cooperativaId
  * @param {'oficinista'|'bus'|'cooperativa'} p.rol
  * @param {string} [p.ubicacion]  ubicación de la oficina (oficinista)
  * @param {string} [p.funcion]    chofer, controlador o dueno (usuario bus)
  * @param {boolean} [p.temporal]  Cambio 1: la contraseña es temporal; en su
  *        primer ingreso debe cambiarla (marcar_contrasena_temporal).
- * @returns {Promise<{ usuarioId: string, avisoTemporal: string }>} avisoTemporal
- *        no vacío si la cuenta se creó pero no se pudo marcar la contraseña.
+ * @returns {Promise<{ usuarioId: string, correo: string, avisoTemporal: string, avisoCorreo: string }>}
+ *        avisoTemporal no vacío si la cuenta se creó pero no se pudo marcar la
+ *        contraseña; avisoCorreo, si no se pudo confirmar el correo (cambio 12).
  */
 export async function crearCuentaPersonal({ datos, cooperativaId, rol, ubicacion = null, funcion = null, temporal = false }) {
     const { data: { session: sesionGestor } } = await supabase.auth.getSession();
 
     if (!sesionGestor) throw new Error('No hay una sesión activa.');
 
+    // Cambio 12: el gerente se crea con lo mínimo (nombre, apellido, correo y
+    // contraseña); la cédula y la fecha las completa él en su primer ingreso.
+    const gerente = rol === 'cooperativa';
+    const datosCuenta = gerente
+        ? { nombres: datos.nombres, apellidos: datos.apellidos, email: datos.email, password: datos.password }
+        : datos;
+
     // Antes de crear la cuenta: si la cédula ya existe, signUp solo diría "Database error".
-    const { data: repetida, error: errorCedula } = await supabase.rpc('cedula_registrada', {
-        p_cedula: limpiar(datos.cedula)
-    });
-    if (errorCedula) throw errorCedula;
-    if (repetida) {
-        throw errorDeDatos('Ya existe una cuenta con esta cédula. Si es de un cliente, usa «Asignar cuenta existente».');
+    if (!gerente) {
+        const { data: repetida, error: errorCedula } = await supabase.rpc('cedula_registrada', {
+            p_cedula: limpiar(datos.cedula)
+        });
+        if (errorCedula) throw errorCedula;
+        if (repetida) {
+            throw errorDeDatos('Ya existe una cuenta con esta cédula. Si es de un cliente, usa «Asignar cuenta existente».');
+        }
     }
 
     try {
         const { data, error } = await supabase.auth.signUp({
-            email: limpiarCorreo(datos.email),
-            password: datos.password,
-            options: { data: datosDeSignUp(datos, 'personal') }
+            email: limpiarCorreo(datosCuenta.email),
+            password: datosCuenta.password,
+            options: { data: datosDeSignUp(datosCuenta, gerente ? 'gerente' : 'personal') }
         });
 
         if (error) throw error;
@@ -94,7 +108,17 @@ export async function crearCuentaPersonal({ datos, cooperativaId, rol, ubicacion
             }
         }
 
-        return { usuarioId: data.user.id, avisoTemporal };
+        // Cambio 12: el correo queda ya confirmado (la cuenta la creó el
+        // superadministrador o el gerente). Si falla, la cuenta sirve igual:
+        // el empleado lo confirma con el código que le llegó.
+        let avisoCorreo = '';
+        const { error: errorCorreo } = await supabase.rpc('confirmar_correo_personal', { p_usuario_id: data.user.id });
+        if (errorCorreo) {
+            console.error('No se pudo confirmar el correo:', errorCorreo);
+            avisoCorreo = AVISO_CORREO_SIN_CONFIRMAR;
+        }
+
+        return { usuarioId: data.user.id, correo: limpiarCorreo(datosCuenta.email), avisoTemporal, avisoCorreo };
     } catch (error) {
         try {
             await restaurarSesion(sesionGestor);

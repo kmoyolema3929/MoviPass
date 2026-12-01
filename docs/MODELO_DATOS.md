@@ -103,8 +103,8 @@ Esta tabla es la base para las políticas RLS:
 | Entidad | administrador | cooperativa | oficinista | cliente | bus |
 |---|---|---|---|---|---|
 | `perfiles` | CRUD todos | Ver y editar el suyo | Ver y editar el suyo | Ver y editar el suyo | Ver y editar el suyo |
-| `cooperativas` | CRUD todos | Ver y editar la suya | Ver | Ver | — |
-| `buses` | CRUD todos | CRUD los suyos | Ver | Ver | — |
+| `cooperativas` | CRUD todos | Ver y editar la suya | Ver la suya | — (solo por funciones) | — (solo por funciones) |
+| `buses` | CRUD todos | CRUD los suyos | Ver los de su cooperativa | — (solo por funciones) | — (solo por funciones) |
 | `tipos_bus` | CRUD todos | Ver | Ver | Ver | — |
 | `asientos` | CRUD todos | CRUD los suyos | Ver | Ver | Ver |
 | `frecuencias` | CRUD todos | CRUD las suyas | Ver | Ver | Ver |
@@ -128,7 +128,9 @@ alter table public.nombre_tabla enable row level security;
 
 Las políticas se definen en la misma migración que crea la tabla.
 
-## Cambio 1: interfaz, personal que compra y contraseña temporal
+## Cambio 1: interfaz, compras y contraseña temporal
+
+> Cambio 12: en el cambio 1 el personal podía comprar para sí mismo. Ya no: solo las cuentas de cliente compran (ver «Búsqueda y compra»).
 
 Migraciones `20261130090000` a `20261130090300`. Lo que agregan al modelo:
 
@@ -142,12 +144,24 @@ Migraciones `20261130090000` a `20261130090300`. Lo que agregan al modelo:
 | Bucket `logos-cooperativas` (público, 2 MB) | Logos | Gerente (carpeta de su cooperativa) y superadministrador |
 | Bucket `fotos-perfil` (privado, 2 MB) | Fotos de perfil | Cada uno la suya; el gerente ve las de su personal |
 
-**Avisos:** no hay tabla `notificaciones`. `mis_avisos()` los calcula al momento (perfil incompleto, contraseña temporal, compras esperando comprobante, comprobantes por aprobar y cupo de destacadas por vencer).
+**Avisos:** no hay tabla `notificaciones`. `mis_avisos()` los calcula al momento (perfil incompleto, contraseña temporal, compras esperando comprobante, comprobantes por aprobar y cupo de destacadas por vencer). Desde `20261213090000` lo que se guarda es, por usuario, cuáles leyó y cuáles descartó (`avisos_leidos`; ver la última sección).
 
 **Búsqueda y compra:**
 - `buscar_viajes()` y `detalle_viaje_publico()` funcionan sin sesión, solo devuelven viajes a la venta y solo campos seguros (sin pasajeros, compras ni dueño del bus).
-- El cliente, el oficinista, el usuario bus y el gerente compran **para sí mismos** (`comprador_id = auth.uid()`) con `crear_compra_cliente()`; cada uno ve solo sus compras con `mis_compras()`.
-- Nadie aprueba ni rechaza su propia compra (trigger `compras_no_validar_propia`; no afecta a pg_cron ni al SQL Editor).
+- **Solo las cuentas de cliente compran** (`comprador_id = auth.uid()`) con `crear_compra_cliente()`. El gerente, el oficinista, el usuario bus y el superadministrador son cuentas de trabajo y no compran: `puede_comprar_en_app()` solo acepta el rol `cliente` (migraciones `20261202090000` y `20261208100000`), y la usan `crear_compra_cliente()` y `pasajero_de_mis_compras()`. Quien trabaja en una cooperativa y quiere comprar crea su propia cuenta de cliente con otro correo. La venta en oficina y en ruta no usa esta función.
+- Cada cliente ve solo sus compras con `mis_compras()` (para las cuentas de trabajo queda vacía).
+- Nadie aprueba ni rechaza su propia compra (trigger `compras_no_validar_propia`; no afecta a pg_cron ni al SQL Editor). Como el personal ya no compra, no se da en la práctica; se mantiene por seguridad.
+
+**Panel del gerente (cambio 12):** `resumen_panel_gerente(p_cooperativa_id)` solo lee (gerente de esa cooperativa). En `pasos` devuelve los datos de los 7 pasos de «Configura tu cooperativa» (grupos de bus → plantillas → personal → buses → frecuencias → cuenta para transferencias → hoja de ruta): `grupos`, `plantillas`, `oficinistas_activos`, `usuarios_bus_activos`, `buses`, `buses_sin_plantilla`, `frecuencias`, `cuenta_pago` (true/false, migración `20261212090000`) y `hojas_desde_hoy`. El paso «Personal» está hecho con al menos 1 oficinista y 1 usuario bus activos (migración `20261208110000`, que agrega esos dos conteos). También trae `avisos_hoja_ruta`; la campana junta `mis_avisos()` con los avisos de hoja de ruta de cada grupo.
+
+**Chofer habitual del bus:** `buses.usuario_bus_id` (opcional, migración `20261117090000`; en pantalla «Chofer habitual») es un usuario con rol `bus` y función `chofer` (`cooperativas_usuarios.funcion_bus`) de la misma cooperativa del bus. Se elige en el registro individual y por lote, solo entre los choferes activos. La base lo exige (migración `20261209110000`):
+- trigger `buses_validar_chofer` al guardar un bus (23503 «El chofer habitual debe ser un usuario bus con función chofer de la cooperativa del bus.»);
+- trigger `cooperativas_usuarios_chofer_habitual`: no deja cambiar la función de un chofer (ni moverlo de cooperativa) mientras sea el chofer habitual de un bus;
+- antes de crearlos comprueba los datos y, si hay buses que no cumplen, se detiene y dice cuáles.
+
+**Un chofer habitual solo en un bus**: lo impide la base con el índice único parcial `buses_usuario_bus_unico` sobre `buses (usuario_bus_id) where usuario_bus_id is not null` (migración `20261209100000`; antes de crearlo comprueba que no haya repetidos y, si los hay, se detiene y dice cuáles). Si se intenta repetir, la base responde 23505 y el formulario muestra «Ese chofer ya es el chofer habitual de otro bus». En Despacho se propone por defecto para los viajes de ese bus; el usuario bus que hace cada viaje (`viajes.usuario_bus_id`) se guarda al habilitarlo y puede ser cualquier usuario bus activo de la cooperativa.
+
+**Publicidad (cambio 12):** son solo las frecuencias destacadas (`frecuencias.destacada`, `cooperativas.cupo_destacadas` y `destacadas_hasta`, `marcar_frecuencia_destacada()`). Desde la migración `20261210090000` no hay sección aparte en la portada: los destacados salen dentro de la lista. `proximos_viajes()` y `buscar_viajes()` devuelven `frecuencia_id` y `destacada` (la frecuencia es destacada y activa, de cooperativa activa y con vigencia sin vencer). Cada frecuencia destacada sale una sola vez como destacada, con su próximo viaje que cumple la búsqueda y los filtros; hasta 3 destacados al inicio de cada página; intercalados por cooperativa (por id) y rotando cada día (día 0 = 2026-01-01: cada día va primera otra cooperativa y cada C días, con C cooperativas, otra frecuencia de cada una). Sus otros viajes van en la lista normal, sin etiqueta. `proximos_viajes()` además devuelve `en_bloque` (sale como destacado al inicio de su página) y `orden_destacado` (0, 1, 2… solo en esos): arma la posición de cada viaje antes de paginar, así ninguna página repite ni pierde viajes y `total_viajes` cuenta cada viaje una vez. En el buscador la pantalla arma las páginas con la misma regla después de sus filtros (`filtrosBusqueda.ordenarConDestacados`). `destacadas_inicio()` se borró. No hay banners: la migración `20261209090000` borra `banners_inicio()`, las 4 políticas de `storage.objects` del bucket `publicidad` y la tabla `publicidad_banners`. El bucket `publicidad` se borra a mano en el panel de Supabase (Storage). El gerente destaca sus frecuencias en su página «Publicidad» y el superadministrador edita el cupo y la vigencia en la suya.
 
 **Reportes y administración:** `reporte_cooperativa()` (gerente de esa cooperativa o superadministrador) y `usuarios_para_admin()` (solo superadministrador).
 
@@ -157,3 +171,52 @@ Cambios en la tabla de permisos de arriba:
 |---|---|---|---|---|---|
 | Compras propias (`compras`, `boletos`) | Todas | Las de su cooperativa y las suyas como comprador | Las de su cooperativa y las suyas como comprador | Las suyas | Las suyas como comprador |
 | `cooperativas` (logo y colores) | CRUD todos | Editar logo y colores de la suya | Ver la suya | — | Ver la suya (marca) |
+
+## Cambio 12, revisión final: cuenta para transferencias, paneles, usuario bus, boleto por correo y lectura cerrada
+
+Migraciones `20261211090000` a `20261211130000`:
+
+| Dónde | Qué | Quién lo usa |
+|---|---|---|
+| `cooperativas_cuenta_pago` (una fila por cooperativa) | Banco, `tipo_cuenta` (`ahorros` o `corriente`), `numero_cuenta` (6 a 20 dígitos), `titular` e `identificacion_titular` (cédula o RUC válidos) | Tabla **privada**: RLS sin políticas y sin permisos para anon ni authenticated. El gerente la guarda con `actualizar_cuenta_pago()` y la lee con `mi_cuenta_pago()` (solo su cooperativa); el cliente la ve con `datos_pago_de_compra(p_compra_id)`: solo su compra (`comprador_id = auth.uid()`) en `pendiente_comprobante` y sin vencer (si no hay cuenta: `registrada = false`). No va en `cooperativas` porque esa tabla se leía abierta |
+| `mis_avisos()` | Nuevo aviso `cuenta_pago_faltante` para el gerente sin cuenta registrada (desde `20261212090000` también es un paso obligatorio de «Configura tu cooperativa»). Textos: «al superadministrador»; «para poder comprar boletos» solo al cliente | Campana |
+| `resumen_panel_oficinista(p_cooperativa_id)` | Cifras de hoy del oficinista: `viajes`, `ventanilla_boletos`/`ventanilla_total` (origen `OFICINA`) y `mis_boletos`/`mis_total` (las suyas, `vendedor_id`), `comprobantes_por_aprobar`, `en_ruta_boletos`/`en_ruta_total` (origen `EN_RUTA`). «Hoy» = fecha de Ecuador; la venta cuenta el día de `creado_en` | Solo el oficinista de esa cooperativa; solo lee |
+| `buses.dueno_usuario_id` | Cuenta MoviPass del dueño del bus (opcional; `buses.dueno` sigue siendo el nombre que se muestra) | El gerente en «Buses». Trigger `buses_validar_dueno`: usuario bus con función `dueno` de la misma cooperativa. Trigger `cooperativas_usuarios_dueno_con_buses`: no deja cambiar la función de un dueño con buses |
+| Trigger `viajes_no_a_dueno` | Ningún viaje se habilita a un dueño (no conduce ni vende) | Despacho (la pantalla tampoco ofrece dueños) |
+| `mi_panel_bus()` | Función del usuario bus, su cooperativa con su `estado` (aviso si está suspendida), bus habitual y cuántos buses tiene a su nombre | Panel del usuario bus y menú (el dueño tiene el suyo: «Mis buses») |
+| `recaudacion_dueno(p_desde, p_hasta)` | Por cada bus del dueño: viajes hechos, boletos y lo recaudado (aplicación, ventanilla y en ruta) por fecha de viaje, y sus viajes de hoy | Solo el usuario bus con función `dueno`; solo lee |
+| `compras.boleto_enviado_en`, `boleto_envio_intentos`, `boleto_envio_intento_en`, `boleto_envio_error` | Envío del boleto con QR al correo (Edge Function `enviar-boleto`, ver su README). Con fecha en `boleto_enviado_en` no se reenvía; si falla, la compra sigue aprobada y queda el error | `reclamar_envio_boleto()` (toma la compra de forma atómica: solo aprobadas de la aplicación, con comprador, sin enviar y sin envío en curso), `marcar_boleto_enviado()` y `registrar_error_envio_boleto()`: **solo la service_role**. Vista `compras_boleto_sin_enviar` para revisar y reintentar desde el SQL Editor |
+| Políticas de `cooperativas` y `buses` | Se quitan «busqueda consulta cooperativas con viajes» y «busqueda consulta buses con viajes» (dejaban leer todas las columnas a cualquier cuenta con sesión que no fuera gerente). Nueva: «oficinista consulta los buses de su cooperativa» | La búsqueda y la compra van por funciones security definer que devuelven solo nombre, logo y colores |
+
+**Boleto por correo:** Database Webhook (tabla `compras`, evento `UPDATE`) → Edge Function `enviar-boleto` con la cabecera `x-movipass-secreto` (secreto `ENVIAR_BOLETO_SECRETO`; sin él responde 401). Envía solo cuando la compra **pasa** a `aprobada` y tiene comprador, al correo del comprador (`auth.users`), con el QR de cada boleto generado en la función (PNG adjunto). Claves solo en los secretos de Supabase (`BREVO_API_KEY`, `BREVO_REMITENTE_CORREO`, `BREVO_REMITENTE_NOMBRE`, opcional `MOVIPASS_URL`).
+
+## Cambio 12: cuenta obligatoria, fecha opcional, tipo de viaje y recorrido
+
+| Migración | Qué cambia | Quién la usa |
+|---|---|---|
+| `20261212090000_cuenta_pago_obligatoria.sql` | `crear_compra_cliente()` (desde su definición de `20261206090000`) rechaza la compra si la cooperativa del viaje no tiene cuenta en `cooperativas_cuenta_pago` (transferencia y depósito van a esa cuenta). Nueva `metodos_pago_de_viaje(p_viaje_id)`: `{cuenta_registrada, metodos}`, sin datos de la cuenta. `resumen_panel_gerente()` (desde `20261208110000`) agrega `pasos.cuenta_pago`. Ayuda interna `cooperativa_tiene_cuenta_pago()`, sin permisos para la aplicación. No cambia datos; al final trae, comentada, una consulta de solo lectura de las compras que ya quedaron con transferencia o depósito sin cuenta | `metodos_pago_de_viaje`: authenticated (resumen de compra). El paso «Cuenta para transferencias» lo usan el panel, el asistente y «Siguiente paso» |
+| `20261212100000_busqueda_fecha_opcional_y_paradas.sql` | `buscar_viajes()`: `p_fecha` opcional (sin fecha, hoy a hoy + 14 días, por fecha y hora) y nueva columna `paradas` (paradas intermedias de la frecuencia; 0 = directo). `proximos_viajes()`: nuevo `p_tipo` (`'directo'` o `'paradas'`; vacío = todos), aplicado antes de armar destacados, total y páginas, y columna `paradas`. Desde las definiciones de `20261210090000`; se borran y se crean de nuevo | anon y authenticated (portada y «Buscar viajes» del cliente) |
+
+«Directo» sale de la tabla `paradas` de la frecuencia, no de `frecuencias.tipo` (`directa`/`compartida`), que puede no coincidir con sus paradas. Las paradas de «Ver más» llegan en orden y con su hora estimada en `detalle_viaje_publico()` (sin cambios; security definer, sin abrir la tabla). En los resultados del buscador, la pantalla filtra por tipo, como por cooperativa y grupo.
+
+## Cambio 12: avisos leídos, tarifas en «Validar pagos» y ventas por la aplicación
+
+| Migración | Qué cambia | Quién la usa |
+|---|---|---|
+| `20261213090000_avisos_leidos.sql` | Tabla `avisos_leidos` (`usuario_id`, `clave`, `leido_en`, `descartado_en`; clave primaria `usuario_id, clave`) con RLS: cada usuario solo ve, crea, cambia y borra las suyas (`usuario_id = auth.uid()`). `mis_avisos()` (desde `20261211090000`; se borra y se crea de nuevo) devuelve además `clave` y `ref_id`, un aviso por caso: `compra_sin_comprobante:<compra>`, `comprobante_por_aprobar:<compra>:<segundos del comprobante>` (un comprobante nuevo es un aviso nuevo), `cuenta_pago_faltante:<cooperativa>`, `destacadas_*:<cooperativa>:<fecha>`, `perfil_incompleto:<usuario>`, `contrasena_temporal:<usuario>`. Los de la hoja de ruta (de `grupos_bus`) usan `hoja_ruta:<grupo>:<segundos>`. `marcar_avisos_leidos(p_claves text[])` y `descartar_aviso(p_clave text)`: security invoker (pasan por la RLS), con la clave revisada | La campana de todos los roles (`diseno.js`) |
+| `20261213100000_historial_ventas.sql` | Nueva `historial_ventas(p_cooperativa_id, p_canal, p_estado, p_desde, p_hasta)`: ventas de la cooperativa con canal (`compras.origen`), fecha de la venta (`coalesce(validado_en, creado_en)`, días de Ecuador), quién aprobó/rechazó, vendió o cobró en ruta, el cliente y los boletos con `tipo_nombre`, `descuento` y `precio_normal` (`viajes.precio`). Las 200 más recientes, con el total de registros y lo aprobado por canal. `resumen_panel_oficinista()` (desde `20261211100000`) agrega `app_boletos`/`app_total`: boletos de la aplicación aprobados hoy. Solo lee | Oficinista o gerente de esa cooperativa («Historial de ventas» y panel del oficinista) |
+
+Sin cambios, revisado: `resumen_panel_gerente()` ya cuenta la venta el día en que se aprobó y de todos los canales; `reporte_cooperativa()` cuenta los boletos emitidos o abordados de compras aprobadas de todos los canales; `despacho_del_dia()`, `manifiesto_del_viaje()` y `mapa_del_viaje()` cuentan todos los boletos no anulados (al aprobar, los de la aplicación quedan `emitido`: ocupan el asiento y están «por abordar»).
+
+«Validar pagos» lee `compras` directamente (RLS de su cooperativa); ahora trae también `viajes.precio` para mostrar la tarifa normal junto a `boletos.tipo_pasajero` y `boletos.precio` (no hizo falta cambiar ninguna función).
+
+## Cambio 12: imágenes de MoviPass, de la cooperativa, del bus y del perfil
+
+Sin migraciones. Cada imagen tiene su campo y su lugar, y ninguna se usa como respaldo de otra:
+
+| Imagen | Campo | Dónde se guarda | Cómo se ve | Sin imagen |
+|---|---|---|---|---|
+| Logo de MoviPass | — (archivo de la aplicación) | `frontend/img/movipass.svg` y `movipass.png` (correo y favicon) | Esquina del menú de todos los roles, franjas del superadministrador y del cliente, páginas públicas, favicon y correo del boleto (PNG por `MOVIPASS_URL/img/movipass.png`) | — |
+| Logo de la cooperativa | `cooperativas.logo_url` | Bucket público `logos-cooperativas` | Franja del panel del personal, tarjetas de viaje, compra, boleto y correo | Iniciales de la cooperativa |
+| Foto del bus | `buses.foto_ruta` | Bucket público `fotos-buses` (carpeta = cooperativa) | «Buses» y «Ver más»: `detalle_viaje_publico()` (security definer, anon y authenticated) devuelve solo `bus.foto_ruta`, sin abrir la tabla `buses` | No se muestra nada |
+| Foto de perfil | `perfiles.foto_ruta` | Bucket privado `fotos-perfil` (URL firmada de 1 hora) | Avatar del marco y «Mi perfil» | Iniciales del usuario |

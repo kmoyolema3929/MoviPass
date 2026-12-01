@@ -1,21 +1,15 @@
 // frontend/js/destacadas.js
-// Frecuencias destacadas y banners de publicidad (cambio 5). Sin DOM ni
+// Frecuencias destacadas: la publicidad de MoviPass (cambio 5). Sin DOM ni
 // Supabase: se prueba con node --test (tests/destacadas.test.cjs).
 // Las mismas reglas están en la base (trigger frecuencias_destacada,
-// marcar_frecuencia_destacada, banners_inicio y destacadas_inicio); aquí solo
-// sirven para avisar antes y deshabilitar la estrella.
+// marcar_frecuencia_destacada y la columna «destacada» de proximos_viajes y
+// buscar_viajes, 20261210090000); aquí solo sirven para
+// avisar antes y deshabilitar la estrella.
+// Cambio 12: no hay banners. La usan «Frecuencias», la página «Publicidad»
+// del gerente y la del superadministrador.
 
-/** Día 0 del orden rotativo (el mismo que usa destacadas_inicio()). */
+/** Día 0 del orden rotativo (el mismo que usan proximos_viajes() y buscar_viajes()). */
 export const DIA_BASE = '2026-01-01';
-
-export const IMAGEN_BANNER = {
-    bucket: 'publicidad',
-    tipos: ['image/jpeg', 'image/png', 'image/webp'],
-    extensiones: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' },
-    maxBytes: 2 * 1024 * 1024,
-    ancho: 1200,
-    alto: 400
-};
 
 /** Fecha de hoy en Ecuador (America/Guayaquil) como "AAAA-MM-DD". */
 export function fechaHoyEcuador(ahora = new Date()) {
@@ -126,116 +120,63 @@ export function revisarCupo({ cupo, hasta }, usadas = 0) {
     return errores;
 }
 
-/* ---------- Banners ---------- */
+/* ---------- Página «Publicidad» del gerente (cambio 12) ---------- */
 
-/** El banner sale hoy: activo y hoy dentro de [fecha_inicio, fecha_fin]. */
-export function bannerVigente(banner, hoy) {
-    return Boolean(banner?.activo)
-        && String(banner.fecha_inicio) <= hoy
-        && hoy <= String(banner.fecha_fin);
-}
-
-/** Estado del banner para la tabla del administrador. */
-export function estadoBanner(banner, hoy) {
-    if (!banner.activo) return 'Inactivo';
-    if (hoy < banner.fecha_inicio) return 'Programado';
-    if (hoy > banner.fecha_fin) return 'Terminado';
-    return 'Publicado';
-}
-
-/** Revisa el archivo de imagen. Devuelve el mensaje de error o ''. */
-export function validarImagen(archivo) {
-    if (!archivo) return 'Elige la imagen del banner.';
-    if (!IMAGEN_BANNER.tipos.includes(archivo.type)) return 'La imagen debe ser JPG, PNG o WEBP.';
-    if (archivo.size > IMAGEN_BANNER.maxBytes) return 'La imagen pesa más de 2 MB. Redúcela e inténtalo de nuevo.';
-    return '';
-}
-
-/** Aviso (no bloquea) si la imagen no tiene la proporción recomendada 3:1. */
-export function avisoMedidas(ancho, alto) {
-    if (!ancho || !alto) return '';
-    const proporcion = ancho / alto;
-    if (Math.abs(proporcion - 3) > 0.3 || ancho < 900) {
-        return `La imagen mide ${ancho}×${alto}. Se recomienda 1200×400 para que no se recorte.`;
-    }
-    return '';
-}
+/** Aviso de una destacada que no sale en la portada (sin viaje a la venta en los próximos 14 días). */
+export const AVISO_SIN_VIAJES = 'No sale en la portada porque no tiene viajes a la venta en los próximos 14 días';
 
 /**
- * Errores del formulario de banner ({} si está bien).
- * @param {{titulo, enlace, orden, fechaInicio, fechaFin}} v
- * @param {{hoy: string, nuevo: boolean, archivo?: any, tieneImagen?: boolean}} o
+ * Estado del cupo arriba de la página «Publicidad» del gerente.
+ * @returns {{titulo: string, detalle: string, tono: 'success'|'warning'|'danger'|'secondary'}}
  */
-export function revisarBanner(v, { hoy, nuevo, archivo = null, tieneImagen = false }) {
-    const errores = {};
-    const titulo = String(v.titulo ?? '').trim();
-    const enlace = String(v.enlace ?? '').trim();
-    const orden = String(v.orden ?? '').trim();
+export function resumenCupoGerente(cooperativa, usadas, hoy) {
+    const estado = estadoCupo(cooperativa, usadas, hoy);
+    const contador = `Frecuencias destacadas: ${estado.usadas} de ${estado.cupo}`;
+    const hasta = cooperativa?.destacadas_hasta ?? null;
 
-    if (!titulo) errores.titulo = 'Escribe el título del banner.';
-    else if (titulo.length < 3 || titulo.length > 120) errores.titulo = 'El título debe tener entre 3 y 120 caracteres.';
-
-    if (archivo) {
-        const error = validarImagen(archivo);
-        if (error) errores.imagen = error;
-    } else if (!tieneImagen) {
-        errores.imagen = 'Elige la imagen del banner.';
+    if (estado.suspendida) return { titulo: contador, detalle: estado.aviso, tono: 'danger' };
+    if (estado.cupo === 0) return { titulo: 'Sin cupo: solicítalo al superadministrador', detalle: '', tono: 'secondary' };
+    if (estado.vencida) {
+        return {
+            titulo: contador,
+            detalle: `Vencido el ${fechaCorta(hasta)}: solicita la renovación al superadministrador. Tus destacadas no salen en la portada.`,
+            tono: 'warning'
+        };
     }
 
-    if (enlace && (!/^https:\/\/\S+\.\S+$/.test(enlace) || enlace.length > 500)) {
-        errores.enlace = 'El enlace debe empezar con https:// (o déjalo vacío).';
-    }
-
-    if (orden && (!/^\d+$/.test(orden) || Number(orden) > 999)) errores.orden = 'El orden debe ser un número entero entre 0 y 999.';
-
-    if (!esFecha(v.fechaInicio)) errores.fechaInicio = 'Elige la fecha de inicio.';
-    if (!esFecha(v.fechaFin)) errores.fechaFin = 'Elige la fecha de fin.';
-    else if (esFecha(v.fechaInicio) && v.fechaFin < v.fechaInicio) errores.fechaFin = 'La fecha de fin no puede ser anterior a la de inicio.';
-    else if (nuevo && v.fechaFin < hoy) errores.fechaFin = 'La fecha de fin ya pasó: el banner nunca se mostraría.';
-
-    return errores;
-}
-
-/** Fila para guardar en publicidad_banners. */
-export function datosBanner(v) {
+    const vigencia = hasta ? `Vigentes hasta ${fechaCorta(hasta)}` : 'Sin fecha de fin';
+    // Cupo lleno o pasado (si el superadministrador lo bajó): el aviso de siempre.
     return {
-        titulo: String(v.titulo).trim(),
-        enlace: String(v.enlace ?? '').trim() || null,
-        cooperativa_id: v.cooperativaId || null,
-        orden: Number(String(v.orden ?? '').trim() || 0),
-        activo: v.activo === true || v.activo === 'true',
-        fecha_inicio: v.fechaInicio,
-        fecha_fin: v.fechaFin
+        titulo: contador,
+        detalle: estado.aviso ? `${vigencia}. ${estado.aviso}` : vigencia,
+        tono: estado.usadas > estado.cupo ? 'warning' : 'success'
     };
 }
 
-/** Ruta del archivo dentro del bucket a partir de su URL pública ('' si no es del bucket). */
-export function rutaDesdeUrl(url) {
-    const marca = `/storage/v1/object/public/${IMAGEN_BANNER.bucket}/`;
-    const i = String(url ?? '').indexOf(marca);
-    return i === -1 ? '' : decodeURIComponent(String(url).slice(i + marca.length).split('?')[0]);
-}
-
-/** Nombre del archivo nuevo: id único + extensión según el tipo. */
-export function rutaImagen(id, tipo) {
-    return `${id}.${IMAGEN_BANNER.extensiones[tipo] ?? 'jpg'}`;
+/** Frecuencias que se pueden destacar: solo las ACTIVAS, por origen, destino y hora. */
+export function frecuenciasParaPublicidad(frecuencias) {
+    return (frecuencias ?? [])
+        .filter(f => f.activa)
+        .sort((a, b) => String(a.origen).localeCompare(String(b.origen), 'es')
+            || String(a.destino).localeCompare(String(b.destino), 'es')
+            || String(a.hora).localeCompare(String(b.hora)));
 }
 
 /**
- * Nuevo orden (0..n-1) al subir o bajar un banner. Devuelve los cambios
- * [{id, orden}] o null si no se puede mover.
+ * Ids de las destacadas que no salen en la portada por no tener un viaje a la
+ * venta en los próximos 14 días (los que muestra «Viajes disponibles»).
+ * @param {object[]} frecuencias
+ * @param {Iterable<number|string>} conViaje ids de frecuencia con un viaje a la venta en los próximos 14 días
  */
-export function moverBanner(banners, id, direccion) {
-    const lista = [...banners].sort((a, b) => a.orden - b.orden || String(a.creado_en).localeCompare(String(b.creado_en)));
-    const i = lista.findIndex(b => b.id === id);
-    const j = i + direccion;
-    if (i === -1 || j < 0 || j >= lista.length) return null;
+export function destacadasSinViajes(frecuencias, conViaje) {
+    const con = new Set([...(conViaje ?? [])].map(String));
+    return new Set((frecuencias ?? []).filter(f => f.destacada && !con.has(String(f.id))).map(f => f.id));
+}
 
-    [lista[i], lista[j]] = [lista[j], lista[i]];
-    return lista
-        .map((b, posicion) => ({ id: b.id, orden: posicion, antes: b.orden }))
-        .filter(b => b.orden !== b.antes)
-        .map(({ id: idBanner, orden }) => ({ id: idBanner, orden }));
+/** Texto del aviso al marcar o desmarcar (con el contador que devuelve marcar_frecuencia_destacada()). */
+export function mensajeDestacada(eraDestacada, resultado) {
+    const contador = resultado ? ` (Destacadas: ${resultado.usadas} de ${resultado.cupo})` : '';
+    return `${eraDestacada ? 'La frecuencia ya no está destacada' : 'Frecuencia destacada'}${contador}.`;
 }
 
 /* ---------- Orden rotativo diario ---------- */
@@ -245,9 +186,11 @@ const compararIds = (a, b) => (typeof a === 'number' && typeof b === 'number')
     : String(a).localeCompare(String(b), 'en', { numeric: true });
 
 /**
- * Orden de la portada: por id y desplazado un puesto por día. El día d
- * (días desde DIA_BASE, fecha de Ecuador) sale primera la de posición d mod n,
- * así cada una sale primera un día de cada n. Igual que destacadas_inicio().
+ * Orden rotativo: por id y desplazado un puesto por día. El día d (días
+ * desde DIA_BASE, fecha de Ecuador) sale primera la de posición d mod n, así
+ * cada una sale primera un día de cada n. La lista de viajes usa la misma
+ * rotación por cooperativa y dentro de cada cooperativa
+ * (filtrosBusqueda.ordenDestacados y proximos_viajes(), 20261210090000).
  */
 export function ordenRotativo(elementos, hoy, id = e => e.id) {
     const lista = [...(elementos ?? [])].sort((a, b) => compararIds(id(a), id(b)));

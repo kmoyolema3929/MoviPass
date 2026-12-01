@@ -69,6 +69,46 @@ export function revisarPersona(datos, { cuenta = true, funcion = false, hoy } = 
     return sinVacios(errores);
 }
 
+/**
+ * Cambio 12: gerente nuevo con lo mínimo (nombre, apellido, correo y
+ * contraseña temporal). La cédula y la fecha las completa él en su primer
+ * ingreso. Lo usan «Nueva cooperativa» y «Asignar usuario» (panel del
+ * superadministrador) y «Mi personal».
+ */
+export const CAMPOS_GERENTE_NUEVO = ['nombres', 'apellidos', 'email', 'password'];
+
+export function revisarGerenteNuevo(datos) {
+    return sinVacios({
+        nombres: revisarNombre(datos.nombres, 'nombres'),
+        apellidos: revisarNombre(datos.apellidos, 'apellidos'),
+        email: revisarCorreo(datos.email),
+        password: revisarPassword(datos.password)
+    });
+}
+
+/* ---------- Cuenta creada (cambio 12: correo ya confirmado) ---------- */
+
+/** Qué hacer después de crear la cuenta (paso «Confirmar» y mensaje de éxito). */
+export const TEXTO_ENTREGA = 'Entrégale su correo y la contraseña temporal. Si le llega un correo con un código, puede ignorarlo.';
+
+/** Si confirmar_correo_personal() falla, la cuenta sirve igual con el código. */
+export const AVISO_CORREO_SIN_CONFIRMAR = 'La cuenta se creó, pero el empleado deberá confirmar su correo con el código que le llegó.';
+
+/**
+ * Mensaje al terminar de crear una cuenta del personal.
+ * @param {{inicio: string, correo: string, avisoTemporal?: string, avisoCorreo?: string, extra?: string}} p
+ *        inicio: «¡Oficinista creado!»; extra: un texto más al final.
+ * @returns {{texto: string, tipo: 'success'|'warning', destacado: string}} destacado: el correo, para resaltarlo.
+ */
+export function mensajeCuentaCreada({ inicio, correo, avisoTemporal = '', avisoCorreo = '', extra = '' }) {
+    const avisos = [avisoTemporal, avisoCorreo].filter(Boolean);
+    const partes = avisos.length ? [...avisos, `Correo: ${correo}.`] : [inicio, `Correo: ${correo}.`];
+    // Con el correo ya confirmado, el código que le llegue no hace falta.
+    if (!avisoCorreo) partes.push(TEXTO_ENTREGA);
+    if (extra) partes.push(extra);
+    return { texto: partes.join(' '), tipo: avisos.length ? 'warning' : 'success', destacado: correo };
+}
+
 /** "Asignar una cuenta existente": cédula y correo de una cuenta de cliente. */
 export function revisarCuentaExistente(datos, { funcion = false, ubicacion = false } = {}) {
     const errores = {

@@ -1,31 +1,44 @@
+// frontend/pages/oficinista/historial.js
+// «Historial de ventas» del oficinista (cambio 12, corrección 4): todas las
+// ventas de su cooperativa con historial_ventas():
+//  - canal (Ventanilla, Aplicación, En ruta), estado y fechas (opcionales);
+//    la fecha es la de la venta (aprobación, venta o cobro), en hora de
+//    Ecuador: la base compara días de Ecuador (antes se enviaban
+//    T00:00:00-05:00 desde aquí);
+//  - quién la aprobó, vendió o cobró, y el cliente si compró en la aplicación;
+//  - cada asiento con su tipo de pasajero y tarifa (tarifaPasajero.js);
+//  - «Imprimir boletos» de una venta (un boleto por hoja, con su QR).
+
 import { supabase } from '../../js/supabaseClient.js';
 import { exigirRoles } from '../../js/guardas.js';
 import { obtenerContextoGestion, textoError } from '../../js/contextoUsuario.js';
 import { mostrarAlerta } from '../../js/alertas.js';
 import { formatearFecha, formatearHora, dinero } from '../../js/validaciones.js';
-
-const LIMITE = 100;
-
-const COLUMNAS = `
-    id, metodo_pago, estado, total, creado_en, validado_en, motivo_rechazo,
-    viajes ( fecha, frecuencias ( origen, destino, hora ) ),
-    boletos ( numero_asiento, pasajero_nombres, pasajero_apellidos, pasajero_cedula, tipo_pasajero, precio, estado, codigo )
-`;
+import { textoBus } from '../../js/reglasOperacion.js';
+import { detalleTarifa, nodoTarifa } from '../../js/tarifaPasajero.js';
+import { crearBoletoImpreso, datosBoleto } from '../../js/boletoImpreso.js';
+import { marcaDelMarco } from '../../js/diseno.js';
+import { llegadasDeViajes } from '../../js/consultaBusqueda.js';
+import { CANALES, textoCanal, textoResponsable, resumenPorCanal } from '../../js/panelOficinista.js';
 
 const METODOS = { deposito: 'Depósito', transferencia: 'Transferencia', efectivo: 'Efectivo' };
 
 const ESTADOS = {
-    aprobada: ['Aprobada', 'bg-success'],
-    rechazada: ['Rechazada', 'bg-danger'],
-    vencida: ['Vencida', 'bg-secondary'],
-    pendiente_validacion: ['Pendiente de validación', 'bg-warning text-dark'],
-    pendiente_comprobante: ['Esperando comprobante', 'bg-info text-dark']
+    aprobada: ['Aprobada', 'text-bg-success'],
+    rechazada: ['Rechazada', 'text-bg-danger'],
+    vencida: ['Vencida', 'text-bg-secondary'],
+    pendiente_validacion: ['Pendiente de validación', 'text-bg-warning'],
+    pendiente_comprobante: ['Esperando comprobante', 'text-bg-light border']
 };
 
-const $ = (id) => document.getElementById(id);
-const tbody = $('tablaHistorial');
+// Boletos que se pueden imprimir: los que tienen código (emitido o abordado).
+const CON_QR = ['emitido', 'abordado'];
 
-let idsCooperativas = [];
+const $ = (id) => document.getElementById(id);
+const lista = $('listaVentas');
+
+let cooperativa = null;
+let tipos = [];
 
 function elemento(etiqueta, clase, texto) {
     const el = document.createElement(etiqueta);
@@ -34,19 +47,26 @@ function elemento(etiqueta, clase, texto) {
     return el;
 }
 
-function filaInformativa(texto, clase = 'text-muted') {
-    tbody.replaceChildren();
-    const tr = elemento('tr');
-    const td = elemento('td', `text-center py-3 ${clase}`, texto);
-    td.colSpan = 6;
-    tr.appendChild(td);
-    tbody.appendChild(tr);
+function icono(nombre) {
+    const i = elemento('i', `bi bi-${nombre}`);
+    i.setAttribute('aria-hidden', 'true');
+    return i;
 }
 
+function mensajeLista(texto, clase = 'text-muted') {
+    lista.replaceChildren(elemento('p', clase, texto));
+    $('resumenLista').textContent = '';
+}
+
+const hoyEcuador = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+
+/** Fecha y hora de la venta en hora de Ecuador: «30/11/2026 14:05». */
 function fechaHora(iso) {
-    const f = new Date(iso);
-    const dos = (n) => String(n).padStart(2, '0');
-    return `${dos(f.getDate())}/${dos(f.getMonth() + 1)}/${f.getFullYear()} ${dos(f.getHours())}:${dos(f.getMinutes())}`;
+    const partes = new Intl.DateTimeFormat('es-EC', {
+        timeZone: 'America/Guayaquil', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(new Date(iso));
+    const p = Object.fromEntries(partes.map((x) => [x.type, x.value]));
+    return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
 
 /** "Desde" no puede ser posterior a "Hasta" (mensaje junto al campo). */
@@ -66,132 +86,195 @@ async function buscar() {
         return;
     }
 
-    filaInformativa('Cargando...');
+    mensajeLista('Cargando...');
 
-    let consulta = supabase
-        .from('compras')
-        .select(COLUMNAS)
-        .in('cooperativa_id', idsCooperativas)
-        .order('creado_en', { ascending: false })
-        .limit(LIMITE);
-
-    const estado = $('filtroEstado').value;
-    const desde = $('filtroDesde').value;
-    const hasta = $('filtroHasta').value;
-
-    if (estado) consulta = consulta.eq('estado', estado);
-    // Los días son de Ecuador (UTC-5, sin horario de verano), sin importar la zona del equipo.
-    if (desde) consulta = consulta.gte('creado_en', new Date(`${desde}T00:00:00-05:00`).toISOString());
-    if (hasta) {
-        const fin = new Date(`${hasta}T00:00:00-05:00`);
-        fin.setUTCDate(fin.getUTCDate() + 1);
-        consulta = consulta.lt('creado_en', fin.toISOString());
-    }
-
-    const { data, error } = await consulta;
+    const { data, error } = await supabase.rpc('historial_ventas', {
+        p_cooperativa_id: cooperativa.id,
+        p_canal: $('filtroCanal').value || null,
+        p_estado: $('filtroEstado').value || null,
+        p_desde: $('filtroDesde').value || null,
+        p_hasta: $('filtroHasta').value || null
+    });
     if (error) throw error;
 
-    dibujar(data ?? []);
+    dibujar(data ?? {});
 }
 
-function dibujar(compras) {
-    tbody.replaceChildren();
+/* ---------- Resumen por canal ---------- */
 
-    if (compras.length === 0) {
-        filaInformativa('No hay registros con esos filtros.');
-        $('resumenLista').textContent = '';
-        $('totalAprobado').textContent = '';
+function dibujarResumen(datos) {
+    const caja = $('resumenCanales');
+    const canales = resumenPorCanal(datos.por_canal);
+    const total = elemento('div', 'mp-historial__canal mp-historial__canal--total');
+    total.append(elemento('span', 'small text-muted', 'Total aprobado'), elemento('strong', 'fs-5', dinero(datos.total_aprobado ?? 0)));
+    caja.replaceChildren(total, ...canales.map((c) => {
+        const tarjeta = elemento('div', 'mp-historial__canal');
+        const titulo = elemento('span', 'small text-muted');
+        titulo.append(icono(`${CANALES[c.origen].icono} me-1`), c.texto);
+        tarjeta.append(titulo, elemento('strong', '', c.total),
+            elemento('span', 'small text-muted', `${c.ventas} ${c.ventas === 1 ? 'venta' : 'ventas'}`));
+        return tarjeta;
+    }));
+}
+
+/* ---------- Lista de ventas ---------- */
+
+function dibujar(datos) {
+    const ventas = Array.isArray(datos.ventas) ? datos.ventas : [];
+    dibujarResumen(datos);
+
+    if (ventas.length === 0) {
+        mensajeLista('No hay ventas con esos filtros.');
         return;
     }
 
-    let totalAprobado = 0;
+    lista.replaceChildren(...ventas.map(tarjetaVenta));
 
-    compras.forEach((compra) => {
-        if (compra.estado === 'aprobada') totalAprobado += Number(compra.total);
+    const total = Number(datos.total_registros) || ventas.length;
+    $('resumenLista').textContent = total > ventas.length
+        ? `Se muestran las ${ventas.length} ventas más recientes de ${total}. Usa los filtros para ver otras.`
+        : `Ventas: ${ventas.length}.`;
+}
 
-        const boletos = (compra.boletos ?? [])
-            .filter((b) => b.estado !== 'anulado')
-            .sort((a, b) => a.numero_asiento - b.numero_asiento);
+function tarjetaVenta(venta) {
+    const v = venta.viaje ?? {};
+    const boletos = (venta.boletos ?? []).filter((b) => b.estado !== 'anulado');
+    const imprimibles = boletos.filter((b) => CON_QR.includes(b.estado) && b.codigo);
+    const [textoEstado, claseEstado] = ESTADOS[venta.estado] ?? [venta.estado, 'text-bg-secondary'];
+    const canal = CANALES[venta.origen] ?? CANALES.APP;
 
-        const v = compra.viajes;
-        const [textoEstado, claseEstado] = ESTADOS[compra.estado] ?? [compra.estado, 'bg-secondary'];
+    const tarjeta = elemento('article', 'card shadow-sm mp-venta');
+    const cuerpo = elemento('div', 'card-body');
 
-        const tr = elemento('tr');
-        const tdEstado = elemento('td');
-        tdEstado.appendChild(elemento('span', `badge ${claseEstado}`, textoEstado));
+    // Fila 1: canal, estado, fecha y total.
+    const cabecera = elemento('div', 'd-flex justify-content-between align-items-start gap-2');
+    const etiquetas = elemento('div', 'd-flex flex-wrap align-items-center gap-2 min-w-0');
+    const badgeCanal = elemento('span', `badge ${canal.clase}`);
+    badgeCanal.append(icono(`${canal.icono} me-1`), textoCanal(venta.origen));
+    etiquetas.append(badgeCanal, elemento('span', `badge ${claseEstado}`, textoEstado),
+        elemento('span', 'small text-muted', fechaHora(venta.momento ?? venta.creado_en)));
+    cabecera.append(etiquetas, elemento('strong', 'fs-5 text-nowrap', dinero(venta.total)));
 
-        const tdBoletos = elemento('td', 'text-center');
-        const btnDetalle = elemento('button', 'btn btn-sm btn-outline-primary', `Ver (${boletos.length})`);
-        btnDetalle.type = 'button';
-        btnDetalle.setAttribute('aria-expanded', 'false');
-        tdBoletos.appendChild(btnDetalle);
+    // Fila 2: viaje.
+    const viaje = elemento('div', 'fw-semibold mt-2 text-break',
+        v.origen ? `${v.origen} → ${v.destino} · ${formatearFecha(v.fecha)} ${formatearHora(v.hora)} · Bus ${textoBus(v.bus)}` : 'Viaje no disponible');
 
-        tr.append(
-            elemento('td', '', fechaHora(compra.creado_en)),
-            elemento('td', '', v
-                ? `${v.frecuencias.origen} → ${v.frecuencias.destino} · ${formatearFecha(v.fecha)} ${formatearHora(v.frecuencias.hora)}`
-                : '-'),
-            elemento('td', '', METODOS[compra.metodo_pago] ?? compra.metodo_pago),
-            tdEstado,
-            elemento('td', 'text-end', dinero(compra.total)),
-            tdBoletos
-        );
-        tbody.appendChild(tr);
+    // Fila 3: quién, cliente y método.
+    const detalle = [
+        textoResponsable(venta.responsable),
+        venta.cliente ? `Cliente: ${venta.cliente}` : '',
+        METODOS[venta.metodo_pago] ?? venta.metodo_pago
+    ].filter(Boolean).join(' · ');
+    cuerpo.append(cabecera, viaje, elemento('div', 'small text-muted', detalle));
 
-        // Fila de detalle (se muestra al pulsar "Ver")
-        const trDetalle = elemento('tr', 'd-none table-light');
-        const tdDetalle = elemento('td');
-        tdDetalle.colSpan = 6;
+    if (venta.motivo_rechazo) {
+        cuerpo.appendChild(elemento('p', 'text-danger small mb-0 mt-1', `Motivo del rechazo: ${venta.motivo_rechazo}`));
+    }
 
-        if (compra.motivo_rechazo) {
-            tdDetalle.appendChild(elemento('p', 'text-danger small mb-2', `Motivo del rechazo: ${compra.motivo_rechazo}`));
-        }
+    // Boletos (se despliegan) e imprimir.
+    const acciones = elemento('div', 'd-flex flex-wrap gap-2 mt-2');
+    const btnVer = elemento('button', 'btn btn-sm btn-outline-primary',
+        `Ver ${boletos.length === 1 ? 'boleto' : 'boletos'} (${boletos.length})`);
+    btnVer.type = 'button';
+    btnVer.setAttribute('aria-expanded', 'false');
+    acciones.appendChild(btnVer);
 
-        if (boletos.length === 0) {
-            tdDetalle.appendChild(elemento('p', 'text-muted small mb-0', 'Sin boletos vigentes.'));
-        } else {
-            const tabla = elemento('table', 'table table-sm mb-0');
-            const cuerpo = elemento('tbody');
-            boletos.forEach((b) => {
-                const fila = elemento('tr');
-                fila.append(
-                    elemento('td', '', `Asiento ${b.numero_asiento}`),
-                    elemento('td', '', `${b.pasajero_nombres} ${b.pasajero_apellidos}`),
-                    elemento('td', '', `C.I. ${b.pasajero_cedula}`),
-                    elemento('td', '', dinero(b.precio)),
-                    elemento('td', 'font-monospace', b.codigo ?? 'Sin emitir')
-                );
-                cuerpo.appendChild(fila);
-            });
-            tabla.appendChild(cuerpo);
-            tdDetalle.appendChild(tabla);
-        }
+    if (imprimibles.length > 0) {
+        const btnImprimir = elemento('button', 'btn btn-sm btn-outline-secondary');
+        btnImprimir.type = 'button';
+        btnImprimir.append(icono('printer me-1'), imprimibles.length === 1 ? 'Imprimir boleto' : 'Imprimir boletos');
+        btnImprimir.addEventListener('click', () => imprimir(venta, imprimibles));
+        acciones.appendChild(btnImprimir);
+    }
 
-        trDetalle.appendChild(tdDetalle);
-        tbody.appendChild(trDetalle);
-
-        btnDetalle.addEventListener('click', () => {
-            const oculto = trDetalle.classList.toggle('d-none');
-            btnDetalle.setAttribute('aria-expanded', String(!oculto));
+    const panel = elemento('div', 'mt-2');
+    panel.hidden = true;
+    panel.id = `boletos-${venta.id}`;
+    btnVer.setAttribute('aria-controls', panel.id);
+    if (boletos.length === 0) {
+        panel.appendChild(elemento('p', 'text-muted small mb-0', 'Sin boletos vigentes.'));
+    } else {
+        const ul = elemento('ul', 'list-unstyled mb-0 mp-pasajeros');
+        boletos.forEach((b) => {
+            const li = elemento('li', 'mp-pasajeros__fila');
+            const quien = elemento('div', 'mp-pasajeros__quien');
+            quien.append(
+                elemento('span', 'badge text-bg-light border me-2', `Asiento ${b.numero_asiento}`),
+                elemento('span', 'fw-semibold me-2', `${b.pasajero_nombres} ${b.pasajero_apellidos}`),
+                elemento('span', 'small text-muted text-nowrap me-2', `C.I. ${b.pasajero_cedula}`),
+                elemento('span', 'small font-monospace text-nowrap', b.codigo ?? 'Sin emitir')
+            );
+            li.append(quien, nodoTarifa(detalleTarifa(b, { tipos, precioNormal: v.precio }), 'mp-tarifa small'));
+            ul.appendChild(li);
         });
+        panel.appendChild(ul);
+    }
+
+    btnVer.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+        btnVer.setAttribute('aria-expanded', String(!panel.hidden));
     });
 
-    $('resumenLista').textContent =
-        compras.length === LIMITE ? `Se muestran los ${LIMITE} registros más recientes.` : `Registros: ${compras.length}.`;
-    $('totalAprobado').textContent = `Total de compras aprobadas: ${dinero(totalAprobado)}`;
+    cuerpo.append(acciones, panel);
+    tarjeta.appendChild(cuerpo);
+    return tarjeta;
 }
+
+/* ---------- Imprimir los boletos de una venta ---------- */
+
+async function imprimir(venta, boletos) {
+    const v = venta.viaje ?? {};
+    // Cambio 12: llegada aproximada (historial_ventas trae el id del viaje).
+    const llegada = v.id ? (await llegadasDeViajes([v.id])).get(v.id) ?? null : null;
+    const datosViaje = {
+        origen: v.origen,
+        destino: v.destino,
+        fecha: v.fecha,
+        hora: v.hora,
+        bus: textoBus(v.bus),
+        precio: v.precio,
+        cooperativa: cooperativa?.nombre ?? '',
+        llegada,
+        marca: marcaDelMarco()
+    };
+    const zona = $('zonaImpresion');
+    zona.replaceChildren(...boletos
+        .slice()
+        .sort((a, b) => a.numero_asiento - b.numero_asiento)
+        .map((b) => crearBoletoImpreso(datosBoleto(b, datosViaje, { tipos, origen: venta.origen }))));
+    zona.classList.remove('d-none');
+    // El QR se dibuja al poner la tarjeta en la página; se espera un momento.
+    setTimeout(() => window.print(), 300);
+}
+
+window.addEventListener('afterprint', () => {
+    const zona = $('zonaImpresion');
+    zona.classList.add('d-none');
+    zona.replaceChildren();
+});
+
+/* ---------- Inicio ---------- */
 
 async function ejecutarBusqueda() {
     try {
         await buscar();
     } catch (error) {
         console.error('Error al cargar el historial:', error);
-        filaInformativa('No se pudo cargar el historial.', 'text-danger');
+        mensajeLista('No se pudo cargar el historial.', 'text-danger');
         mostrarAlerta(textoError(error), 'danger');
     }
 }
 
-$('btnBuscar').addEventListener('click', ejecutarBusqueda);
+$('formFiltros').addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    void ejecutarBusqueda();
+});
+
+$('btnHoy').addEventListener('click', () => {
+    $('filtroDesde').value = hoyEcuador();
+    $('filtroHasta').value = hoyEcuador();
+    void ejecutarBusqueda();
+});
 
 async function iniciar() {
     const rol = await exigirRoles(['oficinista']);
@@ -199,17 +282,28 @@ async function iniciar() {
 
     try {
         const { cooperativas } = await obtenerContextoGestion();
-        idsCooperativas = cooperativas.map((c) => c.id);
+        cooperativa = cooperativas[0] ?? null;
 
-        if (idsCooperativas.length === 0) {
-            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
+        if (!cooperativa) {
+            mensajeLista('Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
             return;
+        }
+
+        const { data: tarifas } = await supabase.from('tipos_pasajero').select('codigo, nombre, descuento');
+        tipos = tarifas ?? [];
+
+        // ?canal=APP (por ejemplo, desde «Ventas en la aplicación» del panel) y ?hoy=1.
+        const parametros = new URLSearchParams(window.location.search);
+        if (CANALES[parametros.get('canal')]) $('filtroCanal').value = parametros.get('canal');
+        if (parametros.get('hoy') === '1') {
+            $('filtroDesde').value = hoyEcuador();
+            $('filtroHasta').value = hoyEcuador();
         }
 
         await ejecutarBusqueda();
     } catch (error) {
         console.error('Error al iniciar el historial:', error);
-        filaInformativa('No se pudo cargar el historial.', 'text-danger');
+        mensajeLista('No se pudo cargar el historial.', 'text-danger');
         mostrarAlerta(textoError(error), 'danger');
     }
 }

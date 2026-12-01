@@ -6,13 +6,21 @@ import { dinero, formatearFecha, formatearHora } from './validaciones.js';
 import { mensajeErrorBase } from './erroresBase.js';
 import { NOMBRES_TARIFA, crearBoletoImpreso, datosBoleto } from './boletoImpreso.js';
 import { fechaHoraEcuador, textoBus } from './reglasOperacion.js';
+import { mostrarMarcaViaje } from './marcaViaje.js';
+import { descargarBoletosPdf } from './boletoPdf.js';
+import { llegadasDeViajes } from './consultaBusqueda.js';
+import { horaLlegadaBoleto } from './duracionViaje.js';
 
 // Cambio 4, parte 4.2: boleto digital con QR (el código único del boleto),
 // descargable e imprimible; se actualiza solo cuando aprueban el pago.
+// Cambio 12 (revisión final): QR grande, «Descargar PDF» (boletoPdf.js, un
+// boleto por hoja) e «Imprimir».
 const $ = (id) => document.getElementById(id);
 
 let compra = null;
 let canal = null;
+// Cambio 12: llegada aproximada del viaje ({hora, diaSiguiente}) o null.
+let llegada = null;
 
 function nombreEstado(estado) {
     return {
@@ -66,6 +74,8 @@ function renderizarResumen() {
         ['Viaje', frecuencia ? `${frecuencia.origen} → ${frecuencia.destino}` : '—'],
         ['Fecha', viaje ? formatearFecha(viaje.fecha) : '—'],
         ['Hora', frecuencia ? formatearHora(frecuencia.hora) : '—'],
+        // Cambio 12: solo si la frecuencia tiene duración.
+        ...(llegada ? [['Llegada aprox.', horaLlegadaBoleto(llegada)]] : []),
         ['Cooperativa', viaje?.bus?.cooperativa?.nombre ?? '—'],
         ['Método de pago', compra.metodo_pago === 'deposito' ? 'Depósito' : 'Transferencia'],
         ['Total', dinero(compra.total)],
@@ -94,19 +104,25 @@ function datosViaje() {
         hora: frecuencia?.hora,
         bus: viaje?.bus ? textoBus(viaje.bus) : '',
         cooperativa: viaje?.bus?.cooperativa?.nombre ?? '',
+        // Cambio 12: logo y colores de la cooperativa en el boleto.
+        marca: viaje?.bus?.cooperativa ?? null,
+        llegada,
     };
 }
 
 // Boletos que muestran el QR: emitido y abordado (el usuario bus ya lo validó).
 const CON_QR = ['emitido', 'abordado'];
 
+// Boletos con QR en pantalla (para el PDF): sus datos y su tarjeta.
+let boletosConQR = [];
+
 function crearBoleto(boleto) {
     // Boleto emitido (o ya abordado, cambio 4.3): tarjeta con QR, descargable e imprimible.
     if (CON_QR.includes(boleto.estado) && boleto.codigo) {
-        return crearBoletoImpreso(
-            datosBoleto(boleto, datosViaje(), { origen: compra.origen ?? 'APP' }),
-            { descargar: true }
-        );
+        const datos = datosBoleto(boleto, datosViaje(), { origen: compra.origen ?? 'APP' });
+        const tarjeta = crearBoletoImpreso(datos, { descargar: true, grande: true });
+        boletosConQR.push({ datos, tarjeta });
+        return tarjeta;
     }
 
     const tarjeta = document.createElement('div');
@@ -201,9 +217,10 @@ function renderizarBoletos() {
     contenedor.replaceChildren();
 
     const emitidos = (compra.boletos ?? []).filter((b) => CON_QR.includes(b.estado) && b.codigo).length;
-    $('btnImprimir').classList.toggle('d-none', emitidos === 0);
+    $('accionesBoleto').classList.toggle('d-none', emitidos === 0);
     $('notaImprimir').classList.toggle('d-none', emitidos === 0);
 
+    boletosConQR = [];
     if (!compra.boletos || compra.boletos.length === 0) {
         const vacio = document.createElement('p');
         vacio.className = 'text-muted';
@@ -218,18 +235,22 @@ function renderizarBoletos() {
 }
 
 async function cargarCompra(compraId) {
-    // Cambio 1: mis_compras() devuelve solo las compras propias con los datos del
-    // viaje (también si el comprador es personal de otra cooperativa).
+    // mis_compras() devuelve solo las compras propias con los datos del viaje.
     const { data, error } = await supabase.rpc('mis_compras', { p_compra_id: compraId });
 
     if (error) throw error;
     const encontrada = Array.isArray(data) ? data[0] : null;
     if (!encontrada) throw new Error('No se encontró la compra.');
 
+    // Cambio 12: si falla o la frecuencia no tiene duración, el boleto sale sin la fila.
+    if (encontrada.viaje?.id) llegada = (await llegadasDeViajes([encontrada.viaje.id])).get(encontrada.viaje.id) ?? null;
+
     return encontrada;
 }
 
 function dibujarCompra() {
+    // Cambio 12: la marca de la cooperativa del viaje (de mis_compras()).
+    if (compra.viaje?.bus?.cooperativa) mostrarMarcaViaje($('marcaViaje'), compra.viaje.bus.cooperativa);
     renderizarEstado();
     renderizarResumen();
     renderizarBoletos();
@@ -268,8 +289,23 @@ function escucharAprobacion(compraId) {
 
 $('btnImprimir').addEventListener('click', () => window.print());
 
+$('btnDescargarPdf').addEventListener('click', async () => {
+    const boton = $('btnDescargarPdf');
+    boton.disabled = true;
+    try {
+        if (!(await descargarBoletosPdf(boletosConQR))) {
+            mostrarAlerta('No se pudo preparar el PDF. Usa «Imprimir» y elige «Guardar como PDF».', 'warning');
+        }
+    } catch (error) {
+        console.error('No se pudo crear el PDF:', error);
+        mostrarAlerta('No se pudo preparar el PDF. Usa «Imprimir» y elige «Guardar como PDF».', 'warning');
+    } finally {
+        boton.disabled = false;
+    }
+});
+
 async function iniciar() {
-    // Cambio 1: el cliente y el personal (para sí mismos).
+    // Cambio 12: solo el cliente compra (ROLES_COMPRADORES).
     const rol = await exigirRoles(ROLES_COMPRADORES);
     if (!rol) return;
 
@@ -292,9 +328,7 @@ async function iniciar() {
 
     try {
         compra = await cargarCompra(compraId);
-        renderizarEstado();
-        renderizarResumen();
-        renderizarBoletos();
+        dibujarCompra();
         escucharAprobacion(compraId);
     } catch (error) {
         console.error('No se pudo cargar el boleto:', error);

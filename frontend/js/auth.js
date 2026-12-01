@@ -52,13 +52,14 @@ export const RUTA_PERFIL = new URL('../pages/perfil.html', import.meta.url).href
 export const RUTA_PRIMERA_CONTRASENA = new URL('../pages/nueva-contrasena.html?primera=1', import.meta.url).href;
 
 // Cambio 1: foto de perfil y marca de contraseña temporal.
-const COLUMNAS_PERFIL = 'id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento, foto_ruta, debe_cambiar_contrasena';
+// Cambio 12: terminos_aceptados_en (quien no los aceptó, los acepta en su primer ingreso).
+const COLUMNAS_PERFIL = 'id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento, foto_ruta, debe_cambiar_contrasena, terminos_aceptados_en';
 
 /**
  * Perfil del usuario con sesión (solo su propia fila), o null si no hay sesión.
  * Si la base todavía no tiene alguna columna nueva (migración sin aplicar),
  * se lee sin ellas para no dejar a nadie fuera.
- * @returns {Promise<{id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento?, foto_ruta?, debe_cambiar_contrasena?} | null>}
+ * @returns {Promise<{id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento?, foto_ruta?, debe_cambiar_contrasena?, terminos_aceptados_en?} | null>}
  */
 export async function obtenerPerfilPropio() {
   const sesion = await obtenerSesion();
@@ -72,7 +73,7 @@ export async function obtenerPerfilPropio() {
 
   let { data, error } = await leer(COLUMNAS_PERFIL);
 
-  if (error && (error.code === '42703' || /fecha_nacimiento|foto_ruta|debe_cambiar_contrasena/.test(error.message ?? ''))) {
+  if (error && (error.code === '42703' || /fecha_nacimiento|foto_ruta|debe_cambiar_contrasena|terminos_aceptados_en/.test(error.message ?? ''))) {
     ({ data, error } = await leer('id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento'));
     if (error && (error.code === '42703' || /fecha_nacimiento/.test(error.message ?? ''))) {
       ({ data, error } = await leer('id, rol, estado, cedula, nombres, apellidos, telefono'));

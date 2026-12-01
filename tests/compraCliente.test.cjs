@@ -117,7 +117,7 @@ test('boleto del cliente: QR con el código, descargable, imprimible y en vivo',
     assert.match(html, /id="btnImprimir"/);
 
     assert.match(js, /crearBoletoImpreso\(/);
-    assert.match(js, /\{ descargar: true \}/);
+    assert.match(js, /\{ descargar: true, grande: true \}/); // cambio 12: QR grande
     assert.match(js, /window\.print\(\)/);
     assert.match(js, /table: 'compras', filter: `id=eq\.\$\{compraId\}`/);
     assert.doesNotMatch(js, /new QRCode\(/); // el QR lo dibuja boletoImpreso.js
@@ -152,4 +152,123 @@ test('búsqueda del cliente y ventanilla filtran en la consulta', () => {
     const vender = leer('frontend/pages/oficinista/vender.js');
     assert.match(vender, /\.eq\('a_la_venta', true\)/);
     assert.match(vender, /Ya no quedan viajes para hoy con esos filtros\. Prueba con la fecha de mañana\./);
+});
+
+/* Cambio 12: la marca de la cooperativa en todo el recorrido de compra. */
+
+test('marca de la cooperativa en selección, resumen, pago, boleto y Mis compras', () => {
+    for (const pagina of ['frontend/pages/seleccion-asientos.html', 'frontend/pages/compra/resumen-compra.html',
+        'frontend/pages/compra/pago.html', 'frontend/pages/compra/boleto.html']) {
+        assert.match(leer(pagina), /id="marcaViaje" class="mp-marca-franja" hidden/, pagina);
+    }
+    for (const js of ['seleccionAsientos', 'resumen-compra', 'pago', 'boleto']) {
+        assert.match(leer(`frontend/js/${js}.js`), /mostrarMarcaViaje\(\$\('marcaViaje'\)/, js);
+    }
+    assert.match(leer('frontend/js/seleccionAsientos.js'), /cooperativa: viaje\.cooperativa/); // viaja en el borrador
+    assert.match(leer('frontend/js/historial.js'), /marcaDeCooperativa\(compra\.viaje\?\.bus\?\.cooperativa\)/);
+    assert.match(leer('frontend/js/boleto.js'), /marca: viaje\?\.bus\?\.cooperativa/);
+
+    const css = leer('frontend/css/movipass.css');
+    assert.match(css, /\.boleto-qr__cabecera \{[^}]*color: var\(--mp-marca-texto\)/);
+    // Impreso sin fondos: la cabecera en blanco y negro.
+    assert.match(css, /@media print[\s\S]*\.boleto-qr__cabecera \{[^}]*background: #fff !important;[^}]*color: #000 !important;/);
+});
+
+test('boleto impreso con marca: logo y colores de la cooperativa', async () => {
+    const { datosBoleto } = await import('../frontend/js/boletoImpreso.js');
+    const d = datosBoleto({ codigo: 'MP-1', numero_asiento: 3 }, {
+        cooperativa: 'Flota Imbabura',
+        marca: { logo_url: 'https://x.supabase.co/l.png', color_primario: '#198754', color_secundario: null }
+    });
+    assert.equal(d.cooperativa, 'Flota Imbabura');
+    assert.equal(d.marca.logoUrl, 'https://x.supabase.co/l.png');
+    assert.equal(d.marca.variables['--mp-marca'], '#198754');
+    assert.equal(d.marca.variables['--mp-marca-texto'], '#ffffff');
+});
+
+/* ---------- Cambio 12: «Completa tus datos para tu boleto» ---------- */
+
+const HOY_COMPRA = '2026-11-28';
+const cliente = { cedula: null, nombres: 'Ana', apellidos: 'Loor', fecha_nacimiento: null };
+
+test('plan del comprador: qué se completa en la compra y cuándo se va a «Mi perfil»', async () => {
+    const { planDatosComprador } = await reglas();
+    // Registro mínimo: faltan cédula y fecha, se piden aquí.
+    assert.deepEqual(planDatosComprador(cliente), { completarAqui: ['cedula', 'fecha_nacimiento'], irAlPerfil: false });
+    assert.deepEqual(planDatosComprador({ ...cliente, cedula: '1710034065' }), { completarAqui: ['fecha_nacimiento'], irAlPerfil: false });
+    // Perfil completo: nada (las siguientes compras ya no lo piden).
+    assert.deepEqual(planDatosComprador({ ...cliente, cedula: '1710034065', fecha_nacimiento: '1990-05-10' }),
+        { completarAqui: [], irAlPerfil: false });
+    // Una cédula guardada que no es válida no se arregla aquí: «Mi perfil», como antes.
+    assert.deepEqual(planDatosComprador({ ...cliente, cedula: '1234567890', fecha_nacimiento: '1990-05-10' }),
+        { completarAqui: [], irAlPerfil: true });
+    assert.deepEqual(planDatosComprador(null), { completarAqui: [], irAlPerfil: false });
+});
+
+test('datos del comprador: cédula ecuatoriana válida y mayor de 18 años (solo lo que falta)', async () => {
+    const { revisarDatosComprador } = await reglas();
+    const faltan = ['cedula', 'fecha_nacimiento'];
+    assert.deepEqual(revisarDatosComprador({ cedula: '1710034065', fecha_nacimiento: '1990-05-10' }, faltan, HOY_COMPRA), {});
+
+    const errores = revisarDatosComprador({ cedula: '1234567890', fecha_nacimiento: '2015-01-01' }, faltan, HOY_COMPRA);
+    assert.match(errores.cedula, /no es válida/);
+    assert.match(errores.fecha_nacimiento, /mayor de 18 años/);
+    assert.deepEqual(Object.keys(revisarDatosComprador({}, faltan, HOY_COMPRA)).sort(), ['cedula', 'fecha_nacimiento']);
+    // Si ya tiene cédula, solo se revisa la fecha.
+    assert.deepEqual(revisarDatosComprador({ fecha_nacimiento: '1990-05-10' }, ['fecha_nacimiento'], HOY_COMPRA), {});
+});
+
+test('el primer pasajero con los datos del comprador si viaja él', async () => {
+    const { pasajeroDelComprador } = await reglas();
+    // Sin cédula guardada: la que acaba de escribir en «Completa tus datos».
+    assert.deepEqual(pasajeroDelComprador(cliente, ' 1710034065 '), { cedula: '1710034065', nombres: 'Ana', apellidos: 'Loor' });
+    // Con cédula guardada: la del perfil.
+    assert.deepEqual(pasajeroDelComprador({ ...cliente, cedula: '1712345675' }, '1710034065').cedula, '1712345675');
+    assert.deepEqual(pasajeroDelComprador(null), { cedula: '', nombres: '', apellidos: '' });
+});
+
+test('pantalla de la compra: sección «Completa tus datos», «Viajo yo» y sin enviar a «Mi perfil»', () => {
+    const html = leer('frontend/pages/compra/resumen-compra.html');
+    const js = leer('frontend/js/resumen-compra.js');
+
+    assert.match(html, /id="completarDatos"[^>]*hidden/);
+    assert.match(html, /Completa tus datos para tu boleto/);
+    assert.match(html, /<label for="miCedula"[^>]*>Tu cédula \*<\/label>/);
+    assert.match(html, /<label for="miFechaNacimiento"[^>]*>Tu fecha de nacimiento \*<\/label>/);
+    // La sección va arriba, antes de los pasajeros.
+    assert.ok(html.indexOf('id="completarDatos"') < html.indexOf('id="listaPasajeros"'));
+
+    assert.match(js, /supabase\.rpc\('completar_mis_datos', \{/);
+    assert.match(js, /p_cedula: faltan\.includes\('cedula'\) \? cedula : null/);
+    // Primero se guardan los datos y después se crea la compra.
+    assert.ok(js.indexOf('await guardarDatosComprador()') < js.indexOf("supabase.rpc('crear_compra_cliente'"));
+    assert.match(js, /viajoYo\.id = 'viajoYo'/);
+    assert.match(js, /ponerComprador\(true\)/);
+
+    // Las páginas de compra ya no mandan a «Mi perfil» por la cédula o la fecha.
+    for (const archivo of ['frontend/js/resumen-compra.js', 'frontend/js/seleccionAsientos.js', 'frontend/js/pago.js', 'frontend/js/guardas.js']) {
+        assert.doesNotMatch(leer(archivo), /exigirPerfilCompleto/, archivo);
+    }
+});
+
+test('migración del registro mínimo: cédula opcional solo para el cliente, completar_mis_datos y compra', () => {
+    const sql = leer('supabase/migrations/20261204090000_registro_minimo.sql');
+
+    assert.match(sql, /^begin;/m);
+    assert.match(sql, /notify pgrst, 'reload schema';\s*commit;\s*$/);
+    assert.match(sql, /alter table public\.perfiles alter column cedula drop not null;/);
+    // Si viene, se valida igual; el personal la necesita siempre.
+    assert.match(sql, /if new\.cedula is not null and not public\.cedula_ecuatoriana_valida\(new\.cedula\) then/);
+    assert.match(sql, /if not v_cliente\s+and \(v_nuevo or new\.cedula is distinct from old\.cedula or new\.rol is distinct from old\.rol\)\s+and new\.cedula is null then/);
+    assert.match(sql, /if v_personal and nullif\(btrim\(coalesce\(v_datos ->> 'cedula', ''\)\), ''\) is null then/);
+    // completar_mis_datos: perfil propio, solo lo vacío, sin cambiar una cédula guardada.
+    assert.match(sql, /create or replace function public\.completar_mis_datos\(p_cedula text, p_fecha_nacimiento date\)/);
+    assert.match(sql, /security definer/);
+    assert.match(sql, /where p\.id = auth\.uid\(\)\s+for update;/);
+    assert.match(sql, /Tu cédula ya está guardada y no se puede cambiar aquí\./);
+    assert.match(sql, /set cedula = coalesce\(v_perfil\.cedula, v_cedula\),\s+fecha_nacimiento = coalesce\(v_perfil\.fecha_nacimiento, p_fecha_nacimiento\)/);
+    assert.match(sql, /grant execute on function public\.completar_mis_datos\(text, date\) to authenticated;/);
+    // La compra exige cédula y fecha del comprador.
+    assert.match(sql, /Completa tu cédula y tu fecha de nacimiento para comprar\./);
+    assert.match(sql, /grant execute on function public\.crear_compra_cliente\(uuid, text, jsonb\) to authenticated;/);
 });

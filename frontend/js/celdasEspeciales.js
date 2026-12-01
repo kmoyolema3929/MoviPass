@@ -16,7 +16,7 @@ export const TIPOS_CELDA = {
     bano: { nombre: 'Baño', icono: '🚻' },
     puerta: { nombre: 'Puerta', icono: '🚪' },
     escalera: { nombre: 'Escalera', icono: '🪜' },
-    cabina: { nombre: 'Cabina del conductor', icono: '🛞' },
+    cabina: { nombre: 'Cabina del chofer', icono: '🛞' },
     pasillo: { nombre: 'Pasillo', icono: '' },
     vacio: { nombre: 'Espacio vacío', icono: '' }
 };

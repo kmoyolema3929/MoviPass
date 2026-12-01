@@ -84,3 +84,48 @@ test('iniciales sin las palabras de razón social', async () => {
     assert.equal(iniciales('Expreso Baños Cía. Ltda.'), 'EB');
     assert.equal(iniciales(''), 'MP');
 });
+
+/* Cambio 12: marca de la cooperativa en la compra del cliente. */
+
+test('tintaSobreBlanco: mismo color si se lee, más oscuro si no', async () => {
+    const { tintaSobreBlanco, contraste } = await cargar();
+    assert.equal(tintaSobreBlanco('#003366'), '#003366');
+    for (const color of ['#ffc107', '#ffffff', '#ff8800', '#0d6efd', 'rojo']) {
+        assert.ok(contraste(tintaSobreBlanco(color), '#ffffff') >= 4.5, color);
+    }
+});
+
+test('marcaDeCooperativa: nombre, logo https, iniciales y variables legibles', async () => {
+    const { marcaDeCooperativa, contraste } = await cargar();
+    const m = marcaDeCooperativa({
+        nombre: 'Coop. Flota Imbabura', logo_url: 'https://x.supabase.co/storage/v1/object/public/logos-cooperativas/a/b.png',
+        color_primario: '#ffc107', color_secundario: null
+    });
+    assert.equal(m.nombre, 'Coop. Flota Imbabura');
+    assert.match(m.logoUrl, /^https:\/\//);
+    assert.equal(m.iniciales, 'FI');
+    assert.equal(m.variables['--mp-marca'], '#ffc107');
+    assert.equal(m.variables['--mp-marca-texto'], '#000000'); // texto negro sobre amarillo
+    assert.ok(contraste(m.variables['--mp-marca-tinta'], '#ffffff') >= 4.5);
+
+    const sin = marcaDeCooperativa({ nombre: '', logo_url: 'javascript:alert(1)' });
+    assert.equal(sin.nombre, 'Cooperativa');
+    assert.equal(sin.logoUrl, '');
+    assert.equal(marcaDeCooperativa(null).variables['--mp-marca-texto'], '#ffffff');
+});
+
+test('marcaDeCooperativa: acepta blob: para la vista previa de «Mi cooperativa» (logo aún sin guardar)', async () => {
+    const { marcaDeCooperativa } = await cargar();
+    assert.equal(marcaDeCooperativa({ logo_url: 'blob:http://localhost/1234' }).logoUrl, 'blob:http://localhost/1234');
+    assert.equal(marcaDeCooperativa({ logo_url: 'http://otro.com/x.png' }).logoUrl, '');
+    assert.equal(marcaDeCooperativa({ logo_url: 'data:image/png;base64,AAAA' }).logoUrl, '');
+});
+
+test('colorNombreSobreBlanco: el color de la cooperativa si se lee sobre blanco; si no, vacío', async () => {
+    const { colorNombreSobreBlanco } = await cargar();
+    assert.equal(colorNombreSobreBlanco('#198754'), '#198754');
+    assert.equal(colorNombreSobreBlanco('#003366'), '#003366');
+    assert.equal(colorNombreSobreBlanco('#FFC107'), '');
+    assert.equal(colorNombreSobreBlanco(''), '');
+    assert.equal(colorNombreSobreBlanco('rojo'), '');
+});
