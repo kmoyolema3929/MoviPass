@@ -2,18 +2,21 @@ import { supabase } from './supabaseClient.js';
 import { exigirRoles } from './guardas.js';
 import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
-import { leerViajeId, urlResumenCompra } from './rutasCompra.js';
+import { leerAsientosPedidos, leerViajeId, urlResumenCompra } from './rutasCompra.js';
 import { claseTipoAsiento, columnasDelMapa, crearAsientoBloqueado, crearCeldaEspecial, especialesPorPiso } from './celdasEspeciales.js';
 import { ROLES_COMPRADORES } from './menus.js';
 import { mensajeErrorBase } from './erroresBase.js';
 import { fechaHoyEcuador } from './combos.js';
 import { limpiarAlEscribir, mostrarErrores } from './formularios.js';
 import {
-    MAX_ASIENTOS_COMPRA, ajustarSeleccion, revisarCantidadAsientos, textoSeleccionAsientos
+    MAX_ASIENTOS_COMPRA, ajustarSeleccion, cantidadInicial, revisarCantidadAsientos, textoSeleccionAsientos
 } from './reglasCompra.js';
 import { horaEcuador, textoBus, viajesVendibles } from './reglasOperacion.js';
+import { mostrarMarcaViaje } from './marcaViaje.js';
 
 // Cambio 4, parte 4.2: el cliente indica cuántos asientos necesita y los elige en el mapa.
+// Cambio 12: abre con los asientos del buscador (?asientos=, cantidadInicial):
+// solo falta elegir cuáles.
 const MAX_ASIENTOS = MAX_ASIENTOS_COMPRA;
 const $ = (id) => document.getElementById(id);
 
@@ -37,9 +40,7 @@ function textoSuave(texto, clase = 'text-muted') {
 /**
  * Cambio 1: el viaje, sus asientos y la distribución de la plantilla (baño,
  * pasillo...) llegan de detalle_viaje_publico(), que solo devuelve viajes a
- * la venta y campos seguros. Así funciona igual para el cliente y para el
- * personal que compra en cualquier cooperativa (por RLS, el gerente solo lee
- * los viajes de sus buses).
+ * la venta y campos seguros (por RLS, el cliente no lee los buses directamente).
  */
 async function cargarViaje(viajeId) {
     const { data, error } = await supabase.rpc('detalle_viaje_publico', { p_viaje_id: viajeId });
@@ -58,7 +59,16 @@ async function cargarViaje(viajeId) {
         busNumero: data.bus.numero_interno ?? '',
         tipoBus: data.bus.tipo_bus,
         cooperativaNombre: data.cooperativa?.nombre ?? 'Cooperativa',
+        // Cambio 12: logo y colores; viajan en el borrador hasta el resumen.
+        cooperativa: {
+            nombre: data.cooperativa?.nombre ?? 'Cooperativa',
+            logo_url: data.cooperativa?.logo_url ?? null,
+            color_primario: data.cooperativa?.color_primario ?? null,
+            color_secundario: data.cooperativa?.color_secundario ?? null,
+        },
     };
+
+    mostrarMarcaViaje($('marcaViaje'), viaje.cooperativa);
 
     asientos = [...(data.asientos ?? [])].sort((a, b) => Number(a.numero) - Number(b.numero));
     // El baño, el pasillo y la puerta no son asientos: solo se dibujan.
@@ -340,6 +350,7 @@ $('btnContinuar').addEventListener('click', () => {
             busNumero: viaje.busNumero,
             tipoBus: viaje.tipoBus,
             cooperativaNombre: viaje.cooperativaNombre,
+            cooperativa: viaje.cooperativa,
         },
         asientos: [...seleccionados],
         tipos,
@@ -351,8 +362,8 @@ $('btnContinuar').addEventListener('click', () => {
 });
 
 async function iniciar() {
-    // Cambio 1: el cliente y el personal (para sí mismos) compran; hace falta el perfil completo.
-    const rol = await exigirRoles(ROLES_COMPRADORES, undefined, undefined, { exigirPerfilCompleto: true });
+    // Cambio 12: solo el cliente compra (ROLES_COMPRADORES); la cédula y la fecha que falten se piden en el resumen.
+    const rol = await exigirRoles(ROLES_COMPRADORES);
     if (!rol) return;
 
     const viajeId = leerViajeId(window.location.search);
@@ -374,6 +385,12 @@ async function iniciar() {
         if (cerrado) {
             mostrarAlerta(cerrado, 'warning');
             $('cantidadAsientos').disabled = true;
+        } else {
+            // Cambio 12: los pasajeros que pidió en el buscador; si no se puede, el máximo posible y el aviso.
+            const { cantidad: inicial, aviso } = cantidadInicial(leerAsientosPedidos(window.location.search), asientosLibres());
+            $('cantidadAsientos').value = String(inicial);
+            // Se queda hasta que lo cierre: le cambiamos la cantidad que pidió.
+            if (aviso) mostrarAlerta(aviso, 'warning', { duracion: 0 });
         }
         aplicarCantidad({ avisar: false });
     } catch (error) {

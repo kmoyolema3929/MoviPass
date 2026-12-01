@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
+const leer = ruta => readFileSync(join(__dirname, '..', ruta), 'utf8');
 const cargar = () => import('../frontend/js/formularioBus.js');
 
 const marcasCarroceria = [{ id: 1, nombre: 'Marcopolo' }, { id: 10, nombre: 'Otro' }];
@@ -88,7 +89,8 @@ test('datosDelBus: columnas de la base, textos limpios y opcionales en null', as
         marca_chasis_id: null,
         marca_chasis_otra: null,
         chasis: null,
-        usuario_bus_id: null
+        usuario_bus_id: null,
+        dueno_usuario_id: null // cambio 12 (revisión final): la cuenta del dueño
     });
 
     const conOtro = datosDelBus({
@@ -143,7 +145,89 @@ test('el formulario marca obligatorios con * y opcionales con (opcional)', () =>
         assert.match(html, new RegExp(`>${etiqueta}<`));
     }
 
-    for (const etiqueta of ['Marca de chasis', 'Número de chasis', 'Usuario bus asignado', 'Foto']) {
+    for (const etiqueta of ['Marca de chasis', 'Número de chasis', 'Chofer habitual', 'Foto']) {
         assert.match(html, new RegExp(`>${etiqueta} \\(opcional\\)<`));
     }
+});
+
+/* ---------- Chofer habitual (cambio 12) ---------- */
+
+const USUARIOS_BUS = [
+    { id: 'u1', nombres: 'Luis Alberto', apellidos: 'Álvarez', estado: 'activo', funcion_bus: 'chofer' },
+    { id: 'u2', nombres: 'Ana', apellidos: 'Pérez', estado: 'activo', funcion_bus: 'controlador' },
+    { id: 'u3', nombres: 'Rosa', apellidos: 'Mora', estado: 'suspendido', funcion_bus: 'dueno' },
+    { id: 'u4', nombres: 'Juan', apellidos: 'Loor', estado: 'activo', funcion_bus: null },
+    { id: 'u5', nombres: 'Carlos', apellidos: 'Vera', estado: 'activo', funcion_bus: 'chofer' },
+    { id: 'u6', nombres: 'Pedro', apellidos: 'Ruiz', estado: 'activo', funcion_bus: 'dueno' }
+];
+const BUSES = [
+    { id: 'b1', numero_interno: '12', placa: 'PBA-1234', usuario_bus_id: 'u1' },
+    { id: 'b2', numero_interno: '15', placa: 'PBB-5678', usuario_bus_id: 'u3' },
+    { id: 'b3', numero_interno: '20', placa: 'PBC-9012', usuario_bus_id: null }
+];
+
+test('opcionesUsuarioBus (chofer habitual): solo choferes activos; el del bus se conserva aunque esté suspendido', async () => {
+    const { opcionesUsuarioBus, esChofer } = await cargar();
+    // Bus nuevo: solo los choferes activos, por nombre; el que ya es habitual de otro bus se marca.
+    // Controladores (u2), dueños (u6) y sin función (u4) no aparecen.
+    const nuevo = opcionesUsuarioBus(USUARIOS_BUS, BUSES, '');
+    assert.deepEqual(nuevo.map(o => o.id), ['u5', 'u1']);
+    assert.equal(nuevo.find(o => o.id === 'u5').texto, 'Carlos Vera');
+    assert.equal(nuevo.find(o => o.id === 'u1').texto, 'Luis Alberto Álvarez (ya en el bus 12 (PBA-1234))');
+    assert.equal(nuevo.find(o => o.id === 'u1').ocupado, true);
+    assert.ok(!nuevo.some(o => o.id === 'u3'), 'el suspendido no se ofrece');
+    assert.equal(esChofer(USUARIOS_BUS[0]), true);
+    assert.equal(esChofer(USUARIOS_BUS[1]), false);
+
+    // Editando el bus 15: el que ya tiene (datos de antes) se conserva para no perderlo.
+    const editando = opcionesUsuarioBus(USUARIOS_BUS, BUSES, 'b2');
+    assert.equal(editando.find(o => o.id === 'u3').texto, 'Rosa Mora (suspendido)');
+    // Editando el bus 12: su propio usuario no figura como «ya en otro bus».
+    assert.equal(opcionesUsuarioBus(USUARIOS_BUS, BUSES, 'b1').find(o => o.id === 'u1').ocupado, false);
+    assert.deepEqual(opcionesUsuarioBus([], BUSES, ''), []);
+});
+
+test('un usuario bus solo en un bus a la vez (revisarBus y revisarUsuarioBusDelBus)', async () => {
+    const { revisarBus, revisarUsuarioBusDelBus } = await cargar();
+    const otros = BUSES.filter(b => b.id !== 'b3');
+    assert.equal(revisarUsuarioBusDelBus('', otros), '');
+    assert.equal(revisarUsuarioBusDelBus('u2', otros), '');
+    assert.equal(revisarUsuarioBusDelBus('u1', otros), 'Ese chofer ya es el chofer habitual del bus 12 (PBA-1234). Quítalo de ese bus primero.');
+
+    // En el formulario: elegir a u1 para un bus nuevo da error en el campo.
+    const errores = revisarBus({ ...valido, usuarioBusId: 'u1' }, { ...contexto, buses: BUSES });
+    assert.match(errores.usuarioBusId, /bus 12 \(PBA-1234\)/);
+    // Editando el bus 12 con su mismo usuario: sin error.
+    assert.equal(revisarBus({ ...valido, numeroInterno: '12', placa: 'PBA-1234', usuarioBusId: 'u1' },
+        { ...contexto, buses: BUSES, idActual: 'b1' }).usuarioBusId, undefined);
+    // Sin asignar: sin error.
+    assert.equal(revisarBus({ ...valido, usuarioBusId: '' }, { ...contexto, buses: BUSES }).usuarioBusId, undefined);
+});
+
+test('tabla de buses: columna «Chofer habitual» con el nombre, o «Sin asignar»', async () => {
+    const { textoUsuarioBusDelBus } = await cargar();
+    assert.equal(textoUsuarioBusDelBus(BUSES[0], USUARIOS_BUS), 'Luis Alberto Álvarez');
+    assert.equal(textoUsuarioBusDelBus(BUSES[2], USUARIOS_BUS), 'Sin asignar');
+    // Lista aún sin cargar: se sabe que tiene, aunque no el nombre.
+    assert.equal(textoUsuarioBusDelBus(BUSES[0], []), 'Asignado');
+
+    const html = leer('frontend/pages/bus/buses.html');
+    assert.match(html, /<th scope="col">Dueño o socio<\/th>\s*<th scope="col">Chofer habitual<\/th>/);
+    assert.match(html, /<label for="usuarioBus" class="form-label">Chofer habitual \(opcional\)<\/label>/);
+    assert.match(html, /data-error="usuarioBusId"/);
+    const js = leer('frontend/js/buses.js');
+    assert.match(js, /opcionesUsuarioBus\(listas\.usuariosBus, buses, bus\?\.id \?\? ""\)/);
+    assert.match(js, /textoUsuarioBusDelBus\(bus, listas\.usuariosBus \?\? \[\]\)/);
+    assert.match(js, /celda\.colSpan = 7;/);
+    // La columna usuario_bus_id se guarda.
+    assert.match(js, /"usuario_bus_id"/);
+});
+
+test('lote: «Chofer habitual (opcional)» por fila, sin repetir en el lote ni con otros buses', () => {
+    const js = leer('frontend/js/buses-lote.js');
+    assert.match(js, /<th scope="col">Chofer habitual \(opcional\)<\/th>/);
+    assert.match(js, /usuario\.dataset\.campo = "usuarioBusId";/);
+    assert.match(js, /opcionesUsuarioBus\(obtenerListas\(\)\.usuariosBus \?\? \[\], obtenerEstado\(\)\.buses \?\? \[\], ""\)/);
+    assert.match(js, /fila\.querySelectorAll\("input, select"\)/);
+    assert.match(js, /Ese chofer ya está en otra fila del lote\./);
 });

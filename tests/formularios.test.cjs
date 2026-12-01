@@ -81,8 +81,9 @@ test('cooperativa: cada campo obligatorio tiene su mensaje', async () => {
     });
     assert.deepEqual(Object.keys(revisarCooperativa({ nombre: 'AB', ruc: '', direccion: 'x', telefono: '' })).sort(),
         ['direccion', 'nombre', 'ruc', 'telefono']);
+    // Cambio 12: un solo mensaje junto al campo para cualquier RUC no válido.
     assert.match(revisarCooperativa({ ...buena, ruc: '17900123450' }).ruc, /13 dígitos/);
-    assert.match(revisarCooperativa({ ...buena, ruc: '1790012345000' }).ruc, /no es válido/);
+    assert.equal(revisarCooperativa({ ...buena, ruc: '1790012345000' }).ruc, 'El RUC debe tener 13 dígitos y terminar en 001 o más');
     assert.match(revisarCooperativa({ ...buena, telefono: '12345' }).telefono, /celular/);
 
     assert.equal(telefonoContactoValido('0991234567'), true);
@@ -120,11 +121,13 @@ test('pantallas: asterisco, "(opcional)", nota y mensaje junto al campo', () => 
         assert.match(codigo, /revisarPasajero/);
     }
 
-    const cooperativas = leer('frontend/pages/cooperativa/cooperativas.html');
-    for (const etiqueta of ['Nombre \\*', 'RUC \\*', 'Dirección \\*', 'Teléfono \\*', 'Correo \\*', 'Contraseña \\*']) {
+    // Cambio 12: la ventana de la cooperativa está en el panel del superadministrador,
+    // con el usuario (gerente) con lo mínimo (Nombre, Apellido, Correo y Contraseña temporal).
+    const cooperativas = leer('frontend/pages/administrador/index.html');
+    for (const etiqueta of ['Nombre \\*', 'Apellido \\*', 'RUC \\*', 'Dirección \\*', 'Teléfono \\*', 'Correo \\*', 'Contraseña temporal \\*']) {
         assert.match(cooperativas, new RegExp(`>${etiqueta}<`));
     }
-    assert.doesNotMatch(leer('frontend/js/cooperativas.js'), /error\.message/);
+    assert.doesNotMatch(leer('frontend/js/asistenteCooperativa.js'), /error\.message/);
 
     const rechazo = leer('frontend/pages/oficinista/validar-pagos.html');
     assert.match(rechazo, />Motivo del rechazo \*</);
@@ -140,16 +143,18 @@ test('pantallas: asterisco, "(opcional)", nota y mensaje junto al campo', () => 
     }
 
     // Misma nota en todos los formularios con campos obligatorios.
-    for (const pagina of ['compra/pago', 'compra/resumen-compra', 'cooperativa/cooperativas', 'bus/grupos', 'bus/buses',
-        'cliente/buscar', 'cooperativa/plantilla-asientos', 'frecuencias/gestor-frecuencias', 'frecuencias/hoja-ruta']) {
+    for (const pagina of ['compra/pago', 'compra/resumen-compra', 'administrador/index', 'bus/grupos', 'bus/buses',
+        'cooperativa/plantilla-asientos', 'frecuencias/gestor-frecuencias', 'frecuencias/hoja-ruta']) {
         assert.match(leer(`frontend/pages/${pagina}.html`), /\* Campo obligatorio/, pagina);
     }
+    // Cambio 12: el buscador (cliente/buscar y portada) no tiene campos obligatorios.
+    assert.doesNotMatch(buscar, /\* Campo obligatorio/);
 });
 
 test('ningún formulario muestra error.message de la base directamente', () => {
     const archivos = ['frontend/js/pago.js', 'frontend/js/resumen-compra.js', 'frontend/js/boleto.js',
         'frontend/js/historial.js', 'frontend/js/seleccionAsientos.js', 'frontend/js/contextoUsuario.js',
-        'frontend/pages/administrador/vista-general.html', 'frontend/pages/cooperativa/reportes.html',
+        'frontend/js/inicioAdmin.js', 'frontend/js/asistenteCooperativa.js', 'frontend/pages/cooperativa/reportes.html',
         'frontend/pages/oficinista/validar-pagos.js'];
 
     for (const archivo of archivos) {
@@ -160,9 +165,15 @@ test('ningún formulario muestra error.message de la base directamente', () => {
 });
 
 test('historial del oficinista: los días de los filtros son de Ecuador', () => {
+    // Cambio 12 (corrección 4): las fechas van tal cual a historial_ventas(), que
+    // compara el día de la venta en hora de Ecuador.
     const codigo = leer('frontend/pages/oficinista/historial.js');
-    assert.match(codigo, /T00:00:00-05:00/);
+    assert.match(codigo, /p_desde: \$\('filtroDesde'\)\.value \|\| null/);
+    assert.match(codigo, /p_hasta: \$\('filtroHasta'\)\.value \|\| null/);
     assert.doesNotMatch(codigo, /T00:00:00`\)/);
+    const sql = leer('supabase/migrations/20261213100000_historial_ventas.sql');
+    assert.match(sql, /\(coalesce\(co\.validado_en, co\.creado_en\) at time zone 'America\/Guayaquil'\)::date >= p_desde/);
+    assert.match(sql, /\(coalesce\(co\.validado_en, co\.creado_en\) at time zone 'America\/Guayaquil'\)::date <= p_hasta/);
 });
 
 test('migración 3.2: reglas en la base, desde la versión de la nube', () => {

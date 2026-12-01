@@ -49,6 +49,14 @@ export function motivoNoHabilitable(viaje) {
 }
 
 /**
+ * Usuarios bus a los que se puede habilitar un viaje: chofer y controlador.
+ * El dueño no conduce ni vende (cambio 12; trigger viajes_no_a_dueno).
+ */
+export function usuariosQueOperan(usuarios = []) {
+    return (usuarios ?? []).filter((u) => u?.funcion_bus !== 'dueno');
+}
+
+/**
  * Usuario bus que se propone para un viaje: el ya habilitado, o el del bus
  * si está activo en la cooperativa. '' si no hay ninguno.
  */
@@ -62,10 +70,35 @@ export function usuarioBusPorDefecto(viaje, usuarios = []) {
 }
 
 /** Error del combo del usuario bus ('' si está bien). */
-export function revisarUsuarioBus(valor, usuarios = []) {
+export function revisarUsuarioBus(valor, usuarios = [], noDisponibles = {}) {
     if (!valor) return 'Elige el usuario bus que hará este viaje.';
     if (!usuarios.some((u) => u.id === valor)) return 'Ese usuario bus ya no está activo. Recarga la página.';
+    // Cambio 12: la misma regla que la base (habilitar_viaje).
+    if (noDisponibles?.[valor]) return `No disponible. ${noDisponibles[valor]}`;
     return '';
+}
+
+/**
+ * Cambio 12: quién puede hacer el viaje en Despacho. La base manda en
+ * despacho_del_dia().viajes[].no_disponibles {usuario_bus_id: motivo} los que
+ * se cruzan con otro viaje suyo (horario + 30 min de descanso, o la ciudad).
+ * @returns {{disponibles: object[], ocupados: {usuario: object, motivo: string}[],
+ *            porDefecto: string, cruceActual: string}}
+ *   porDefecto: el habitual o el ya habilitado, solo si está disponible.
+ *   cruceActual: si el ya habilitado se cruza (asignación anterior a la regla).
+ */
+export function disponibilidadDespacho(viaje, usuarios = []) {
+    const motivos = viaje?.no_disponibles ?? {};
+    const ocupados = usuarios.filter((u) => motivos[u.id]).map((u) => ({ usuario: u, motivo: motivos[u.id] }));
+    const disponibles = usuarios.filter((u) => !motivos[u.id]);
+    const propuesto = usuarioBusPorDefecto(viaje, usuarios);
+    const habilitado = viaje?.usuario_bus?.id;
+    return {
+        disponibles,
+        ocupados,
+        porDefecto: propuesto && !motivos[propuesto] ? propuesto : '',
+        cruceActual: habilitado && motivos[habilitado] ? motivos[habilitado] : ''
+    };
 }
 
 /**
@@ -186,7 +219,7 @@ export function revisarCodigoBoleto(texto) {
 /** Cómo se muestra cada resultado de validar_boleto. */
 export const RESULTADOS_VALIDACION = {
     abordado: { titulo: 'PUEDE ABORDAR', clase: 'resultado-ok', icono: '✔' },
-    ya_abordo: { titulo: 'YA ABORDÓ', clase: 'resultado-aviso', icono: '!' },
+    ya_abordo: { titulo: 'YA ABORDÓ', clase: 'resultado-error', icono: '!' }, // cambio 12: el aviso, solo verde o rojo
     otro_viaje: { titulo: 'OTRO VIAJE', clase: 'resultado-error', icono: '✖' },
     no_pagado: { titulo: 'NO PAGADO', clase: 'resultado-error', icono: '✖' },
     anulado: { titulo: 'ANULADO', clase: 'resultado-error', icono: '✖' },

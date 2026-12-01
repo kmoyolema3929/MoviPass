@@ -5,6 +5,7 @@
 // cooperativas y de usuarios_para_admin() (una fila por cooperativa asignada).
 
 import { NOMBRE_ROL } from './menus.js';
+import { FILAS_POR_PAGINA, elementosPagina, paginaValida, totalPaginas } from './paginacion.js';
 
 export const ORDEN_ROLES = ['administrador', 'cooperativa', 'oficinista', 'bus', 'cliente'];
 
@@ -30,6 +31,8 @@ export function unirUsuarios(filas) {
                 telefono: fila.telefono ?? '',
                 rol: fila.rol,
                 estado: fila.estado,
+                motivo_suspension: fila.motivo_suspension ?? null,
+                suspendido_en: fila.suspendido_en ?? null,
                 creado_en: fila.creado_en,
                 ultimo_ingreso: fila.ultimo_ingreso ?? null,
                 correo_confirmado: Boolean(fila.correo_confirmado),
@@ -91,12 +94,16 @@ export function resumenCooperativas(cooperativas, usuarios) {
     return (cooperativas ?? []).map(c => {
         const delPersonal = (usuarios ?? []).filter(u => u.cooperativas.some(x => x.id === c.id));
         const contar = rol => delPersonal.filter(u => u.rol === rol).length;
+        // Cambio 12: «Asignar usuario» aparece si no tiene un gerente ACTIVO.
+        const gerentesActivos = delPersonal.filter(u => u.rol === 'cooperativa' && u.estado === 'activo').length;
         return {
             ...c,
             gerentes: contar('cooperativa'),
+            gerentesActivos,
             oficinistas: contar('oficinista'),
             usuariosBus: contar('bus'),
-            sinGerente: contar('cooperativa') === 0
+            sinGerente: contar('cooperativa') === 0,
+            sinGerenteActivo: gerentesActivos === 0
         };
     });
 }
@@ -112,4 +119,17 @@ export function filtrarCooperativas(cooperativas, { texto = '', estado = '' } = 
 /** Nombre del rol para mostrar. */
 export function nombreRol(rol) {
     return NOMBRE_ROL[rol] ?? rol;
+}
+
+/**
+ * Cambio 12: una página de una tabla ya cargada (10 filas). Si la lista se
+ * achica (por ejemplo, al suspender con el filtro «Activos»), la página se
+ * ajusta a la última que exista.
+ * @returns {{filas: Array, pagina: number, paginas: number, total: number}}
+ */
+export function paginarLista(lista, pagina, porPagina = FILAS_POR_PAGINA) {
+    const total = (lista ?? []).length;
+    const paginas = totalPaginas(total, porPagina);
+    const actual = paginaValida(pagina, paginas);
+    return { filas: elementosPagina(lista, actual, porPagina), pagina: actual, paginas, total };
 }

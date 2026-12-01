@@ -32,11 +32,15 @@ test('unirPersonal: una sola lista ordenada por apellidos, con tipo, ubicación 
     assert.equal(lista.find(p => p.id === 'o1').ubicacion, 'Terminal Quitumbe');
 });
 
-test('resumenPersonal: total, oficinistas, choferes, controladores, dueños y suspendidos', async () => {
+test('resumenPersonal: total, gerentes, oficinistas, choferes, controladores, dueños y suspendidos', async () => {
     const { unirPersonal, resumenPersonal } = await personal();
     assert.deepEqual(resumenPersonal(unirPersonal(oficinistas, usuariosBus)),
-        { total: 5, oficinistas: 2, choferes: 1, controladores: 1, duenos: 1, suspendidos: 1 });
-    assert.deepEqual(resumenPersonal([]), { total: 0, oficinistas: 0, choferes: 0, controladores: 0, duenos: 0, suspendidos: 0 });
+        { total: 5, gerentes: 0, oficinistas: 2, choferes: 1, controladores: 1, duenos: 1, suspendidos: 1 });
+    // Cambio 12: los gerentes también cuentan.
+    const gerentes = [{ id: 'g1', nombres: 'Ana', apellidos: 'Pérez', cedula: null, estado: 'activo' }];
+    assert.deepEqual(resumenPersonal(unirPersonal(oficinistas, usuariosBus, gerentes)),
+        { total: 6, gerentes: 1, oficinistas: 2, choferes: 1, controladores: 1, duenos: 1, suspendidos: 1 });
+    assert.deepEqual(resumenPersonal([]), { total: 0, gerentes: 0, oficinistas: 0, choferes: 0, controladores: 0, duenos: 0, suspendidos: 0 });
 });
 
 test('filtrarPersonal por nombre o cédula (sin tildes), tipo, función y estado', async () => {
@@ -76,20 +80,36 @@ test('detalle, pendiente, campos del formulario y tipo desde la dirección', asy
 
 /* ---------- Asistente ---------- */
 
-test('asistente: saludo, pasos en orden y primer paso pendiente', async () => {
-    const { PASOS_ASISTENTE, saludoAsistente, estadoAsistente, pasoInicial, debeMostrarAsistente, textoAvance } = await asistente();
-    assert.deepEqual(PASOS_ASISTENTE.map(p => p.id), ['grupos', 'plantillas', 'buses', 'frecuencias', 'personal']);
+test('asistente: saludo, los mismos 7 pasos del panel en orden y primer paso pendiente', async () => {
+    const { PASOS_ASISTENTE, saludoAsistente, estadoAsistente, pasoInicial, debeMostrarAsistente, textoAvance, textoEstadoPaso } = await asistente();
+    // Cambio 12: el mismo orden que «Configura tu cooperativa» (panelGerente.js).
+    const { ORDEN_PASOS } = await import('../frontend/js/panelGerente.js');
+    assert.deepEqual(PASOS_ASISTENTE.map(p => p.id), ['grupos', 'plantillas', 'personal', 'buses', 'frecuencias', 'cuenta', 'hoja']);
+    assert.deepEqual(PASOS_ASISTENTE.map(p => p.id), ORDEN_PASOS);
     for (const paso of PASOS_ASISTENTE) {
-        assert.ok(existsSync(join(__dirname, '../frontend/pages', paso.ruta)), paso.ruta);
+        // href relativo a pages/cooperativa/ (sin el #formulario).
+        const ruta = join(__dirname, '../frontend/pages/cooperativa', paso.href.split('#')[0]);
+        assert.ok(existsSync(ruta), paso.href);
+        assert.ok(paso.texto, paso.id);
     }
 
-    const progreso = { cooperativa: 'Flota Imbabura', cerrado: false, grupos: 2, plantillas: 1, buses: 0, frecuencias: 0, personal: 0 };
+    const progreso = { cooperativa: 'Flota Imbabura', cerrado: false };
+    // Los pasos llegan de resumen_panel_gerente().pasos.
+    const pasos = { grupos: 2, plantillas: 1, oficinistas_activos: 0, usuarios_bus_activos: 0, buses: 0, buses_sin_plantilla: [], frecuencias: 0, cuenta_pago: false, hojas_desde_hoy: 0 };
     assert.equal(saludoAsistente(progreso), 'Bienvenido a Flota Imbabura');
     assert.equal(saludoAsistente({}), 'Bienvenido a MoviPass');
-    assert.deepEqual(estadoAsistente(progreso).map(p => p.hecho), [true, true, false, false, false]);
-    assert.equal(pasoInicial(progreso), 2);
-    assert.equal(pasoInicial({ grupos: 1, plantillas: 1, buses: 1, frecuencias: 1, personal: 1 }), 4);
-    assert.equal(textoAvance(progreso), '2 de 5 pasos listos');
+    assert.deepEqual(estadoAsistente(pasos).map(p => p.hecho), [true, true, false, false, false, false, false]);
+    assert.equal(pasoInicial(pasos), 2);
+    // Todo hecho: el último paso (índice 6 de 7).
+    assert.equal(pasoInicial({ grupos: 1, plantillas: 1, oficinistas_activos: 1, usuarios_bus_activos: 1, buses: 1, frecuencias: 1, cuenta_pago: true, hojas_desde_hoy: 1 }), 6);
+    assert.equal(textoAvance(pasos), '2 de 7 pasos listos');
+
+    // Qué dice de cada paso: listo, el motivo si está bloqueado o qué hacer.
+    const estado = estadoAsistente(pasos);
+    assert.equal(textoEstadoPaso(estado[0]), 'Listo.');
+    assert.equal(textoEstadoPaso(estado[2]), 'Crea tu primer oficinista.');
+    assert.equal(textoEstadoPaso(estado[5]), 'Registra la cuenta bancaria donde tus clientes transfieren o depositan.');
+    assert.equal(textoEstadoPaso(estado[6]), 'Antes necesitas buses con plantilla y al menos una frecuencia.');
 
     // Se puede saltar y no vuelve a salir.
     assert.equal(debeMostrarAsistente(progreso), true);
@@ -150,10 +170,15 @@ test('pantallas del gerente: Mi personal, Mi cooperativa, asistente y reportes',
     assert.doesNotMatch(marca, /id="nombre"/, 'el nombre de la cooperativa no se edita');
     assert.match(leer('frontend/js/miCooperativa.js'), /rpc\('actualizar_marca_cooperativa'/);
 
+    // Cambio 12: el código del panel pasó a frontend/js/inicioGerente.js.
     const panel = leer('frontend/pages/cooperativa/index.html');
-    assert.match(panel, /rpc\('progreso_asistente'/);
-    assert.match(panel, /rpc\('cerrar_asistente'\)/);
-    assert.match(panel, /href="personal\.html"/);
+    const panelJs = leer('frontend/js/inicioGerente.js');
+    assert.match(panelJs, /rpc\('progreso_asistente'/);
+    assert.match(panelJs, /rpc\('cerrar_asistente'\)/);
+    // Cambio 12: sin accesos rápidos; «Mi personal» está en el menú y en el paso «Personal».
+    assert.doesNotMatch(panel, /Accesos rápidos/);
+    assert.match(leer('frontend/js/menus.js'), /id: 'personal', texto: 'Mi personal', icono: 'people', ruta: 'cooperativa\/personal\.html'/);
+    assert.match(leer('frontend/js/panelGerente.js'), /'personal\.html#nuevo-bus' : 'personal\.html#nuevo-oficinista'/);
 
     assert.match(leer('frontend/js/reporteGerente.js'), /rpc\('reporte_cooperativa'/);
     assert.match(leer('frontend/pages/cooperativa/reportes.html'), /id="reporteDesde"/);

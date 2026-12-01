@@ -3,7 +3,7 @@
 // y mensajes de Supabase Auth. Sin DOM ni Supabase (se prueban con node --test).
 // La base repite las mismas reglas (validar_perfil y crear_perfil_al_registrar).
 
-import { cedulaValida } from './validaciones.js';
+import { cedulaValida, celularValido } from './validaciones.js';
 import { fechaHoyEcuador } from './combos.js';
 
 export const LIMITES_CUENTA = {
@@ -33,21 +33,32 @@ export function revisarCedula(texto) {
     return cedulaValida(cedula) ? '' : 'La cédula ingresada no es válida.';
 }
 
-/** Problema de nombres o apellidos ('' si está bien). */
+/** Cómo se nombra cada campo en los mensajes. 'nombre' y 'apellido': registro (uno basta). */
+const NOMBRE_DEL_CAMPO = {
+    nombres: { escribe: 'los nombres', solo: 'Los nombres solo pueden' },
+    apellidos: { escribe: 'los apellidos', solo: 'Los apellidos solo pueden' },
+    nombre: { escribe: 'tu nombre', solo: 'Tu nombre solo puede' },
+    apellido: { escribe: 'tu apellido', solo: 'Tu apellido solo puede' }
+};
+
+/** Problema de nombres o apellidos ('' si está bien). Un solo nombre o apellido basta (2 a 80 letras). */
 export function revisarNombre(texto, campo = 'nombres') {
     const valor = limpiarTexto(texto);
+    const textos = NOMBRE_DEL_CAMPO[campo] ?? { escribe: `los ${campo}`, solo: `Los ${campo} solo pueden` };
 
-    if (valor.length < 2) return `Escribe los ${campo} (mínimo 2 letras).`;
+    if (valor.length < 2) return `Escribe ${textos.escribe} (mínimo 2 letras).`;
     if (valor.length > LIMITES_CUENTA.nombre) return `Máximo ${LIMITES_CUENTA.nombre} caracteres.`;
-    if (!NOMBRE.test(valor) || !CON_LETRA.test(valor)) return `Los ${campo} solo pueden tener letras y espacios.`;
+    if (!NOMBRE.test(valor) || !CON_LETRA.test(valor)) return `${textos.solo} tener letras y espacios.`;
 
     return '';
 }
 
-/** Teléfono opcional: vacío o 09xxxxxxxx. */
+export const MENSAJE_CELULAR = 'El teléfono debe tener 10 dígitos y empezar con 09.';
+
+/** Teléfono personal opcional: vacío o celular 09xxxxxxxx (validaciones.js, como validar_perfil()). */
 export function revisarTelefono(texto) {
     const telefono = limpiarTexto(texto);
-    return !telefono || /^09\d{8}$/.test(telefono) ? '' : 'El teléfono debe tener 10 dígitos y empezar con 09.';
+    return !telefono || celularValido(telefono) ? '' : MENSAJE_CELULAR;
 }
 
 export function revisarCorreo(texto) {
@@ -192,17 +203,19 @@ export function revisarDatosPersona(datos, { hoy = fechaHoyEcuador(), nacimiento
     });
 }
 
-/** Registro del cliente: datos de la persona, correo, contraseña, confirmación y términos. */
-export function revisarRegistro(datos, { hoy = fechaHoyEcuador() } = {}) {
-    return {
-        ...revisarDatosPersona(datos, { hoy }),
-        ...sinVacios({
-            email: revisarCorreo(datos.email),
-            password: revisarPassword(datos.password),
-            confirmacion: revisarConfirmacion(datos.password, datos.confirmacion),
-            terminos: datos.terminos ? '' : 'Debes aceptar los Términos de uso y la Política de privacidad.'
-        })
-    };
+/**
+ * Registro del cliente (cambio 12: lo mínimo): nombre, apellido, correo,
+ * contraseña y términos. La cédula y la fecha de nacimiento se piden al
+ * comprar por primera vez (revisarDatosComprador en reglasCompra.js).
+ */
+export function revisarRegistro(datos) {
+    return sinVacios({
+        nombres: revisarNombre(datos.nombres, 'nombre'),
+        apellidos: revisarNombre(datos.apellidos, 'apellido'),
+        email: revisarCorreo(datos.email),
+        password: revisarPassword(datos.password),
+        terminos: datos.terminos ? '' : 'Debes aceptar los Términos de uso y la Política de privacidad.'
+    });
 }
 
 /** Contraseña nueva (recuperar contraseña). */
@@ -219,14 +232,76 @@ export function revisarNuevaPassword(password, confirmacion) {
  */
 export function datosDeSignUp(datos, origen = 'registro') {
     return {
-        cedula: limpiarTexto(datos.cedula),
+        // Cambio 12: el registro del cliente no pide cédula ni fecha (van vacías: null).
+        cedula: limpiarTexto(datos.cedula) || null,
         nombres: limpiarTexto(datos.nombres),
         apellidos: limpiarTexto(datos.apellidos),
         telefono: limpiarTexto(datos.telefono) || null,
-        fecha_nacimiento: String(datos.fecha_nacimiento ?? '').trim(),
+        fecha_nacimiento: String(datos.fecha_nacimiento ?? '').trim() || null,
         acepta_terminos: origen === 'registro' ? Boolean(datos.terminos) : false,
         origen
     };
+}
+
+/**
+ * Cambio 12: el gerente se crea sin cédula ni fecha de nacimiento y las
+ * completa en su primer ingreso («Completa tus datos»). true si le falta
+ * alguna. Si la base todavía no tiene la columna de la fecha, no se exige.
+ */
+export function faltanDatosGerente(perfil) {
+    if (perfil?.rol !== 'cooperativa') return false;
+    return !limpiarTexto(perfil.cedula) || ('fecha_nacimiento' in perfil && !perfil.fecha_nacimiento);
+}
+
+/**
+ * Cambio 12: la cuenta todavía no aceptó los Términos de uso (personal o
+ * gerente creado por otro, o cualquier cuenta que se haya saltado la
+ * aceptación). Si la base no tiene la columna, no se exige.
+ */
+export function faltaAceptarTerminos(perfil) {
+    return Boolean(perfil) && 'terminos_aceptados_en' in perfil && !perfil.terminos_aceptados_en;
+}
+
+/**
+ * Paso pendiente del primer ingreso, en orden: 'contrasena' (cambiar la
+ * temporal), 'datos' (gerente: «Completa tus datos», que también trae la
+ * casilla de los términos), 'terminos' (solo la casilla) o null.
+ */
+export function pasoPrimerIngreso(perfil) {
+    if (!perfil) return null;
+    if (perfil.debe_cambiar_contrasena) return 'contrasena';
+    if (faltanDatosGerente(perfil)) return 'datos';
+    if (faltaAceptarTerminos(perfil)) return 'terminos';
+    return null;
+}
+
+export const MENSAJE_TERMINOS = 'Debes aceptar los Términos de uso y la Política de privacidad.';
+
+/** Problema de la casilla de los términos ('' si está marcada). */
+export function revisarAceptacion(marcada) {
+    return marcada ? '' : MENSAJE_TERMINOS;
+}
+
+/**
+ * «Completa tus datos» del gerente: cédula y fecha obligatorias (si le
+ * faltan), teléfono opcional. Devuelve { campo: problema } (vacío si está bien).
+ * @param {{cedula?: string, fecha_nacimiento?: string, telefono?: string}} datos
+ * @param {{pide?: string[], hoy?: string}} [opciones] pide: los que faltan
+ *        ('cedula' y/o 'fecha_nacimiento'); por defecto, los dos.
+ */
+export function revisarDatosGerente(datos, { pide = ['cedula', 'fecha_nacimiento'], hoy = fechaHoyEcuador() } = {}) {
+    const errores = {};
+    if (pide.includes('cedula')) {
+        const cedula = revisarCedula(datos?.cedula);
+        if (cedula) errores.cedula = cedula;
+    }
+    if (pide.includes('fecha_nacimiento')) {
+        const fecha = revisarFechaNacimiento(datos?.fecha_nacimiento, hoy);
+        if (fecha) errores.fecha_nacimiento = fecha;
+    }
+    const telefono = revisarTelefono(datos?.telefono);
+    if (telefono) errores.telefono = telefono;
+    return errores;
 }
 
 /**

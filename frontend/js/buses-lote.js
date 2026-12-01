@@ -1,12 +1,15 @@
 // frontend/js/buses-lote.js
 // Alta de varios buses a la vez para el gerente de la cooperativa. Todos los
 // buses del lote comparten grupo, plantilla y marcas; cada fila tiene su
-// número interno, placa, dueño y número de chasis (cambio 6, parte 3).
+// número interno, placa, dueño y número de chasis (cambio 6, parte 3) y,
+// desde el cambio 12, su chofer habitual (opcional; uno por bus).
 // Se conecta desde buses.js con crearLote(...). No modifica el formulario de un solo bus.
 
 import { formatearPlacaPegada, normalizarPlaca, prepararCampoPlaca } from "./validaciones.js";
 import { ponerOpciones, vaciarCombo } from "./combos.js";
-import { LIMITES_BUS, datosDelBus, esMarcaOtro, mensajeErrorBus, normalizarNumeroInterno, revisarBus } from "./formularioBus.js";
+import {
+    LIMITES_BUS, datosDelBus, esMarcaOtro, mensajeErrorBus, normalizarNumeroInterno, opcionesUsuarioBus, revisarBus
+} from "./formularioBus.js";
 
 const MAX_LOTE = 30;
 
@@ -75,6 +78,7 @@ const PLANTILLA_MODAL = `
                                     <th scope="col">Placa *</th>
                                     <th scope="col">Dueño o socio *</th>
                                     <th scope="col">Número de chasis (opcional)</th>
+                                    <th scope="col">Chofer habitual (opcional)</th>
                                     <th scope="col"><span class="visually-hidden">Quitar</span></th>
                                 </tr>
                             </thead>
@@ -174,6 +178,22 @@ export function crearLote({
             fila.appendChild(celda);
         });
 
+        // Cambio 12: chofer habitual (usuarios bus activos con función «chofer»).
+        const celdaUsuario = document.createElement("td");
+        const usuario = document.createElement("select");
+        usuario.className = "form-select form-select-sm";
+        usuario.dataset.campo = "usuarioBusId";
+        usuario.setAttribute("aria-label", "Chofer habitual (opcional)");
+        usuario.append(new Option("Sin asignar", ""));
+        opcionesUsuarioBus(obtenerListas().usuariosBus ?? [], obtenerEstado().buses ?? [], "")
+            .forEach(opcion => usuario.append(new Option(opcion.texto, opcion.id)));
+        usuario.value = valores.usuarioBusId ?? "";
+        usuario.addEventListener("change", () => usuario.classList.remove("is-invalid"));
+        const avisoUsuario = document.createElement("div");
+        avisoUsuario.className = "invalid-feedback";
+        celdaUsuario.append(usuario, avisoUsuario);
+        fila.appendChild(celdaUsuario);
+
         const celdaQuitar = document.createElement("td");
         const botonQuitar = document.createElement("button");
 
@@ -258,7 +278,7 @@ export function crearLote({
 
     function valoresDeFila(fila, valoresComunes) {
         const valores = { ...valoresComunes };
-        fila.querySelectorAll("input").forEach(campo => { valores[campo.dataset.campo] = campo.value; });
+        fila.querySelectorAll("input, select").forEach(campo => { valores[campo.dataset.campo] = campo.value; });
         return valores;
     }
 
@@ -300,6 +320,7 @@ export function crearLote({
         // Cada fila: número interno, placa, dueño y chasis; sin repetir dentro del lote.
         const vistosNumero = new Set();
         const vistasPlaca = new Set();
+        const vistosUsuario = new Set();
         let hayErrores = false;
 
         Array.from(filasLote.rows).forEach(function (fila) {
@@ -312,8 +333,19 @@ export function crearLote({
             if (numero && vistosNumero.has(numero)) errores.numeroInterno = "Número repetido en el lote.";
             if (placa.valida && vistasPlaca.has(placa.placa)) errores.placa = "Placa repetida en el lote.";
 
+            // Cambio 12: un chofer habitual solo en un bus (tampoco dos veces en el lote).
+            if (valores.usuarioBusId && vistosUsuario.has(valores.usuarioBusId)) {
+                errores.usuarioBusId = "Ese chofer ya está en otra fila del lote.";
+            }
+
             vistosNumero.add(numero);
             vistasPlaca.add(placa.placa);
+            if (valores.usuarioBusId) vistosUsuario.add(valores.usuarioBusId);
+
+            const usuario = fila.querySelector('[data-campo="usuarioBusId"]');
+            usuario.classList.toggle("is-invalid", Boolean(errores.usuarioBusId));
+            usuario.nextElementSibling.textContent = errores.usuarioBusId ?? "";
+            if (errores.usuarioBusId) hayErrores = true;
 
             CAMPOS.forEach(function ([nombre]) {
                 const campo = fila.querySelector(`[data-campo="${nombre}"]`);
@@ -328,7 +360,7 @@ export function crearLote({
         if (problemasComunes.length || hayErrores) {
             mostrarError(problemasComunes.length
                 ? problemasComunes.join(" ")
-                : "Revisa las casillas marcadas en rojo: hay campos vacíos, placas con formato no válido o datos repetidos.");
+                : "Revisa las casillas marcadas en rojo: hay campos vacíos, placas con formato no válido, datos repetidos o un chofer que ya es habitual de otro bus.");
             return;
         }
 

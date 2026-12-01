@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Oculta la página hasta que guardas.js compruebe la sesión -->
+    <script src="../../js/ocultarPagina.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../../img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="../../img/movipass.png" type="image/png" sizes="256x256">
+    <title>Completa tus datos - MoviPass</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+    <main class="container my-4 flex-grow-1">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="mp-cabecera">
+                    <div>
+                        <h1>Completa tus datos</h1>
+                        <p>Antes de administrar tu cooperativa necesitamos tu cédula y tu fecha de nacimiento. Solo se piden una vez.</p>
+                    </div>
+                </div>
+
+                <div id="alertContainer" role="alert" aria-live="polite"></div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <p class="text-muted small">* Campo obligatorio</p>
+                        <form id="formCompletarDatos" novalidate>
+                            <div class="mb-3" data-grupo="cedula">
+                                <label for="cedula" class="form-label">Cédula *</label>
+                                <input id="cedula" type="text" class="form-control" data-campo="cedula" inputmode="numeric" maxlength="10" autocomplete="off" required>
+                                <div class="invalid-feedback" data-error="cedula"></div>
+                            </div>
+                            <div class="mb-3" data-grupo="fecha_nacimiento">
+                                <label for="fecha_nacimiento" class="form-label">Fecha de nacimiento *</label>
+                                <input id="fecha_nacimiento" type="date" class="form-control" data-campo="fecha_nacimiento" min="1900-01-01" autocomplete="bday" required aria-describedby="ayudaFecha">
+                                <div class="invalid-feedback" data-error="fecha_nacimiento"></div>
+                                <div id="ayudaFecha" class="form-text">Debes ser mayor de 18 años.</div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="telefono" class="form-label">Teléfono (opcional)</label>
+                                <input id="telefono" type="tel" class="form-control" data-campo="telefono" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" autocomplete="tel">
+                                <div class="invalid-feedback" data-error="telefono"></div>
+                            </div>
+                            <!-- Cambio 12: solo si la cuenta todavía no los aceptó -->
+                            <div class="form-check mb-3" data-grupo="terminos" hidden>
+                                <input class="form-check-input" type="checkbox" id="terminosInput" data-campo="terminos" aria-describedby="error-terminos">
+                                <label class="form-check-label" for="terminosInput">
+                                    Acepto los <a href="../terminos.html" target="_blank" rel="noopener">Términos de uso</a>
+                                    y la <a href="../privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> *
+                                    <span class="visually-hidden">(se abren en otra pestaña)</span>
+                                </label>
+                                <div class="invalid-feedback" id="error-terminos" data-error="terminos" aria-live="polite"></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100" id="btnGuardarDatos">Guardar y continuar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="../../js/completarDatos.js"></script>
+</body>
+</html>

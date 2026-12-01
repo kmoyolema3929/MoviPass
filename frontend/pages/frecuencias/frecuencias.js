@@ -4,11 +4,13 @@
 
 import { supabase } from '../../js/supabaseClient.js';
 import { exigirRoles } from '../../js/guardas.js';
+import { prepararSiguientePaso, revisarSiguientePaso } from '../../js/siguientePaso.js';
 import { obtenerContextoGestion, textoError } from '../../js/contextoUsuario.js';
 import { mostrarAlerta } from '../../js/alertas.js';
 import { llenarCombo, ponerOpciones, vaciarCombo } from '../../js/combos.js';
 import { obtenerCantones, obtenerProvincias } from '../../js/catalogos.js';
 import { etiquetaCanton } from '../../js/lugares.js';
+import { llegadaAprox, minutosDeDuracion, partesDeDuracion, textoDuracion, textoLlegada } from '../../js/duracionViaje.js';
 import { obtenerGruposBus } from '../../js/gruposBus.js';
 import {
     datosFrecuencia,
@@ -20,7 +22,8 @@ import {
     revisarFrecuencia,
     textoTipo
 } from '../../js/frecuenciasForm.js';
-import { contarUsadas, estadoCupo, fechaHoyEcuador, puedeDestacar } from '../../js/destacadas.js';
+import { contarUsadas, estadoCupo, fechaHoyEcuador, mensajeDestacada } from '../../js/destacadas.js';
+import { cambiarDestacada as guardarDestacada, crearEstrella, mensajeErrorDestacada } from '../../js/estrellaDestacada.js';
 
 const COLUMNAS = 10;
 const $ = id => document.getElementById(id);
@@ -41,6 +44,9 @@ const campo = {
     provinciaDestino: $('provinciaDestino'),
     destinoCantonId: $('cantonDestino'),
     hora: $('hora'),
+    // Cambio 12: duración del viaje en horas y minutos.
+    duracionHoras: $('duracionHoras'),
+    duracionMinutos: $('duracionMinutos'),
     precio: $('precioBase'),
     resolucion: $('resolucion'),
     grupoId: $('grupo'),
@@ -102,18 +108,49 @@ function mensajeError(error) {
     return textoError(error);
 }
 
+/* ---------- Duración y llegada (cambio 12) ---------- */
+
+/** «10:00 → 16:00» o la hora y «Sin duración» (Despacho la necesita). */
+function celdaHora(f) {
+    const td = document.createElement('td');
+    td.className = 'text-nowrap';
+    const llegada = llegadaAprox(hora(f.hora), f.duracion_minutos);
+    td.textContent = llegada ? `${hora(f.hora)} → ${llegada.hora}${llegada.diaSiguiente ? ' (+1)' : ''}` : hora(f.hora);
+    if (llegada) {
+        td.title = `Sale ${hora(f.hora)} · ${textoDuracion(f.duracion_minutos)} · ${textoLlegada(llegada)}`;
+    } else {
+        const falta = document.createElement('span');
+        falta.className = 'badge text-bg-warning ms-2';
+        falta.textContent = 'Sin duración';
+        falta.title = 'Completa la duración: Despacho la necesita para no cruzar viajes.';
+        td.append(' ', falta);
+    }
+    return td;
+}
+
+/** Bajo el campo: la llegada aproximada con lo que se escribió. */
+function mostrarLlegadaForm() {
+    const minutos = minutosDeDuracion(campo.duracionHoras.value, campo.duracionMinutos.value);
+    const llegada = minutos > 0 ? llegadaAprox(campo.hora.value, minutos) : null;
+    $('textoLlegadaForm').textContent = llegada ? `${textoLlegada(llegada)}.` : '';
+}
+
+for (const control of [campo.hora, campo.duracionHoras, campo.duracionMinutos]) {
+    control.addEventListener('input', mostrarLlegadaForm);
+}
+
 /* ---------- Listado ---------- */
 
 async function cargarFrecuencias() {
     let consulta = supabase
         .from('frecuencias')
         .select(`id, origen, destino, origen_canton_id, destino_canton_id, hora, tipo, activa, destacada, precio_base,
-                 numero_resolucion, cooperativa_id, grupo_id, orden_hoja_ruta,
+                 numero_resolucion, cooperativa_id, grupo_id, orden_hoja_ruta, duracion_minutos,
                  cooperativas ( nombre ), grupos_bus ( nombre ),
                  paradas ( id, canton_id, nombre, hora_estimada, orden )`);
 
-    // El gerente y el oficinista solo ven las de su cooperativa; el administrador ve todas.
-    if (rol !== 'administrador') consulta = consulta.in('cooperativa_id', cooperativas.map(c => c.id));
+    // El gerente y el oficinista solo ven las de su cooperativa.
+    consulta = consulta.in('cooperativa_id', cooperativas.map(c => c.id));
 
     const { data, error } = await consulta;
     if (error) throw error;
@@ -124,10 +161,8 @@ async function cargarFrecuencias() {
 
 /* ---------- Frecuencias destacadas (cambio 5) ---------- */
 
-/** Cupo y vigencia de las cooperativas del gerente u oficinista (el administrador no los necesita aquí). */
+/** Cupo y vigencia de las cooperativas del gerente u oficinista. */
 async function cargarCupos() {
-    if (rol === 'administrador') return;
-
     const { data, error } = await supabase
         .from('cooperativas')
         .select('id, nombre, estado, cupo_destacadas, destacadas_hasta')
@@ -145,8 +180,7 @@ function estadoDe(cooperativaId) {
 function dibujarPanelDestacadas() {
     const panel = $('panelDestacadas');
     panel.replaceChildren();
-    panel.classList.toggle('d-none', rol === 'administrador' || cupos.size === 0);
-    if (rol === 'administrador') return;
+    panel.classList.toggle('d-none', cupos.size === 0);
 
     cupos.forEach((cooperativa, id) => {
         const estado = estadoDe(id);
@@ -170,29 +204,17 @@ function dibujarPanelDestacadas() {
 }
 
 function celdaDestacada(f) {
+    // La misma estrella que la página «Publicidad» del gerente (estrellaDestacada.js).
     const td = celda('', 'text-center');
-    const permiso = puedeDestacar({
+    td.appendChild(crearEstrella({
         rol,
         frecuencia: f,
         cooperativa: cupos.get(f.cooperativa_id),
         usadas: contarUsadas(frecuencias, f.cooperativa_id),
-        hoy: fechaHoyEcuador()
-    });
-
-    const etiqueta = `${f.destacada ? 'Quitar de destacadas' : 'Destacar'}: ${ruta(f)} ${hora(f.hora)}`;
-    const estrella = boton(f.destacada ? '★' : '☆', f.destacada ? 'btn-warning' : 'btn-outline-warning',
-        () => void cambiarDestacada(f), etiqueta);
-    estrella.setAttribute('aria-pressed', String(Boolean(f.destacada)));
-    estrella.disabled = !permiso.permitido;
-
-    // Un botón deshabilitado no muestra su title: el motivo va en el contenedor.
-    const contenedor = document.createElement('span');
-    contenedor.className = 'd-inline-block';
-    contenedor.tabIndex = permiso.permitido ? -1 : 0;
-    contenedor.title = permiso.permitido ? etiqueta : permiso.motivo;
-    if (!permiso.permitido) contenedor.setAttribute('aria-label', `${f.destacada ? 'Destacada' : 'No destacada'}. ${permiso.motivo}`);
-    contenedor.appendChild(estrella);
-    td.appendChild(contenedor);
+        hoy: fechaHoyEcuador(),
+        descripcion: `${ruta(f)} ${hora(f.hora)}`,
+        alPulsar: () => void cambiarDestacada(f)
+    }));
     return td;
 }
 
@@ -201,23 +223,16 @@ async function cambiarDestacada(f) {
     ocupado = true;
 
     try {
-        const { data, error } = await supabase.rpc('marcar_frecuencia_destacada', {
-            p_frecuencia_id: f.id,
-            p_destacada: !f.destacada
-        });
-        if (error) throw error;
-
-        const resultado = Array.isArray(data) ? data[0] : data;
+        const resultado = await guardarDestacada(f);
         if (resultado && cupos.has(f.cooperativa_id)) {
             cupos.get(f.cooperativa_id).cupo_destacadas = resultado.cupo;
         }
 
         await cargarFrecuencias();
-        const contador = resultado ? ` (Destacadas: ${resultado.usadas} de ${resultado.cupo})` : '';
-        mostrarAlerta(`${f.destacada ? 'La frecuencia ya no está destacada' : 'Frecuencia destacada'}${contador}.`, 'success');
+        mostrarAlerta(mensajeDestacada(f.destacada, resultado), 'success');
     } catch (error) {
         console.error('No se pudo cambiar la frecuencia destacada:', error);
-        mostrarAlerta(mensajeError(error), 'danger');
+        mostrarAlerta(mensajeErrorDestacada(error), 'danger');
         // El cupo o la vigencia pudieron cambiar: se vuelven a leer.
         try { await cargarCupos(); await cargarFrecuencias(); } catch { /* ya se mostró el error */ }
     } finally {
@@ -271,7 +286,6 @@ function dibujarTabla() {
         }
 
         const tdGrupo = celda(f.grupos_bus?.nombre ?? '');
-        if (rol === 'administrador') tdGrupo.prepend(document.createTextNode(`${f.cooperativas?.nombre ?? ''} · `));
 
         const tdRuta = celda(ruta(f));
         const falta = porCorregir(f);
@@ -300,7 +314,7 @@ function dibujarTabla() {
             tdOrden,
             tdGrupo,
             tdRuta,
-            celda(hora(f.hora)),
+            celdaHora(f),
             celda(textoTipo(f.tipo)),
             celda(f.numero_resolucion ?? '—'),
             celda('$' + Number(f.precio_base).toFixed(2)),
@@ -471,7 +485,9 @@ function mostrarErrores(errores) {
     let primero = null;
 
     Object.entries(errores).forEach(([clave, texto]) => {
-        const control = campo[clave];
+        // La duración son dos campos (horas y minutos): se marcan los dos.
+        if (clave === 'duracion') campo.duracionMinutos.classList.add('is-invalid');
+        const control = clave === 'duracion' ? campo.duracionHoras : campo[clave];
         if (!control || typeof texto !== 'string') return;
         control.classList.add('is-invalid');
         const aviso = form.querySelector(`[data-error="${clave}"]`);
@@ -515,6 +531,10 @@ async function prepararFormulario(f = null) {
     ponerLugar(campo.provinciaDestino, campo.destinoCantonId, f?.destino_canton_id);
 
     campo.hora.value = f ? hora(f.hora) : '';
+    const duracion = partesDeDuracion(f?.duracion_minutos);
+    campo.duracionHoras.value = duracion.horas;
+    campo.duracionMinutos.value = duracion.minutos;
+    mostrarLlegadaForm();
     campo.precio.value = f ? f.precio_base : '';
     campo.resolucion.value = f?.numero_resolucion ?? '';
     campo.estado.value = f ? String(f.activa) : 'true';
@@ -585,6 +605,7 @@ form.addEventListener('submit', async (evento) => {
             valores.id ? 'Frecuencia actualizada.' : 'Frecuencia creada. Sus buses se asignan en la hoja de ruta del grupo.',
             'success'
         );
+        void revisarSiguientePaso();
     } catch (error) {
         console.error('Error al guardar la frecuencia:', error);
         errorFormulario.className = 'alert alert-danger';
@@ -654,15 +675,16 @@ btnNueva.addEventListener('click', () => void abrirCrear());
 
 async function iniciar() {
     // Cambio 4: el oficinista gestiona las frecuencias de su cooperativa igual que el gerente.
-    rol = await exigirRoles(['administrador', 'cooperativa', 'oficinista']);
+    rol = await exigirRoles(['cooperativa', 'oficinista']);
     if (!rol) return;
+    void prepararSiguientePaso(rol); // cambio 12: aviso «¡Listo! Siguiente…» la primera vez (solo el gerente)
     // Cambio 1: el menú del rol (diseno.js) lleva a cada panel; ya no hay «Volver».
 
     try {
         const contexto = await obtenerContextoGestion();
         cooperativas = contexto.cooperativas;
 
-        if (rol !== 'administrador' && cooperativas.length === 0) {
+        if (cooperativas.length === 0) {
             filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
             return;
         }

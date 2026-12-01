@@ -27,6 +27,14 @@ const escritura = [
     ['ab c1', 'ABC-1'],
     ['a.b*c_12', 'ABC-12'],
     ['ABC-12345', 'ABC-1234'],
+    // Exactamente 3 letras y luego 4 números
+    ['abcd', 'ABC'],
+    ['ABC-D', 'ABC'],
+    ['ab1', 'AB'],
+    ['AB12', 'AB'],
+    ['1abc', 'ABC'],
+    ['ABC-12A', 'ABC-12'],
+    ['ABC-1234X', 'ABC-1234'],
 ];
 
 for (const [entrada, esperado] of escritura) {

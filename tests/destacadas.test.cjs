@@ -1,5 +1,5 @@
 // Ejecutar: node --test tests/destacadas.test.cjs
-// Frecuencias destacadas y banners de publicidad (cambio 5).
+// Frecuencias destacadas: la publicidad de MoviPass (cambio 5; cambio 12: sin banners).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -137,88 +137,6 @@ test('revisarCupo: entero de 0 a 999 y no menos que las ya marcadas', async () =
     assert.match(revisarCupo({ cupo: '1.5' }).cupo, /entero/);
     assert.match(revisarCupo({ cupo: '1' }, 3).cupo, /desmarcar 2 antes de bajar el cupo a 1/);
     assert.match(revisarCupo({ cupo: '1', hasta: '2026-13-40' }).hasta, /fecha válida/);
-});
-
-/* ---------- Banners ---------- */
-
-test('bannerVigente: activo y hoy dentro de su rango (extremos incluidos)', async () => {
-    const { bannerVigente } = await cargar();
-    const b = { activo: true, fecha_inicio: '2026-11-21', fecha_fin: '2026-11-30' };
-    assert.equal(bannerVigente(b, '2026-11-21'), true);
-    assert.equal(bannerVigente(b, '2026-11-30'), true);
-    assert.equal(bannerVigente(b, '2026-11-20'), false);
-    assert.equal(bannerVigente(b, '2026-12-01'), false);
-    assert.equal(bannerVigente({ ...b, activo: false }, '2026-11-25'), false);
-});
-
-test('estadoBanner: Publicado, Programado, Terminado o Inactivo', async () => {
-    const { estadoBanner } = await cargar();
-    const b = { activo: true, fecha_inicio: '2026-11-21', fecha_fin: '2026-11-30' };
-    assert.equal(estadoBanner(b, '2026-11-25'), 'Publicado');
-    assert.equal(estadoBanner(b, '2026-11-01'), 'Programado');
-    assert.equal(estadoBanner(b, '2026-12-05'), 'Terminado');
-    assert.equal(estadoBanner({ ...b, activo: false }, '2026-11-25'), 'Inactivo');
-});
-
-test('validarImagen: tipo JPG, PNG o WEBP y hasta 2 MB', async () => {
-    const { validarImagen } = await cargar();
-    assert.equal(validarImagen({ type: 'image/png', size: 1000 }), '');
-    assert.equal(validarImagen({ type: 'image/webp', size: 2 * 1024 * 1024 }), '');
-    assert.match(validarImagen({ type: 'image/gif', size: 1000 }), /JPG, PNG o WEBP/);
-    assert.match(validarImagen({ type: 'image/jpeg', size: 2 * 1024 * 1024 + 1 }), /2 MB/);
-    assert.match(validarImagen(null), /Elige la imagen/);
-});
-
-test('avisoMedidas recomienda 1200×400 sin bloquear', async () => {
-    const { avisoMedidas } = await cargar();
-    assert.equal(avisoMedidas(1200, 400), '');
-    assert.equal(avisoMedidas(1500, 500), '');
-    assert.match(avisoMedidas(800, 800), /1200×400/);
-});
-
-test('revisarBanner: obligatorios, https y fechas', async () => {
-    const { revisarBanner } = await cargar();
-    const ok = { titulo: 'Feriado', enlace: '', orden: '0', fechaInicio: '2026-11-21', fechaFin: '2026-11-30' };
-    const img = { type: 'image/png', size: 1000 };
-
-    assert.deepEqual(revisarBanner(ok, { hoy: HOY, nuevo: true, archivo: img }), {});
-    assert.deepEqual(revisarBanner(ok, { hoy: HOY, nuevo: false, tieneImagen: true }), {});
-
-    const e = revisarBanner({ titulo: '', enlace: 'http://x.com', orden: 'a', fechaInicio: '', fechaFin: '' }, { hoy: HOY, nuevo: true });
-    assert.match(e.titulo, /título/);
-    assert.match(e.imagen, /Elige la imagen/);
-    assert.match(e.enlace, /https:\/\//);
-    assert.match(e.orden, /entero/);
-    assert.match(e.fechaInicio, /inicio/);
-    assert.match(e.fechaFin, /fin/);
-
-    assert.match(revisarBanner({ ...ok, fechaFin: '2026-11-20' }, { hoy: HOY, nuevo: false, tieneImagen: true }).fechaFin, /anterior a la de inicio/);
-    assert.match(revisarBanner({ ...ok, fechaInicio: '2026-11-01', fechaFin: '2026-11-10' }, { hoy: HOY, nuevo: true, archivo: img }).fechaFin, /ya pasó/);
-    assert.equal(revisarBanner({ ...ok, enlace: 'https://movipass.ec/promo' }, { hoy: HOY, nuevo: true, archivo: img }).enlace, undefined);
-});
-
-test('datosBanner limpia los valores para guardar', async () => {
-    const { datosBanner } = await cargar();
-    assert.deepEqual(
-        datosBanner({ titulo: '  Promo ', enlace: ' ', cooperativaId: '', orden: '', activo: 'true', fechaInicio: '2026-11-21', fechaFin: '2026-11-30' }),
-        { titulo: 'Promo', enlace: null, cooperativa_id: null, orden: 0, activo: true, fecha_inicio: '2026-11-21', fecha_fin: '2026-11-30' }
-    );
-});
-
-test('rutaDesdeUrl y rutaImagen', async () => {
-    const { rutaDesdeUrl, rutaImagen } = await cargar();
-    assert.equal(rutaDesdeUrl('https://abc.supabase.co/storage/v1/object/public/publicidad/x1.png'), 'x1.png');
-    assert.equal(rutaDesdeUrl('https://otro.com/x.png'), '');
-    assert.equal(rutaImagen('x1', 'image/webp'), 'x1.webp');
-    assert.equal(rutaImagen('x1', 'image/jpeg'), 'x1.jpg');
-});
-
-test('moverBanner reordena 0..n-1 y no sale de los extremos', async () => {
-    const { moverBanner } = await cargar();
-    const lista = [{ id: 'a', orden: 0 }, { id: 'b', orden: 1 }, { id: 'c', orden: 2 }];
-    assert.deepEqual(moverBanner(lista, 'c', -1), [{ id: 'c', orden: 1 }, { id: 'b', orden: 2 }]);
-    assert.equal(moverBanner(lista, 'a', -1), null);
-    assert.equal(moverBanner(lista, 'c', 1), null);
 });
 
 /* ---------- Orden rotativo diario ---------- */

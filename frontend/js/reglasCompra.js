@@ -4,7 +4,10 @@
 // (se prueban con node --test). La base repite las reglas
 // (_preparar_pasajeros, bucket "comprobantes" y rechazar_pago).
 
-import { LIMITES_CUENTA, limpiarTexto, revisarCedula, revisarNombre } from './reglasCuenta.js';
+import {
+    LIMITES_CUENTA, limpiarTexto, pendientesDelPerfil, revisarCedula, revisarFechaNacimiento, revisarNombre
+} from './reglasCuenta.js';
+import { fechaHoyEcuador } from './combos.js';
 
 export const LIMITES_COMPRA = {
     nombre: LIMITES_CUENTA.nombre,
@@ -86,6 +89,25 @@ export function tipoDeComprobante(archivo) {
 
     const extension = String(archivo?.name ?? '').split('.').pop().toLowerCase();
     return Object.entries(TIPOS_COMPROBANTE).find(([, extensiones]) => extensiones.includes(extension))?.[0] ?? '';
+}
+
+/**
+ * Cambio 12 (revisión final): una foto de la cámara del teléfono puede pasar
+ * de 5 MB. Antes de rechazarla, la pantalla la reduce (JPEG) a este lado
+ * máximo, sin deformarla. Devuelve las medidas nuevas (enteras).
+ */
+export const LADO_MAXIMO_FOTO = 2000;
+export function medidasReducidas(ancho, alto, maximo = LADO_MAXIMO_FOTO) {
+    const w = Math.max(1, Math.round(Number(ancho) || 0));
+    const h = Math.max(1, Math.round(Number(alto) || 0));
+    const escala = Math.min(1, maximo / Math.max(w, h));
+    return { ancho: Math.max(1, Math.round(w * escala)), alto: Math.max(1, Math.round(h * escala)) };
+}
+
+/** ¿Vale la pena intentar reducir el archivo (imagen de más de 5 MB)? */
+export function convieneReducir(archivo) {
+    return ['image/jpeg', 'image/png', 'image/webp'].includes(archivo?.type)
+        && Number(archivo?.size) > LIMITES_COMPRA.comprobanteBytes;
 }
 
 /** Motivo del rechazo de un pago: de 3 a 300 caracteres. */
@@ -192,6 +214,41 @@ export function textoSeleccionAsientos(cantidad, elegidos) {
  * Si se baja la cantidad, se conservan los primeros asientos elegidos.
  * @returns {{seleccion: number[], quitados: number[]}}
  */
+/**
+ * Cantidad de pasajeros con la que abre la selección de asientos (cambio 12):
+ * la del filtro del buscador (?asientos=), para solo elegir cuáles.
+ *  - Sin valor: 1, sin aviso (como antes).
+ *  - Si es inválida o mayor a lo posible: el máximo posible (los asientos
+ *    libres, hasta MAX_ASIENTOS_COMPRA) y un aviso.
+ *  - Sin asientos libres: 1 (la pantalla ya avisa que no hay asientos).
+ * @param {string|null} valor lo que llegó en ?asientos=
+ * @param {number} libres asientos libres del viaje
+ * @returns {{cantidad: number, aviso: string}}
+ */
+export function cantidadInicial(valor, libres = MAX_ASIENTOS_COMPRA) {
+    const texto = String(valor ?? '').trim();
+    const maximo = Math.min(MAX_ASIENTOS_COMPRA, Math.max(0, Math.trunc(Number(libres) || 0)));
+    if (!texto || maximo < 1) return { cantidad: 1, aviso: '' };
+
+    const plural = n => `${n} ${n === 1 ? 'asiento' : 'asientos'}`;
+    if (!/^\d+$/.test(texto) || Number(texto) < 1) {
+        return {
+            cantidad: maximo,
+            aviso: `La cantidad de asientos indicada no es válida. Te dejamos ${plural(maximo)}, el máximo posible en este viaje; puedes cambiarla.`
+        };
+    }
+
+    const pedidos = Number(texto);
+    if (pedidos <= maximo) return { cantidad: pedidos, aviso: '' };
+    const motivo = maximo < MAX_ASIENTOS_COMPRA || pedidos <= MAX_ASIENTOS_COMPRA
+        ? `este viaje tiene ${maximo === 1 ? '1 asiento libre' : `${maximo} asientos libres`}`
+        : `el máximo por compra es ${MAX_ASIENTOS_COMPRA}`;
+    return {
+        cantidad: maximo,
+        aviso: `Pediste ${plural(pedidos)}, pero ${motivo}. Te dejamos ${plural(maximo)}; puedes cambiarlo.`
+    };
+}
+
 export function ajustarSeleccion(seleccion = [], cantidad = 0) {
     return { seleccion: seleccion.slice(0, cantidad), quitados: seleccion.slice(cantidad) };
 }
@@ -203,4 +260,55 @@ export function ajustarSeleccion(seleccion = [], cantidad = 0) {
 export function puedeAutocompletar(pasajero = {}) {
     const vacio = (texto) => !String(texto ?? '').trim();
     return Boolean(pasajero.autocompletado) || (vacio(pasajero.nombres) && vacio(pasajero.apellidos));
+}
+
+/* ----------------------------------------------------------------------
+   Cambio 12: el registro no pide cédula ni fecha de nacimiento. La primera
+   vez que compra, el comprador las completa en «Datos de los pasajeros»
+   (sección «Completa tus datos para tu boleto»); se guardan en su perfil
+   con completar_mis_datos() y las siguientes compras ya no las piden.
+   ---------------------------------------------------------------------- */
+
+/** Datos del comprador que se completan en la compra. */
+export const DATOS_DEL_COMPRADOR = ['cedula', 'fecha_nacimiento'];
+
+/**
+ * Qué hacer con el perfil del comprador antes de comprar.
+ *  - completarAqui: cédula y/o fecha que faltan (vacías): se piden en la compra.
+ *  - irAlPerfil: true si falta otra cosa que no se arregla aquí (una cédula
+ *    guardada que no es válida, nombres de una sola letra...): «Mi perfil».
+ * @returns {{completarAqui: string[], irAlPerfil: boolean}}
+ */
+export function planDatosComprador(perfil) {
+    if (!perfil) return { completarAqui: [], irAlPerfil: false };
+    const vacio = valor => !String(valor ?? '').trim();
+    const completarAqui = [];
+    if (vacio(perfil.cedula)) completarAqui.push('cedula');
+    if ('fecha_nacimiento' in perfil && !perfil.fecha_nacimiento) completarAqui.push('fecha_nacimiento');
+    const irAlPerfil = pendientesDelPerfil(perfil).some(campo => !completarAqui.includes(campo));
+    return { completarAqui, irAlPerfil };
+}
+
+/**
+ * Revisa la cédula y la fecha que completa el comprador (solo las que faltan),
+ * con las mismas reglas del perfil: cédula ecuatoriana válida y mayor de 18 años.
+ * @returns {{cedula?: string, fecha_nacimiento?: string}} vacío si está bien.
+ */
+export function revisarDatosComprador(valores = {}, faltan = DATOS_DEL_COMPRADOR, hoy = fechaHoyEcuador()) {
+    const errores = {};
+    if (faltan.includes('cedula')) errores.cedula = revisarCedula(valores.cedula);
+    if (faltan.includes('fecha_nacimiento')) errores.fecha_nacimiento = revisarFechaNacimiento(valores.fecha_nacimiento, hoy);
+    return Object.fromEntries(Object.entries(errores).filter(([, problema]) => problema));
+}
+
+/**
+ * El primer pasajero cuando viaja el comprador: su cédula (la del perfil o la
+ * que acaba de escribir) y su nombre y apellido.
+ */
+export function pasajeroDelComprador(perfil, cedulaEscrita = '') {
+    return {
+        cedula: limpiarTexto(perfil?.cedula) || limpiarTexto(cedulaEscrita),
+        nombres: limpiarTexto(perfil?.nombres),
+        apellidos: limpiarTexto(perfil?.apellidos)
+    };
 }

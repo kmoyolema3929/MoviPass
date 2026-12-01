@@ -3,6 +3,7 @@
 
 import { supabase } from './supabaseClient.js';
 import { exigirRoles } from './guardas.js';
+import { prepararSiguientePaso, revisarSiguientePaso } from './siguientePaso.js';
 import {
     mensajeErrorGrupo,
     normalizarNombreGrupo,
@@ -181,6 +182,7 @@ async function guardar(evento) {
         limpiarFormulario();
         await cargarGrupos();
         mostrarMensaje(texto, 'success');
+        void revisarSiguientePaso();
     } catch (error) {
         console.error('Error al guardar el grupo:', error);
         mostrarMensaje(mensajeErrorGrupo(error, 'guardar'), 'danger');
@@ -249,6 +251,7 @@ async function iniciar() {
     try {
         const rol = await exigirRoles(['cooperativa']);
         if (!rol) return;
+        void prepararSiguientePaso(rol); // cambio 12: aviso «¡Listo! Siguiente…» la primera vez
 
         cooperativa = await obtenerCooperativa();
 

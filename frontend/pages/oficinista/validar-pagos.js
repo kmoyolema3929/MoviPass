@@ -8,10 +8,15 @@ import { revisarMotivoRechazo } from '../../js/reglasCompra.js';
 import { esComprobanteNuevo, textoBus, textoPendientes } from '../../js/reglasOperacion.js';
 import { crearBoletoImpreso, datosBoleto } from '../../js/boletoImpreso.js';
 import { obtenerSesion } from '../../js/auth.js';
+import { marcaDelMarco } from '../../js/diseno.js';
+import { llegadasDeViajes } from '../../js/consultaBusqueda.js';
+import { detalleTarifa, nodoTarifa } from '../../js/tarifaPasajero.js';
 
+// Cambio 12 (corrección 2): viajes.precio es la tarifa normal; con
+// tipos_pasajero se muestra el tipo y el descuento de cada asiento.
 const COLUMNAS = `
-    id, comprador_id, metodo_pago, estado, total, comprobante_ruta, comprobante_subido_en, creado_en, vence_en,
-    viajes ( fecha, frecuencias ( origen, destino, hora ), buses ( placa, numero_interno ) ),
+    id, viaje_id, comprador_id, metodo_pago, estado, total, comprobante_ruta, comprobante_subido_en, creado_en, vence_en,
+    viajes ( fecha, precio, frecuencias ( origen, destino, hora ), buses ( placa, numero_interno ) ),
     boletos ( numero_asiento, pasajero_nombres, pasajero_apellidos, pasajero_cedula, tipo_pasajero, precio, estado, codigo )
 `;
 const TITULO = document.title;
@@ -24,9 +29,10 @@ let idsCooperativas = [];
 let cooperativas = [];
 let tipos = [];
 let compraARechazar = null;
+let compraEnVista = null; // la compra del comprobante abierto en la ventana
 let idsEnBandeja = new Set(); // compras pendientes de validación que ya se ven
 let recargaPendiente = null;
-let miId = null; // cambio 1: el oficinista también compra; su propia compra la valida otro oficinista
+let miId = null; // nadie valida su propia compra (cambio 12: el oficinista ya no compra; queda por seguridad)
 
 const METODOS = { deposito: 'Depósito', transferencia: 'Transferencia', efectivo: 'Efectivo' };
 
@@ -47,6 +53,31 @@ function boletosActivos(compra) {
     return (compra.boletos ?? [])
         .filter((b) => b.estado !== 'anulado')
         .sort((a, b) => a.numero_asiento - b.numero_asiento);
+}
+
+/** Tipo de pasajero y tarifa del asiento: «Tercera edad · $9.50 → $4.75 (50 %)». */
+function tarifaDe(boleto, compra) {
+    return detalleTarifa(boleto, { tipos, precioNormal: compra.viajes?.precio });
+}
+
+/**
+ * Pasajeros de la compra (en la tarjeta y en la ventana del comprobante):
+ * asiento, nombre, cédula y, debajo, el tipo de pasajero con su tarifa.
+ */
+function listaPasajeros(compra) {
+    const lista = elemento('ul', 'list-unstyled mb-0 mp-pasajeros');
+    boletosActivos(compra).forEach((b) => {
+        const li = elemento('li', 'mp-pasajeros__fila');
+        const quien = elemento('div', 'mp-pasajeros__quien');
+        quien.append(
+            elemento('span', 'badge text-bg-light border me-2', `Asiento ${b.numero_asiento}`),
+            elemento('span', 'fw-semibold me-2', `${b.pasajero_nombres} ${b.pasajero_apellidos}`),
+            elemento('span', 'small text-muted text-nowrap', `C.I. ${b.pasajero_cedula}`)
+        );
+        li.append(quien, nodoTarifa(tarifaDe(b, compra), 'mp-tarifa small'));
+        lista.appendChild(li);
+    });
+    return lista;
 }
 
 function haceCuanto(fechaISO) {
@@ -99,6 +130,9 @@ function dibujarPendientes(compras) {
 
     compras.forEach((compra) => {
         const tarjeta = elemento('div', 'card shadow-sm mb-3');
+        // Cambio 12: la campana lleva a esta compra (#compra-<id>).
+        tarjeta.id = `compra-${compra.id}`;
+        tarjeta.tabIndex = -1;
         const cuerpo = elemento('div', 'card-body');
 
         const cabecera = elemento('div', 'd-flex flex-wrap justify-content-between gap-2 mb-2');
@@ -115,19 +149,8 @@ function dibujarPendientes(compras) {
         );
         cabecera.append(izquierda, derecha);
 
-        const tabla = elemento('table', 'table table-sm mb-3');
-        const cuerpoTabla = elemento('tbody');
-        boletosActivos(compra).forEach((b) => {
-            const tr = elemento('tr');
-            tr.append(
-                elemento('td', '', `Asiento ${b.numero_asiento}`),
-                elemento('td', '', `${b.pasajero_nombres} ${b.pasajero_apellidos}`),
-                elemento('td', '', `C.I. ${b.pasajero_cedula}`),
-                elemento('td', 'text-end', dinero(b.precio))
-            );
-            cuerpoTabla.appendChild(tr);
-        });
-        tabla.appendChild(cuerpoTabla);
+        const tabla = listaPasajeros(compra);
+        tabla.classList.replace('mb-0', 'mb-3');
 
         const acciones = elemento('div', 'd-flex flex-wrap gap-2');
 
@@ -143,11 +166,11 @@ function dibujarPendientes(compras) {
         btnRechazar.type = 'button';
         btnRechazar.addEventListener('click', () => abrirRechazo(compra));
 
-        // Cambio 1: nadie aprueba ni rechaza su propia compra (la base también lo impide).
+        // Cambio 1: nadie aprueba ni rechaza su propia compra (la base también lo
+        // impide con compras_no_validar_propia). Cambio 12: solo los clientes
+        // compran, así que ya no puede darse; se deja por seguridad, sin textos.
         if (compra.comprador_id && compra.comprador_id === miId) {
-            izquierda.prepend(elemento('span', 'badge text-bg-secondary mb-1', 'Tu compra'));
-            acciones.append(btnVer, elemento('span', 'small text-muted align-self-center',
-                'La valida otro oficinista de tu cooperativa.'));
+            acciones.append(btnVer);
         } else {
             acciones.append(btnVer, btnAprobar, btnRechazar);
         }
@@ -196,8 +219,24 @@ async function verComprobante(compra, boton) {
 
         const contenido = $('contenidoComprobante');
         contenido.replaceChildren();
+        contenido.classList.remove('mp-comprobante--ampliado');
         $('montoComprobante').textContent = dinero(compra.total);
         $('viajeComprobante').textContent = descripcionViaje(compra);
+        const pasajeros = boletosActivos(compra);
+        $('detalleComprobante').textContent = [
+            METODOS[compra.metodo_pago] ?? compra.metodo_pago,
+            `${pasajeros.length === 1 ? 'Asiento' : 'Asientos'} ${pasajeros.map((b) => b.numero_asiento).join(', ')}`,
+            compra.comprobante_subido_en ? `subido ${haceCuanto(compra.comprobante_subido_en)}` : ''
+        ].filter(Boolean).join(' · ');
+        // Cambio 12: cada asiento con su tipo de pasajero y tarifa.
+        $('pasajerosComprobante').replaceChildren(listaPasajeros(compra));
+
+        // Aprobar o rechazar desde la misma ventana (nadie valida su propia compra).
+        compraEnVista = compra;
+        const propia = Boolean(compra.comprador_id && compra.comprador_id === miId);
+        $('btnAprobarModal').hidden = propia;
+        $('btnRechazarModal').hidden = propia;
+        $('btnAmpliar').hidden = true;
 
         if (compra.comprobante_ruta.toLowerCase().endsWith('.pdf')) {
             const marco = document.createElement('iframe');
@@ -211,8 +250,12 @@ async function verComprobante(compra, boton) {
             const imagen = document.createElement('img');
             imagen.src = data.signedUrl;
             imagen.alt = 'Comprobante de pago';
-            imagen.className = 'img-fluid';
+            imagen.className = 'mp-comprobante__imagen';
+            // Clic en la imagen o «Ampliar»: tamaño real (se recorre con scroll).
+            imagen.addEventListener('click', alternarAmpliado);
             contenido.appendChild(imagen);
+            ponerAmpliado(false);
+            $('btnAmpliar').hidden = false;
         }
 
         $('enlaceComprobante').href = data.signedUrl;
@@ -227,6 +270,36 @@ async function verComprobante(compra, boton) {
 
 $('modalComprobante').addEventListener('hidden.bs.modal', () => {
     $('contenidoComprobante').replaceChildren(); // se borra el enlace temporal
+    compraEnVista = null;
+});
+
+/* Imagen ampliable (cambio 12, revisión final) */
+function ponerAmpliado(ampliado) {
+    $('contenidoComprobante').classList.toggle('mp-comprobante--ampliado', ampliado);
+    const boton = $('btnAmpliar');
+    boton.setAttribute('aria-pressed', String(ampliado));
+    boton.querySelector('i').className = `bi bi-zoom-${ampliado ? 'out' : 'in'} me-1`;
+    boton.querySelector('span').textContent = ampliado ? 'Ajustar a la pantalla' : 'Ampliar';
+}
+
+function alternarAmpliado() {
+    ponerAmpliado(!$('contenidoComprobante').classList.contains('mp-comprobante--ampliado'));
+}
+
+$('btnAmpliar').addEventListener('click', alternarAmpliado);
+
+$('btnAprobarModal').addEventListener('click', async () => {
+    const compra = compraEnVista;
+    if (!compra) return;
+    modalComprobante.hide();
+    await aprobar(compra, $('btnAprobarModal'));
+});
+
+$('btnRechazarModal').addEventListener('click', () => {
+    const compra = compraEnVista;
+    if (!compra) return;
+    modalComprobante.hide();
+    abrirRechazo(compra);
 });
 
 /* ---------- Aprobar / rechazar ---------- */
@@ -243,7 +316,7 @@ async function aprobar(compra, boton) {
         const { error } = await supabase.rpc('aprobar_pago', { p_compra_id: compra.id });
         if (error) throw error;
 
-        mostrarAlerta('Pago aprobado. Los boletos con código QR fueron emitidos.', 'success');
+        mostrarAlerta('Pago aprobado. Los boletos con código QR fueron emitidos. La venta queda en «Historial de ventas» (canal Aplicación).', 'success');
         await mostrarEmitidos(compra);
     } catch (error) {
         console.error('Error al aprobar el pago:', error);
@@ -311,13 +384,19 @@ async function mostrarEmitidos(compra) {
         if (!data) return;
 
         const v = data.viajes;
+        // Cambio 12: llegada aproximada (sin la fila si la frecuencia no tiene duración).
+        const llegada = (await llegadasDeViajes([data.viaje_id])).get(data.viaje_id) ?? null;
         const datosViaje = {
             origen: v?.frecuencias?.origen,
             destino: v?.frecuencias?.destino,
             fecha: v?.fecha,
             hora: v?.frecuencias?.hora,
             bus: textoBus(v?.buses),
-            cooperativa: cooperativas[0]?.nombre ?? ''
+            precio: v?.precio, // tarifa normal: el boleto muestra el descuento
+            cooperativa: cooperativas[0]?.nombre ?? '',
+            llegada,
+            // Cambio 12: el boleto lo recibe el pasajero, con el logo y los colores de la cooperativa.
+            marca: marcaDelMarco()
         };
 
         contenedor.replaceChildren(...(data.boletos ?? [])
@@ -384,6 +463,25 @@ async function recargar() {
 
 $('btnActualizar').addEventListener('click', recargar);
 
+/**
+ * Cambio 12: el aviso de la campana lleva a validar-pagos.html#compra-<id>.
+ * Se resalta esa compra; si ya no está pendiente, se dice dónde buscarla.
+ */
+function irACompraDelEnlace() {
+    if (!window.location.hash.startsWith('#compra-')) return;
+    const tarjeta = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    if (!tarjeta) {
+        mostrarAlerta('Ese comprobante ya fue revisado. Búscalo en «Historial de ventas».', 'info');
+        return;
+    }
+    document.querySelectorAll('.mp-resaltado').forEach((t) => t.classList.remove('mp-resaltado'));
+    tarjeta.classList.add('mp-resaltado');
+    tarjeta.scrollIntoView({ block: 'start' });
+    tarjeta.focus({ preventScroll: true });
+}
+
+window.addEventListener('hashchange', irACompraDelEnlace);
+
 async function iniciar() {
     const rol = await exigirRoles(['oficinista']);
     if (!rol) return;
@@ -404,6 +502,7 @@ async function iniciar() {
         tipos = tarifas ?? [];
 
         await recargar();
+        irACompraDelEnlace();
         escucharComprobantes();
         setInterval(recargar, 60000); // respaldo si se corta el aviso en vivo
     } catch (error) {

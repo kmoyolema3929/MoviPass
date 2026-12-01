@@ -4,6 +4,7 @@
 // La base repite las reglas (validar_frecuencia y guardar_frecuencia).
 
 import { etiquetaCanton, textoComparable } from './lugares.js';
+import { llegadaAprox, minutosDeDuracion, minutosDesde, revisarDuracion } from './duracionViaje.js';
 
 /** El tipo 'compartida' de la base se muestra como "Con paradas". */
 export const TIPOS_FRECUENCIA = { directa: 'Directa', compartida: 'Con paradas' };
@@ -64,6 +65,11 @@ export function revisarFrecuencia(valores, paradas = []) {
 
     if (!/^\d{2}:\d{2}/.test(String(valores.hora ?? ''))) errores.hora = 'Escribe la hora de salida.';
 
+    // Cambio 12: duración del viaje (obligatoria en las frecuencias nuevas).
+    const duracion = minutosDeDuracion(valores.duracionHoras, valores.duracionMinutos);
+    const problemaDuracion = revisarDuracion(duracion, { obligatoria: !valores.id });
+    if (problemaDuracion) errores.duracion = problemaDuracion;
+
     const precio = Number(valores.precio);
     if (String(valores.precio ?? '').trim() === '' || !Number.isFinite(precio) || precio < 0) {
         errores.precio = 'Escribe un precio válido (0 o más).';
@@ -93,6 +99,11 @@ export function revisarFrecuencia(valores, paradas = []) {
             }
 
             if (!/^\d{2}:\d{2}/.test(String(parada.hora_estimada ?? ''))) problema.hora = 'Escribe la hora estimada.';
+            // Cambio 12: la parada va antes de la llegada estimada.
+            else if (!problemaDuracion && duracion && /^\d{2}:\d{2}/.test(String(valores.hora ?? ''))
+                && minutosDesde(valores.hora, parada.hora_estimada) >= duracion) {
+                problema.hora = `Después de la llegada aprox. (${llegadaAprox(valores.hora, duracion).hora}).`;
+            }
 
             vistas.add(lugar);
             return problema;
@@ -114,7 +125,9 @@ export function datosFrecuencia(valores) {
         numero_resolucion: String(valores.resolucion).trim().replace(/\s+/g, ' '),
         grupo_id: valores.grupoId,
         activa: valores.activa !== false && valores.activa !== 'false',
-        tipo: valores.tipo
+        tipo: valores.tipo,
+        // Cambio 12: en minutos; vacío al editar = se conserva la que tenía.
+        duracion_minutos: minutosDeDuracion(valores.duracionHoras, valores.duracionMinutos) ?? ''
     };
 }
 

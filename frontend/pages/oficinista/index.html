@@ -2,180 +2,111 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <!-- Oculta la página hasta que guardas.js compruebe la sesión -->
+    <script src="../../js/ocultarPagina.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../../img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="../../img/movipass.png" type="image/png" sizes="256x256">
     <title>Panel del oficinista - MoviPass</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../../css/movipass.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
-    <main class="container my-4 flex-grow-1">
-        <div class="mp-cabecera">
-            <div>
-                <h1>Hola, <span id="nombreOficinista">oficinista</span></h1>
-                <p>Atiendes en <strong id="nombreCoop">tu cooperativa</strong>.</p>
+
+    <!-- Cambio 12 (revisión final, parte 3): panel del oficinista con el estilo
+         del panel del gerente (panelOficinista.js e inicioOficinista.js). Los
+         avisos están solo en la campana del marco. -->
+    <main id="panelOficinista" class="container my-4 flex-grow-1 mp-gerente mp-oficinista" style="max-width: 1100px;" aria-busy="true">
+
+        <!-- 1. Encabezado: el oficinista, su cooperativa (logo y colores) y la fecha -->
+        <header class="mp-gerente__cabecera mp-franja-panel mb-3">
+            <div class="mp-franja-panel__izq">
+                <h1 id="franjaTitulo" class="h3 mb-1"><span class="mp-esqueleto d-inline-block" style="width: 12rem; height: 1.6rem;"></span></h1>
+                <p id="fechaHoy" class="mp-gerente__fecha mb-0"></p>
             </div>
-            <a href="vender.html" class="btn btn-primary btn-lg"><i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>Vender boletos</a>
+            <div class="mp-gerente__coop">
+                <span id="franjaLogo" class="mp-gerente__logo" aria-hidden="true"></span>
+                <div class="min-w-0">
+                    <p id="franjaUsuario" class="mp-gerente__nombre mb-0"><span class="mp-esqueleto d-inline-block" style="width: 9rem;"></span></p>
+                    <p id="franjaRol" class="mp-gerente__rol mb-0">Oficinista</p>
+                </div>
+            </div>
+        </header>
+
+        <div id="alertContainer" role="alert" aria-live="polite"></div>
+
+        <!-- 2. Acciones principales -->
+        <div class="mp-oficinista__acciones mb-4">
+            <a href="vender.html" class="btn btn-primary btn-lg mp-oficinista__vender">
+                <i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>Vender en ventanilla
+            </a>
+            <a href="validar-pagos.html" class="btn btn-outline-primary btn-lg">
+                <i class="bi bi-patch-check me-2" aria-hidden="true"></i>Validar pagos
+                <span id="badgePendientes" class="badge rounded-pill text-bg-danger ms-1 d-none" aria-live="polite"></span>
+            </a>
         </div>
 
-        <!-- Avisos (cambio 1) -->
-        <section id="avisosOficinista" class="mb-4" aria-label="Avisos" hidden>
-            <ul id="listaAvisosOficinista" class="list-unstyled mb-0 d-grid gap-2"></ul>
+        <!-- 3. Cifras de hoy -->
+        <section class="mb-4" aria-labelledby="tituloHoy">
+            <h2 id="tituloHoy" class="h5 mb-2"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Hoy</h2>
+            <div id="cifrasHoy" class="mp-gerente__cifras mp-cliente__cifras mp-oficinista__cifras">
+                <a id="cifraVentanilla" class="mp-cifra mp-gerente__cifra" href="historial.html?canal=OFICINA&amp;hoy=1">
+                    <span class="mp-gerente__cifra-icono"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span>
+                    <span class="mp-cifra__valor" data-valor><span class="mp-esqueleto d-inline-block" style="width: 4rem;"></span></span>
+                    <span class="mp-cifra__etiqueta">Ventas en ventanilla</span>
+                    <span class="small text-muted" data-detalle></span>
+                </a>
+                <!-- Cambio 12 (corrección 4): compras de la aplicación aprobadas hoy -->
+                <a id="cifraAplicacion" class="mp-cifra mp-gerente__cifra" href="historial.html?canal=APP&amp;hoy=1">
+                    <span class="mp-gerente__cifra-icono"><i class="bi bi-phone" aria-hidden="true"></i></span>
+                    <span class="mp-cifra__valor" data-valor><span class="mp-esqueleto d-inline-block" style="width: 4rem;"></span></span>
+                    <span class="mp-cifra__etiqueta">Ventas en la aplicación</span>
+                    <span class="small text-muted" data-detalle></span>
+                </a>
+                <a id="cifraComprobantes" class="mp-cifra mp-gerente__cifra" href="validar-pagos.html">
+                    <span class="mp-gerente__cifra-icono"><i class="bi bi-patch-check" aria-hidden="true"></i></span>
+                    <span class="mp-cifra__valor" data-valor><span class="mp-esqueleto d-inline-block" style="width: 4rem;"></span></span>
+                    <span class="mp-cifra__etiqueta">Comprobantes por aprobar</span>
+                    <span class="small text-muted" data-detalle></span>
+                </a>
+                <a id="cifraViajes" class="mp-cifra mp-gerente__cifra" href="despacho.html">
+                    <span class="mp-gerente__cifra-icono"><i class="bi bi-bus-front" aria-hidden="true"></i></span>
+                    <span class="mp-cifra__valor" data-valor><span class="mp-esqueleto d-inline-block" style="width: 4rem;"></span></span>
+                    <span class="mp-cifra__etiqueta">Viajes de hoy</span>
+                    <span class="small text-muted" data-detalle></span>
+                </a>
+                <a id="cifraEnRuta" class="mp-cifra mp-gerente__cifra" href="recaudacion-ruta.html">
+                    <span class="mp-gerente__cifra-icono"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+                    <span class="mp-cifra__valor" data-valor><span class="mp-esqueleto d-inline-block" style="width: 4rem;"></span></span>
+                    <span class="mp-cifra__etiqueta">Recaudado en ruta</span>
+                    <span class="small text-muted" data-detalle></span>
+                </a>
+            </div>
         </section>
 
-        <h2 class="h6 text-muted text-uppercase mb-2">Ventas</h2>
-        <div class="row g-3 mb-4">
-            <div class="col-sm-6 col-xl-3">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="validar-pagos.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-patch-check" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Validar pagos <span id="badgePendientes" class="badge rounded-pill text-bg-danger d-none" aria-live="polite"></span></h3>
-                    <p class="small text-muted mb-0">Revisa y aprueba los comprobantes que suben los clientes.</p>
+        <!-- 4. Viajes de hoy -->
+        <section class="mp-tarjeta mb-4" aria-labelledby="tituloViajesHoy">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <h2 id="tituloViajesHoy" class="h5 mb-0"><i class="bi bi-signpost-2 me-2" aria-hidden="true"></i>Viajes de hoy</h2>
+                <a class="small" href="despacho.html">Ver despacho<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
+            </div>
+            <ul id="listaViajesHoy" class="list-unstyled mb-0 mp-gerente__viajes">
+                <li class="mp-esqueleto mb-2" style="height: 2.5rem;"></li>
+                <li class="mp-esqueleto mb-2" style="height: 2.5rem;"></li>
+                <li class="mp-esqueleto" style="height: 2.5rem;"></li>
+            </ul>
+            <div id="sinViajesHoy" class="mp-vacio py-3" hidden>
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                <strong>No hay viajes para hoy</strong>
+                <a class="btn btn-primary btn-sm mt-2" href="../frecuencias/hoja-ruta.html">
+                    <i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>Ver hoja de ruta
                 </a>
             </div>
-            <div class="col-sm-6 col-xl-3">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="vender.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Vender en oficina</h3>
-                    <p class="small text-muted mb-0">Boletos en efectivo para quienes llegan a la ventanilla.</p>
-                </a>
-            </div>
-            <div class="col-sm-6 col-xl-3">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="historial.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Historial de ventas</h3>
-                    <p class="small text-muted mb-0">Ventas y pagos validados de tu cooperativa.</p>
-                </a>
-            </div>
-            <div class="col-sm-6 col-xl-3">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="recaudacion-ruta.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Recaudación en ruta</h3>
-                    <p class="small text-muted mb-0">Lo que cobró cada usuario bus en el camino, por viaje y en PDF.</p>
-                </a>
-            </div>
-        </div>
-
-        <h2 class="h6 text-muted text-uppercase mb-2">Operación</h2>
-        <div class="row g-3 mb-4">
-            <div class="col-sm-6 col-xl-4">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="despacho.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-send-check" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Despacho del día</h3>
-                    <p class="small text-muted mb-0">Habilita los viajes de hoy a cada usuario bus (chofer, controlador o dueño).</p>
-                </a>
-            </div>
-            <div class="col-sm-6 col-xl-4">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../frecuencias/gestor-frecuencias.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-signpost-split" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Frecuencias</h3>
-                    <p class="small text-muted mb-0">Crea, edita, ordena, activa o desactiva las frecuencias de tu cooperativa.</p>
-                </a>
-            </div>
-            <div class="col-sm-6 col-xl-4">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../frecuencias/hoja-ruta.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Hoja de ruta</h3>
-                    <p class="small text-muted mb-0">Rotación de los buses de cada grupo de bus y uso del retén.</p>
-                </a>
-            </div>
-        </div>
-
-        <!-- Cambio 1: el oficinista también compra para sí mismo -->
-        <h2 class="h6 text-muted text-uppercase mb-2">Mis viajes</h2>
-        <div class="row g-3">
-            <div class="col-sm-6 col-xl-4">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../cliente/buscar.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-ticket-detailed" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Comprar boletos</h3>
-                    <p class="small text-muted mb-0">Para ti, en cualquier cooperativa. Tu pago lo valida otro oficinista.</p>
-                </a>
-            </div>
-            <div class="col-sm-6 col-xl-4">
-                <a class="mp-tarjeta mp-tarjeta--enlace h-100" href="../compra/historial.html">
-                    <span class="mp-tarjeta__icono"><i class="bi bi-bag-check" aria-hidden="true"></i></span>
-                    <h3 class="h6 mb-1">Mis compras</h3>
-                    <p class="small text-muted mb-0">Tus boletos, pagos y códigos QR.</p>
-                </a>
-            </div>
-        </div>
+        </section>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module">
-        import { exigirRoles } from '../../js/guardas.js';
-        import { obtenerContextoGestion } from '../../js/contextoUsuario.js';
-        import { obtenerPerfilPropio } from '../../js/auth.js';
-        import { supabase } from '../../js/supabaseClient.js';
-        import { textoPendientes } from '../../js/reglasOperacion.js';
-        import { enlaceAviso, primerNombre } from '../../js/menus.js';
-
-        const $ = id => document.getElementById(id);
-
-        function el(etiqueta, clase, texto) {
-            const e = document.createElement(etiqueta);
-            if (clase) e.className = clase;
-            if (texto !== undefined) e.textContent = texto;
-            return e;
-        }
-
-        // Comprobantes por revisar de su cooperativa, sin contar los suyos (los valida otro oficinista).
-        async function contarPendientes(ids, miId) {
-            if (ids.length === 0) return;
-            let consulta = supabase
-                .from('compras')
-                .select('id', { count: 'exact', head: true })
-                .eq('estado', 'pendiente_validacion')
-                .in('cooperativa_id', ids);
-            if (miId) consulta = consulta.neq('comprador_id', miId);
-            const { count, error } = await consulta;
-            if (error) throw error;
-            const badge = $('badgePendientes');
-            badge.textContent = String(count ?? 0);
-            badge.title = textoPendientes(count);
-            badge.classList.toggle('d-none', !count);
-        }
-
-        async function cargarAvisos() {
-            const { data, error } = await supabase.rpc('mis_avisos');
-            if (error) throw error;
-            const avisos = (data ?? []).filter(a => a.codigo !== 'comprobantes_por_aprobar'); // ya está en la tarjeta
-            const clases = { danger: 'mp-aviso--peligro', warning: 'mp-aviso--aviso', info: 'mp-aviso--info' };
-            $('listaAvisosOficinista').replaceChildren(...avisos.map(a => {
-                const li = el('li', `mp-aviso align-items-center ${clases[a.nivel] ?? 'mp-aviso--info'}`);
-                li.appendChild(el('span', 'flex-grow-1', a.mensaje));
-                const ruta = enlaceAviso(a.codigo, 'oficinista');
-                if (ruta) {
-                    const ir = el('a', 'btn btn-sm btn-light border', 'Ver');
-                    ir.href = `../${ruta}`;
-                    li.appendChild(ir);
-                }
-                return li;
-            }));
-            $('avisosOficinista').hidden = avisos.length === 0;
-        }
-
-        async function iniciar() {
-            // Solo el oficinista puede ver esta página. guardas.js arma el marco y conecta «Cerrar sesión».
-            const rol = await exigirRoles(['oficinista']);
-            if (!rol) return;
-
-            try {
-                const [perfil, { cooperativas }] = await Promise.all([obtenerPerfilPropio(), obtenerContextoGestion()]);
-                $('nombreOficinista').textContent = primerNombre(perfil, perfil?.correo);
-                const cooperativa = cooperativas[0];
-                if (cooperativa?.nombre) $('nombreCoop').textContent = cooperativa.nombre;
-
-                await Promise.all([
-                    contarPendientes(cooperativas.map(c => c.id), perfil?.id),
-                    cargarAvisos().catch(error => console.warn('No se pudieron cargar los avisos:', error))
-                ]);
-            } catch (error) {
-                console.error('No se pudo cargar la cooperativa del oficinista:', error);
-                // La página sigue funcionando; cada módulo mostrará su propio aviso.
-            }
-        }
-
-        iniciar();
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="../../js/inicioOficinista.js"></script>
 </body>
 </html>

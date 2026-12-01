@@ -13,14 +13,20 @@ import { exigirRoles } from './guardas.js';
 import { mostrarAlerta } from './alertas.js';
 import { asignarCuentaExistente, crearCuentaPersonal, obtenerMiCooperativa } from './cuentasPersonal.js';
 import {
-    limpiar, mensajeErrorCuenta, mensajeErrorPersonal, revisarCuentaExistente, revisarPersona, revisarUbicacion
+    limpiar, mensajeCuentaCreada, mensajeErrorCuenta, mensajeErrorPersonal, revisarCuentaExistente, revisarGerenteNuevo,
+    revisarPersona, revisarUbicacion
 } from './personal.js';
+import { obtenerSesion } from './auth.js';
 import { fechaMaximaNacimiento } from './reglasCuenta.js';
-import { limpiarAlEscribir, mostrarErrores, soloDigitos } from './formularios.js';
+import { limpiarAlEscribir, mostrarErrores, soloDigitos, validarEnVivo } from './formularios.js';
 import { prepararContrasenaTemporal } from './campoContrasenaTemporal.js';
+import { iniciales } from './marcaCooperativa.js';
+import { urlFotoPerfil } from './diseno.js';
+import { abrirVentanaEstado } from './ventanaEstado.js';
+import { prepararSiguientePaso, revisarSiguientePaso } from './siguientePaso.js';
 import {
-    TIPOS_PERSONAL, camposDelFormulario, detallePersonal, filtrarPersonal, pendientePersonal, resumenPersonal,
-    tipoDesdeUrl, tituloFormulario, unirPersonal
+    TIPOS_PERSONAL, accionesPersonal, camposDelFormulario, detallePersonal, filtrarPersonal, pendientePersonal, resumenPersonal,
+    formularioDesdeHash, tipoDesdeUrl, tituloFormulario, unirPersonal
 } from './reglasPersonal.js';
 
 const $ = id => document.getElementById(id);
@@ -38,10 +44,13 @@ const campos = {
 const clave = prepararContrasenaTemporal(campos.password);
 
 let cooperativaId = null;
+let miId = null;
+let fotos = new Map();
 let personal = [];
 let modo = 'nuevo-oficinista';
 let editando = null;
 let ocupado = false;
+let enVivo = null; // validación en vivo (cambio 12)
 
 /* ---------- Lista ---------- */
 
@@ -50,6 +59,46 @@ function el(etiqueta, clase = '', texto) {
     if (clase) e.className = clase;
     if (texto !== undefined) e.textContent = texto;
     return e;
+}
+
+/** Foto de la persona (o sus iniciales). Decorativa: el nombre va al lado. */
+function avatar(p, nombre) {
+    const caja = el('span', 'mp-avatar mp-avatar--sm');
+    caja.setAttribute('aria-hidden', 'true');
+    const texto = iniciales(nombre);
+    const url = fotos.get(p.id);
+    if (url) {
+        const img = el('img');
+        img.alt = '';
+        img.addEventListener('error', () => { caja.textContent = texto; }, { once: true });
+        img.src = url;
+        caja.appendChild(img);
+    } else {
+        caja.textContent = texto;
+    }
+    return caja;
+}
+
+/**
+ * URLs firmadas de las fotos del personal (id -> url). Son opcionales: si
+ * fallan, la tabla se queda con las iniciales.
+ */
+async function cargarFotos() {
+    try {
+        const { data, error } = await supabase.rpc('fotos_de_mi_personal', { p_cooperativa_id: cooperativaId });
+        if (error) throw error;
+        const pares = await Promise.all((data ?? []).map(async f => {
+            try {
+                return [f.perfil_id, await urlFotoPerfil(f.foto_ruta)];
+            } catch {
+                return null;
+            }
+        }));
+        fotos = new Map(pares.filter(Boolean));
+        dibujar();
+    } catch (error) {
+        console.warn('No se pudieron cargar las fotos del personal:', error);
+    }
 }
 
 function celda(texto, etiqueta, clase = '') {
@@ -97,8 +146,12 @@ function dibujar() {
         const nombre = `${p.nombres} ${p.apellidos}`.trim();
         if (p.estado !== 'activo') tr.className = 'table-secondary';
 
-        const tdNombre = celda(nombre, 'Nombre', 'fw-semibold text-break');
-        tdNombre.appendChild(el('div', 'small text-muted fw-normal', p.cedula));
+        const tdNombre = celda('', 'Nombre');
+        const textos = el('div', 'min-w-0');
+        textos.append(el('div', 'fw-semibold text-break', nombre), el('div', 'small text-muted', p.cedula));
+        const fila = el('div', 'd-flex align-items-center gap-2');
+        fila.append(avatar(p, nombre), textos);
+        tdNombre.appendChild(fila);
 
         const tdDetalle = celda(detallePersonal(p), 'Ubicación o función', 'text-break');
         const pendiente = pendientePersonal(p);
@@ -114,17 +167,25 @@ function dibujar() {
             p.estado === 'activo' ? 'Activo' : 'Suspendido'));
 
         const acciones = el('div', 'd-flex flex-wrap gap-1 justify-content-end');
-        const quitar = boton('Quitar', 'btn-outline-danger', () => void quitarPersona(p), `Quitar a ${nombre}`);
-        if (p.tipo === 'bus' && p.buses) {
-            quitar.disabled = true;
-            quitar.title = `Está asignado al bus ${p.buses}. Cámbialo primero en Buses.`;
+        // Cambio 12: a los gerentes (y a sí mismo) no los edita, suspende ni quita.
+        const permitido = accionesPersonal(p, miId);
+        if (permitido.nota) acciones.appendChild(el('span', 'small text-muted', permitido.nota));
+        if (permitido.editar) {
+            acciones.appendChild(boton('Editar', 'btn-outline-primary',
+                () => abrirFormulario(p.tipo === 'bus' ? 'editar-bus' : 'editar-oficinista', p), `Editar a ${nombre}`));
         }
-        acciones.append(
-            boton('Editar', 'btn-outline-primary', () => abrirFormulario(p.tipo === 'bus' ? 'editar-bus' : 'editar-oficinista', p), `Editar a ${nombre}`),
-            boton(p.estado === 'activo' ? 'Suspender' : 'Activar', p.estado === 'activo' ? 'btn-outline-warning' : 'btn-outline-success',
-                () => void cambiarEstado(p), `${p.estado === 'activo' ? 'Suspender' : 'Activar'} a ${nombre}`),
-            quitar
-        );
+        if (permitido.estado) {
+            acciones.appendChild(boton(p.estado === 'activo' ? 'Suspender' : 'Activar', p.estado === 'activo' ? 'btn-outline-warning' : 'btn-outline-success',
+                () => void cambiarEstado(p), `${p.estado === 'activo' ? 'Suspender' : 'Activar'} a ${nombre}`));
+        }
+        if (permitido.quitar) {
+            const quitar = boton('Quitar', 'btn-outline-danger', () => void quitarPersona(p), `Quitar a ${nombre}`);
+            if (p.tipo === 'bus' && p.buses) {
+                quitar.disabled = true;
+                quitar.title = `Está asignado al bus ${p.buses}. Cámbialo primero en Buses.`;
+            }
+            acciones.appendChild(quitar);
+        }
         const tdAcciones = celda('', 'Acciones', 'text-end');
         tdAcciones.appendChild(acciones);
 
@@ -135,16 +196,19 @@ function dibujar() {
 }
 
 async function cargar() {
-    const [ofi, bus] = await Promise.all([
+    const [ofi, bus, ger] = await Promise.all([
         supabase.rpc('obtener_oficinistas_de_cooperativa', { p_cooperativa_id: cooperativaId }),
-        supabase.rpc('obtener_usuarios_bus_de_cooperativa', { p_cooperativa_id: cooperativaId })
+        supabase.rpc('obtener_usuarios_bus_de_cooperativa', { p_cooperativa_id: cooperativaId }),
+        supabase.rpc('obtener_gerentes_de_cooperativa', { p_cooperativa_id: cooperativaId })
     ]);
     if (ofi.error) throw ofi.error;
     if (bus.error) throw bus.error;
+    if (ger.error) throw ger.error;
 
-    personal = unirPersonal(ofi.data, bus.data);
+    personal = unirPersonal(ofi.data, bus.data, ger.data);
     pintarResumen();
     dibujar();
+    void cargarFotos();
 }
 
 async function recargar() {
@@ -164,10 +228,12 @@ function aplicarModo() {
         grupo.hidden = !visibles.includes(grupo.dataset.grupo);
     });
     $('notaExistente').hidden = modo !== 'existente';
+    $('notaGerente').hidden = modo !== 'nuevo-gerente';
     $('tituloPersonal').textContent = tituloFormulario(modo, editando);
     btnGuardar.textContent = modo.startsWith('editar') ? 'Guardar cambios'
         : modo === 'existente' ? 'Asignar cuenta'
-            : modo === 'nuevo-bus' ? 'Crear usuario bus' : 'Crear oficinista';
+            : modo === 'nuevo-bus' ? 'Crear usuario bus'
+                : modo === 'nuevo-gerente' ? 'Crear gerente' : 'Crear oficinista';
 }
 
 function abrirFormulario(nuevoModo, persona = null) {
@@ -177,6 +243,7 @@ function abrirFormulario(nuevoModo, persona = null) {
     editando = persona;
     form.reset();
     clave.reiniciar();
+    enVivo?.reiniciar();
     mostrarErrores(form, {});
     errorPersonal.classList.add('d-none');
 
@@ -198,6 +265,8 @@ const valores = () => Object.fromEntries(Object.entries(campos).map(([k, c]) => 
 /** Errores del formulario según lo que se hace (solo de los campos que se ven). */
 function revisar(datos) {
     switch (modo) {
+        case 'nuevo-gerente':
+            return revisarGerenteNuevo(datos);
         case 'nuevo-oficinista': {
             const errores = revisarPersona({ ...datos, telefono: '' });
             const ubicacion = revisarUbicacion(datos.ubicacion);
@@ -219,9 +288,24 @@ function revisar(datos) {
 }
 
 async function guardar(datos) {
+    // Cambio 12: otro gerente de la cooperativa, con lo mínimo y contraseña
+    // temporal; la cédula y la fecha las completa él en su primer ingreso.
+    // Cambio 12: las cuentas nuevas quedan con el correo ya confirmado
+    // (confirmar_correo_personal); el mensaje muestra el correo bien visible.
+    if (modo === 'nuevo-gerente') {
+        const creada = await crearCuentaPersonal({
+            datos, cooperativaId, rol: 'cooperativa', temporal: true
+        });
+        return mensajeCuentaCreada({
+            ...creada,
+            inicio: '¡Gerente creado!',
+            extra: 'En su primer ingreso cambiará la contraseña y completará su cédula y fecha de nacimiento.'
+        });
+    }
+
     if (modo === 'nuevo-oficinista' || modo === 'nuevo-bus') {
         const bus = modo === 'nuevo-bus';
-        const { avisoTemporal } = await crearCuentaPersonal({
+        const creada = await crearCuentaPersonal({
             datos: bus ? datos : { ...datos, telefono: '' },
             cooperativaId,
             rol: bus ? 'bus' : 'oficinista',
@@ -229,8 +313,11 @@ async function guardar(datos) {
             funcion: bus ? datos.funcion : null,
             temporal: true
         });
-        return avisoTemporal || `¡${bus ? 'Usuario bus' : 'Oficinista'} creado! Le llegará un código a su correo: entra con ese código y la contraseña temporal.` +
-            (bus ? ' Ya puedes asignarlo a un bus en Buses.' : '');
+        return mensajeCuentaCreada({
+            ...creada,
+            inicio: `¡${bus ? 'Usuario bus' : 'Oficinista'} creado!`,
+            extra: bus ? 'Ya puedes asignarlo a un bus en Buses.' : ''
+        });
     }
 
     if (modo === 'existente') {
@@ -282,8 +369,14 @@ form.addEventListener('submit', async (evento) => {
     try {
         const mensaje = await guardar(datos);
         modal.hide();
-        mostrarAlerta(mensaje, /no se pudo/i.test(mensaje) ? 'warning' : 'success');
+        if (typeof mensaje === 'string') {
+            mostrarAlerta(mensaje, /no se pudo/i.test(mensaje) ? 'warning' : 'success');
+        } else {
+            // Cuenta nueva: se queda en pantalla hasta cerrarla (hay que entregar el correo).
+            mostrarAlerta(mensaje.texto, mensaje.tipo, { destacado: mensaje.destacado, duracion: 0 });
+        }
         await recargar();
+        void revisarSiguientePaso(); // cambio 12: paso «Personal» de la configuración
     } catch (error) {
         console.error('No se pudo guardar:', error);
         errorPersonal.textContent = modo.startsWith('nuevo') ? mensajeErrorCuenta(error) : mensajeErrorPersonal(error);
@@ -299,19 +392,35 @@ campos.tipo.addEventListener('change', aplicarModo);
 
 /* ---------- Suspender y quitar ---------- */
 
+// Cambio 12: la misma ventana y la misma función de la base que usa el
+// superadministrador (cambiar_estado_cuenta), con motivo al suspender.
 async function cambiarEstado(p) {
     if (ocupado) return;
-    const nuevo = p.estado === 'activo' ? 'suspendido' : 'activo';
+    const suspender = p.estado === 'activo';
     const nombre = `${p.nombres} ${p.apellidos}`.trim();
-    if (!confirm(`¿${nuevo === 'activo' ? 'Activar' : 'Suspender'} a ${nombre}?${nuevo === 'suspendido' ? ' No podrá entrar a MoviPass hasta que lo actives.' : ''}`)) return;
 
     ocupado = true;
     try {
-        const { error } = await supabase.rpc(p.tipo === 'bus' ? 'cambiar_estado_usuario_bus' : 'cambiar_estado_oficinista',
-            { p_perfil_id: p.id, p_estado: nuevo });
-        if (error) throw error;
-        mostrarAlerta('Estado actualizado.', 'success');
+        const hecho = await abrirVentanaEstado({
+            accion: suspender ? 'suspender' : 'activar',
+            titulo: suspender ? 'Suspender cuenta' : 'Activar cuenta',
+            datos: [['Nombre', nombre], ['Tipo', TIPOS_PERSONAL[p.tipo]], ['Cédula', p.cedula]],
+            avisos: suspender
+                ? ['No podrá entrar a MoviPass hasta que lo actives. Si tiene la sesión abierta, se cerrará en su siguiente acción.']
+                : [],
+            accionError: suspender ? 'suspender la cuenta' : 'activar la cuenta',
+            alConfirmar: async motivo => {
+                const { error } = await supabase.rpc('cambiar_estado_cuenta', {
+                    p_usuario_id: p.id, p_estado: suspender ? 'suspendido' : 'activo', p_motivo: motivo
+                });
+                if (error) throw error;
+            }
+        });
+        if (!hecho) return;
+        mostrarAlerta(`La cuenta de ${nombre} ${suspender ? 'quedó suspendida' : 'está activa otra vez'}.`, 'success');
         await recargar();
+        // Activar a un oficinista o usuario bus puede completar el paso «Personal».
+        if (!suspender) void revisarSiguientePaso();
     } catch (error) {
         mostrarAlerta(mensajeErrorPersonal(error), 'danger');
     } finally {
@@ -344,6 +453,8 @@ limpiarAlEscribir(form);
 campos.fecha_nacimiento.max = fechaMaximaNacimiento();
 soloDigitos(campos.cedula);
 soloDigitos(campos.telefono);
+// Cambio 12: cada error junto a su campo al salir de él (las mismas reglas del envío).
+enVivo = validarEnVivo(form, () => revisar(valores()));
 document.querySelectorAll('[data-nuevo]').forEach(b => b.addEventListener('click', () => abrirFormulario(b.dataset.nuevo)));
 $('buscarPersonal').addEventListener('input', dibujar);
 for (const id of ['filtroTipo', 'filtroFuncion', 'filtroEstado']) $(id).addEventListener('change', dibujar);
@@ -353,13 +464,19 @@ $('filtroTipo').value = tipoDesdeUrl(window.location.search);
 
 const rol = await exigirRoles(['cooperativa']);
 if (rol) {
+    void prepararSiguientePaso(rol); // cambio 12: aviso «¡Listo! Siguiente…» la primera vez
     try {
         cooperativaId = await obtenerMiCooperativa();
+        miId = (await obtenerSesion())?.user?.id ?? null;
         if (!cooperativaId) {
             filaVacia('Tu cuenta no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
         } else {
             document.querySelectorAll('[data-nuevo]').forEach(b => { b.disabled = false; });
             await cargar();
+            // Cambio 12: desde «Configura tu cooperativa» (personal.html#nuevo-oficinista
+            // o #nuevo-bus) se abre ese formulario.
+            const formulario = formularioDesdeHash(window.location.hash);
+            if (formulario) abrirFormulario(formulario);
         }
     } catch (error) {
         console.error('No se pudo cargar el personal:', error);

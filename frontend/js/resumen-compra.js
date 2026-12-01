@@ -5,16 +5,108 @@ import { mostrarAlerta } from './alertas.js';
 import { dinero, formatearFecha, formatearHora } from './validaciones.js';
 import { ponerOpciones } from './combos.js';
 import {
-    LIMITES_COMPRA, pasajeroParaEnviar, puedeAutocompletar, resumenCobro, revisarPasajero
+    LIMITES_COMPRA, pasajeroDelComprador, pasajeroParaEnviar, planDatosComprador, puedeAutocompletar,
+    resumenCobro, revisarDatosComprador, revisarPasajero
 } from './reglasCompra.js';
-import { revisarCedula } from './reglasCuenta.js';
+import { fechaMaximaNacimiento, limpiarTexto, revisarCedula } from './reglasCuenta.js';
+import { RUTA_PERFIL, obtenerPerfilPropio } from './auth.js';
 import { textoBus } from './reglasOperacion.js';
 import { mensajeErrorBase } from './erroresBase.js';
+import { mostrarMarcaViaje } from './marcaViaje.js';
+import { MENSAJE_SIN_METODOS, metodosDisponibles } from './reglasCuentaPago.js';
 
 const $ = (id) => document.getElementById(id);
 
 let borrador = null;
 const datos = new Map();
+
+/* ---------- Cambio 12: datos del comprador ---------- */
+
+let perfil = null;
+let faltan = []; // 'cedula' y/o 'fecha_nacimiento' que se piden en esta compra
+
+/** Muestra «Completa tus datos para tu boleto» con los campos que faltan. */
+function prepararCompletarDatos() {
+    $('completarDatos').hidden = faltan.length === 0;
+    $('grupoMiCedula').hidden = !faltan.includes('cedula');
+    $('grupoMiFecha').hidden = !faltan.includes('fecha_nacimiento');
+    $('miFechaNacimiento').max = fechaMaximaNacimiento();
+
+    $('miCedula').addEventListener('input', () => {
+        $('miCedula').value = $('miCedula').value.replace(/\D/g, '');
+        marcarCampo('miCedula', '');
+        // Si viaja él, su cédula también va en el primer pasajero.
+        if ($('viajoYo')?.checked) ponerComprador(true);
+    });
+    $('miFechaNacimiento').addEventListener('input', () => marcarCampo('miFechaNacimiento', ''));
+}
+
+/** Valores que escribió el comprador en la sección. */
+function datosEscritos() {
+    return { cedula: limpiarTexto($('miCedula').value), fecha_nacimiento: $('miFechaNacimiento').value };
+}
+
+function validarDatosComprador() {
+    if (faltan.length === 0) return true;
+    const errores = revisarDatosComprador(datosEscritos(), faltan);
+    marcarCampo('miCedula', errores.cedula ?? '');
+    marcarCampo('miFechaNacimiento', errores.fecha_nacimiento ?? '');
+    const primero = errores.cedula ? $('miCedula') : errores.fecha_nacimiento ? $('miFechaNacimiento') : null;
+    primero?.focus();
+    return !primero;
+}
+
+/** Guarda la cédula y la fecha en el perfil (solo la primera vez). */
+async function guardarDatosComprador() {
+    if (faltan.length === 0) return true;
+    const { cedula, fecha_nacimiento: fecha } = datosEscritos();
+    const { data, error } = await supabase.rpc('completar_mis_datos', {
+        p_cedula: faltan.includes('cedula') ? cedula : null,
+        p_fecha_nacimiento: faltan.includes('fecha_nacimiento') ? fecha : null,
+    });
+
+    if (error) {
+        const mensaje = mensajeErrorBase(error, 'guardar tus datos');
+        // Cédula repetida o no válida: junto a la cédula; lo demás, arriba.
+        if (/cédula/i.test(mensaje) && faltan.includes('cedula')) {
+            marcarCampo('miCedula', mensaje);
+            $('miCedula').focus();
+        } else if (/nacimiento|edad|años/i.test(mensaje) && faltan.includes('fecha_nacimiento')) {
+            marcarCampo('miFechaNacimiento', mensaje);
+            $('miFechaNacimiento').focus();
+        } else {
+            mostrarAlerta(mensaje, 'danger');
+        }
+        return false;
+    }
+
+    perfil = { ...perfil, cedula: data?.cedula ?? cedula, fecha_nacimiento: data?.fecha_nacimiento ?? fecha };
+    faltan = [];
+    $('completarDatos').hidden = true;
+    return true;
+}
+
+/**
+ * «Viajo yo en este asiento» (primer pasajero): su cédula y su nombre.
+ * Al quitarlo se vacían los datos que se habían puesto solos.
+ */
+function ponerComprador(viaja) {
+    const numero = borrador.asientos[0];
+    const d = datos.get(numero);
+    const propio = pasajeroDelComprador(perfil, $('miCedula').value);
+    const campos = ['cedula', 'nombres', 'apellidos'];
+
+    if (viaja) {
+        campos.forEach((campo) => { d[campo] = propio[campo]; });
+    } else if (campos.every((campo) => limpiarTexto(d[campo]) === propio[campo])) {
+        campos.forEach((campo) => { d[campo] = ''; });
+    }
+    d.autocompletado = false;
+    campos.forEach((campo) => {
+        $(`${campo}-${numero}`).value = d[campo];
+        marcarCampo(`${campo}-${numero}`, '');
+    });
+}
 
 /** Resumen del cobro con la tarifa de cada pasajero (igual que la base). */
 function resumenActual() {
@@ -59,6 +151,9 @@ function renderizarViaje() {
     $('horaViaje').textContent = formatearHora(viaje.hora);
     $('busViaje').textContent = `${textoBus({ numero_interno: viaje.busNumero, placa: viaje.busPlaca })} · ${viaje.tipoBus}`;
     $('cooperativaViaje').textContent = viaje.cooperativaNombre;
+    // Cambio 12: la marca llega en el borrador desde la selección de asientos
+    // (detalle_viaje_publico). Un borrador antiguo sin ella muestra solo el nombre.
+    mostrarMarcaViaje($('marcaViaje'), viaje.cooperativa ?? { nombre: viaje.cooperativaNombre });
 }
 
 function crearCampo(etiqueta, id, atributos = {}) {
@@ -153,11 +248,34 @@ function dibujarPasajeros() {
         });
         colTipo.append(labelTipo, selectTipo);
 
+        // Cambio 12: el primer pasajero es el comprador si viaja él (marcado al inicio).
+        let viajoYo = null;
+        if (indice === 0) {
+            const caja = document.createElement('div');
+            caja.className = 'form-check mb-2';
+            viajoYo = document.createElement('input');
+            viajoYo.className = 'form-check-input';
+            viajoYo.type = 'checkbox';
+            viajoYo.id = 'viajoYo';
+            viajoYo.checked = true;
+            const etiquetaYo = document.createElement('label');
+            etiquetaYo.className = 'form-check-label small';
+            etiquetaYo.htmlFor = 'viajoYo';
+            etiquetaYo.textContent = 'Viajo yo en este asiento (uso mis datos)';
+            caja.append(viajoYo, etiquetaYo);
+            tarjeta.appendChild(caja);
+            viajoYo.addEventListener('change', () => ponerComprador(viajoYo.checked));
+        }
+
         cedula.input.addEventListener('input', () => {
             cedula.input.value = cedula.input.value.replace(/\D/g, '');
             d.cedula = cedula.input.value;
             cedula.input.classList.remove('is-invalid');
             ayuda.textContent = '';
+            // Si escribe otra cédula, este asiento ya no es el suyo.
+            if (viajoYo?.checked && d.cedula !== pasajeroDelComprador(perfil, $('miCedula').value).cedula) {
+                viajoYo.checked = false;
+            }
             autocompletar(numero, { nombres: nombres.input, apellidos: apellidos.input, ayuda });
         });
 
@@ -179,7 +297,8 @@ function dibujarPasajeros() {
         });
 
         fila.append(cedula.col, colTipo, nombres.col, apellidos.col);
-        tarjeta.append(leyenda, fila);
+        tarjeta.prepend(leyenda);
+        tarjeta.append(fila);
         contenedor.appendChild(tarjeta);
     });
 }
@@ -230,6 +349,40 @@ function validarPasajeros() {
     return !primerError;
 }
 
+/* ---------- Cambio 12: solo las formas de pago que se pueden usar ---------- */
+
+let sinFormaDePago = false;
+
+/**
+ * Transferencia y depósito van a la cuenta de la cooperativa: si no la
+ * registró, no se muestran, se explica por qué y no se puede continuar
+ * (la base también lo rechaza en crear_compra_cliente()).
+ */
+async function prepararMetodosPago() {
+    let respuesta = null;
+    try {
+        const { data, error } = await supabase.rpc('metodos_pago_de_viaje', { p_viaje_id: borrador.viaje.id });
+        if (error) throw error;
+        respuesta = data;
+    } catch (error) {
+        // Sin la migración o sin conexión: se ofrecen las dos y la base revisa al reservar.
+        console.warn('No se pudieron leer las formas de pago del viaje:', error);
+    }
+
+    const { metodos, sinCuenta } = metodosDisponibles(respuesta);
+    document.querySelectorAll('input[name="metodoPago"]').forEach((radio) => {
+        const disponible = metodos.includes(radio.value);
+        radio.closest('.form-check').hidden = !disponible;
+        radio.disabled = !disponible;
+        if (!disponible) radio.checked = false;
+    });
+
+    sinFormaDePago = sinCuenta;
+    $('textoMetodosPago').textContent = sinCuenta ? MENSAJE_SIN_METODOS : '';
+    $('avisoMetodosPago').hidden = !sinCuenta;
+    $('btnContinuarPago').disabled = sinCuenta;
+}
+
 function metodoElegido() {
     const metodo = document.querySelector('input[name="metodoPago"]:checked')?.value ?? '';
     const aviso = $('errorMetodoPago');
@@ -246,16 +399,18 @@ let reservando = false;
 async function confirmarCompra(evento) {
     evento.preventDefault();
 
-    if (reservando) return;
+    if (reservando || sinFormaDePago) return;
 
     const metodo = metodoElegido();
     const pasajerosValidos = validarPasajeros();
+    // Va al final para que el foco quede en la sección de arriba si falla.
+    const datosValidos = validarDatosComprador();
 
     if (!metodo) {
-        if (pasajerosValidos) document.querySelector('input[name="metodoPago"]')?.focus();
+        if (pasajerosValidos && datosValidos) document.querySelector('input[name="metodoPago"]')?.focus();
         return;
     }
-    if (!pasajerosValidos) return;
+    if (!pasajerosValidos || !datosValidos) return;
 
     const pasajeros = borrador.asientos.map((numero) => pasajeroParaEnviar(numero, datos.get(numero)));
 
@@ -267,6 +422,14 @@ async function confirmarCompra(evento) {
     boton.textContent = 'Reservando asientos...';
 
     try {
+        // Cambio 12: primero se guardan su cédula y su fecha (solo la primera vez).
+        if (!(await guardarDatosComprador())) {
+            boton.textContent = textoOriginal;
+            boton.disabled = false;
+            reservando = false;
+            return;
+        }
+
         const { data, error } = await supabase.rpc('crear_compra_cliente', {
             p_viaje_id: borrador.viaje.id,
             p_metodo: metodo,
@@ -297,9 +460,27 @@ async function confirmarCompra(evento) {
 }
 
 async function iniciar() {
-    // Cambio 1: el cliente y el personal (para sí mismos).
-    const rol = await exigirRoles(ROLES_COMPRADORES, undefined, undefined, { exigirPerfilCompleto: true });
+    // Cambio 12: solo el cliente compra (ROLES_COMPRADORES).
+    const rol = await exigirRoles(ROLES_COMPRADORES);
     if (!rol) return;
+
+    // Cambio 12: la cédula y la fecha que falten se completan aquí. Si falta
+    // otra cosa que no se arregla aquí (por ejemplo, una cédula guardada que no
+    // es válida), se va a «Mi perfil» y se vuelve, como antes.
+    try {
+        perfil = await obtenerPerfilPropio();
+    } catch (error) {
+        console.error('No se pudo leer tu perfil:', error);
+    }
+    const plan = planDatosComprador(perfil);
+    if (plan.irAlPerfil) {
+        const url = new URL(RUTA_PERFIL);
+        url.searchParams.set('completar', '1');
+        url.searchParams.set('volver', window.location.pathname + window.location.search);
+        window.location.replace(url.href);
+        return;
+    }
+    faltan = plan.completarAqui;
 
     const guardado = sessionStorage.getItem('compraDraft');
 
@@ -331,12 +512,15 @@ async function iniciar() {
     }
 
     renderizarViaje();
+    prepararCompletarDatos();
     dibujarPasajeros();
+    ponerComprador(true); // el primer pasajero empieza con sus datos («Viajo yo»)
     actualizarResumen();
 
     $('formCompra').addEventListener('submit', confirmarCompra);
     document.querySelectorAll('input[name="metodoPago"]')
         .forEach((radio) => radio.addEventListener('change', metodoElegido));
+    await prepararMetodosPago();
 }
 
 iniciar();

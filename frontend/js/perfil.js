@@ -14,7 +14,7 @@ import {
     revisarNombre, textoEdad
 } from './reglasCuenta.js';
 import { mensajeErrorBase } from './erroresBase.js';
-import { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos } from './formularios.js';
+import { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos, validarEnVivo } from './formularios.js';
 import { FOTO_PERFIL, iniciales, rutaFotoPerfil, validarImagen } from './marcaCooperativa.js';
 import { actualizarFotoEnMarco, urlFotoPerfil } from './diseno.js';
 
@@ -179,6 +179,11 @@ form.addEventListener('submit', async (evento) => {
             }
 
             pintarPerfil();
+            // Sin foto, las iniciales (aquí y en el menú) siguen al nombre nuevo.
+            if (!perfil.foto_ruta) {
+                void pintarFoto();
+                actualizarFotoEnMarco('', perfil);
+            }
             mostrarAlerta('Tus datos se guardaron.', 'success');
             await buscarNombresDeBoleto();
             return false;
@@ -213,8 +218,10 @@ async function pintarFoto() {
 
     try {
         const img = document.createElement('img');
-        img.src = await urlFotoPerfil(perfil.foto_ruta);
         img.alt = '';
+        // Si la imagen no carga (enlace vencido o archivo borrado), quedan las iniciales.
+        img.addEventListener('error', () => { caja.textContent = texto; }, { once: true });
+        img.src = await urlFotoPerfil(perfil.foto_ruta);
         caja.replaceChildren(img);
     } catch (error) {
         console.warn('No se pudo mostrar la foto:', error);
@@ -300,6 +307,9 @@ campos.fecha_nacimiento.addEventListener('input', pintarEdad);
 soloDigitos(campos.cedula);
 soloDigitos(campos.telefono);
 limpiarAlEscribir(form);
+// Cambio 12: cada error junto a su campo al salir de él (las mismas reglas del envío).
+validarEnVivo(form, () => revisarDatosPersona(
+    Object.fromEntries(Object.entries(campos).map(([clave, campo]) => [clave, campo.value]))));
 
 // Todos los roles (cambio 1: con datos pendientes se ve la franja fija en
 // las demás páginas; aquí se completan).

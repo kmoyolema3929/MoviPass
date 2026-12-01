@@ -65,6 +65,57 @@ export function aclarar(color, cantidad) {
         .join('');
 }
 
+/** Mezcla con negro (0..1) para oscurecer. */
+export function oscurecer(color, cantidad) {
+    const t = Math.min(1, Math.max(0, cantidad));
+    return '#' + canales(color)
+        .map(c => Math.round(c * (1 - t)).toString(16).padStart(2, '0'))
+        .join('');
+}
+
+/**
+ * El color usado como texto sobre fondo blanco (títulos, enlaces, botones
+ * de contorno): el mismo si se lee bien (contraste 4.5, WCAG AA); si no, se
+ * oscurece hasta que se lea. Cambio 12.
+ */
+export function tintaSobreBlanco(color) {
+    const base = normalizarColor(color) || COLORES_MOVIPASS.primario;
+    for (let paso = 0; paso <= 20; paso++) {
+        const tono = oscurecer(base, paso / 20);
+        if (contraste(tono, '#ffffff') >= 4.5) return tono;
+    }
+    return '#000000';
+}
+
+/**
+ * Color del nombre de la cooperativa en la tarjeta de viaje (cambio 12): su
+ * color principal si se lee sobre blanco (contraste 4.5, WCAG AA); si no,
+ * '' para usar el color de texto normal.
+ */
+export function colorNombreSobreBlanco(color) {
+    const base = normalizarColor(color);
+    return base && contraste(base, '#ffffff') >= 4.5 ? base : '';
+}
+
+/**
+ * Marca de la cooperativa de un viaje, lista para pintar (cambio 12). Recibe
+ * el objeto cooperativa de detalle_viaje_publico() o de mis_compras()
+ * ({ nombre, logo_url, color_primario, color_secundario }).
+ */
+export function marcaDeCooperativa(cooperativa) {
+    const nombre = String(cooperativa?.nombre ?? '').trim() || 'Cooperativa';
+    const logo = String(cooperativa?.logo_url ?? '').trim();
+    const variables = variablesMarca(cooperativa);
+    return {
+        nombre,
+        // https (bucket público) o blob: (la imagen elegida y aún sin guardar en
+        // la vista previa de «Mi cooperativa»).
+        logoUrl: /^(https:\/\/|blob:)\S+$/.test(logo) ? logo : '',
+        iniciales: iniciales(nombre),
+        variables: { ...variables, '--mp-marca-tinta': tintaSobreBlanco(variables['--mp-marca']) }
+    };
+}
+
 /**
  * Variables CSS de la cooperativa (las usa movipass.css). Sin colores
  * propios, los de MoviPass.

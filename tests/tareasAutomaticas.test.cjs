@@ -138,10 +138,13 @@ test('Hoja de ruta y panel del gerente muestran el aviso', () => {
     assert.match(jsHoja, /avisoHojaRuta/);
     assert.match(jsHoja, /aviso_hoja_ruta, aviso_hoja_ruta_en/);
 
-    const panel = leer('frontend/pages/cooperativa/index.html');
-    assert.match(panel, /id="avisosHojaRuta"/);
-    assert.match(panel, /gruposConAviso\(grupos\.data\)/);
-    assert.match(panel, /pintarAvisosHojaRuta\(datos\.avisos\)/);
+    // Cambio 12: el aviso de cada grupo sale en la campana del marco (en todas
+    // las páginas), con armarAvisos, que usa avisoHojaRuta.
+    const diseno = leer('frontend/js/diseno.js');
+    assert.match(diseno, /from\('grupos_bus'\)\.select\('id, nombre, aviso_hoja_ruta, aviso_hoja_ruta_en'\)/);
+    assert.match(diseno, /armarAvisos\(/);
+    assert.match(leer('frontend/js/panelGerente.js'), /avisoHojaRuta\(g\)/);
+    assert.doesNotMatch(leer('frontend/pages/cooperativa/index.html'), /id="listaAvisos"/);
 });
 
 /* ------------------------------ Corrección del detalle por grupo ------------------------------ */

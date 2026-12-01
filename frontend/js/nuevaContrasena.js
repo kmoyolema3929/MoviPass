@@ -7,13 +7,15 @@
 //     cambio 1): con la sesión normal se guarda la contraseña propia,
 //     confirmar_contrasena_cambiada() quita la marca (solo si la contraseña
 //     de verdad cambió) y se entra al panel.
+// Cambio 12: mismo estilo que el login y el registro (tarjeta de la cuenta),
+// con el botón 👁, la barra de fuerza y los requisitos en verde (vistaCuenta.js).
 
-import { mostrarAlerta } from './alertas.js';
 import { supabase } from './supabaseClient.js';
 import { destinoDelPerfil, obtenerPerfilPropio, MENSAJES_ACCESO } from './auth.js';
 import { mensajeErrorAuth, revisarNuevaPassword } from './reglasCuenta.js';
 import { mensajeErrorBase } from './erroresBase.js';
-import { conBotonOcupado, limpiarAlEscribir, mostrarErrores } from './formularios.js';
+import { limpiarAlEscribir, mostrarErrores } from './formularios.js';
+import { conBotonCargando, conectarFuerza, conectarOjo, mostrarAviso } from './vistaCuenta.js';
 
 const form = document.getElementById('formNueva');
 const btnGuardar = document.getElementById('btnGuardar');
@@ -58,7 +60,7 @@ async function iniciar() {
         } catch (error) {
             console.error('No se pudo comprobar la sesión:', error);
             mostrar('cargando', false);
-            mostrarAlerta(mensajeErrorAuth(error), 'danger');
+            mostrarAviso(mensajeErrorAuth(error), 'danger');
         }
         return;
     }
@@ -88,7 +90,7 @@ async function iniciar() {
     } catch (error) {
         console.error('No se pudo leer el enlace:', error);
         mostrar('cargando', false);
-        mostrarAlerta(mensajeErrorAuth(error), 'danger');
+        mostrarAviso(mensajeErrorAuth(error), 'danger');
         mostrar('enlaceInvalido', true);
     }
 }
@@ -97,14 +99,14 @@ async function iniciar() {
 async function terminarPrimerIngreso() {
     const { error } = await supabase.rpc('confirmar_contrasena_cambiada');
     if (error) {
-        mostrarAlerta(mensajeErrorBase(error, 'confirmar tu contraseña nueva'), 'danger');
+        mostrarAviso(mensajeErrorBase(error, 'confirmar tu contraseña nueva'), 'danger');
         return false;
     }
 
     const { destino, problema } = destinoDelPerfil(await obtenerPerfilPropio());
     if (problema) {
         await supabase.auth.signOut({ scope: 'local' });
-        mostrarAlerta(MENSAJES_ACCESO[problema], 'warning');
+        mostrarAviso(MENSAJES_ACCESO[problema], 'warning');
         return false;
     }
 
@@ -113,6 +115,9 @@ async function terminarPrimerIngreso() {
 }
 
 limpiarAlEscribir(form);
+conectarOjo(document.getElementById('verPassword'), campoPassword);
+conectarOjo(document.getElementById('verConfirmacion'), campoConfirmacion);
+conectarFuerza(campoPassword, document.getElementById('fuerzaPassword'), document.getElementById('requisitosPassword'));
 
 form.addEventListener('submit', async (evento) => {
     evento.preventDefault();
@@ -120,7 +125,8 @@ form.addEventListener('submit', async (evento) => {
     const password = campoPassword.value;
     if (!mostrarErrores(form, revisarNuevaPassword(password, campoConfirmacion.value))) return;
 
-    await conBotonOcupado(btnGuardar, 'Guardando...', async () => {
+    mostrarAviso('');
+    await conBotonCargando(btnGuardar, 'Guardando…', async () => {
         try {
             const { error } = await supabase.auth.updateUser({ password });
 
@@ -136,7 +142,7 @@ form.addEventListener('submit', async (evento) => {
             return true;
         } catch (error) {
             console.error('No se pudo cambiar la contraseña:', error);
-            mostrarAlerta(mensajeErrorAuth(error), 'danger');
+            mostrarAviso(mensajeErrorAuth(error), 'danger');
             return false;
         }
     });

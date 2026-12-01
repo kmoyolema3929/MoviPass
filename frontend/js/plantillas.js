@@ -4,6 +4,7 @@
 
 import { supabase } from './supabaseClient.js';
 import { exigirRoles } from './guardas.js';
+import { prepararSiguientePaso, revisarSiguientePaso } from './siguientePaso.js';
 import { llenarCombo } from './combos.js';
 import { obtenerCooperativasPermitidas } from './asientosService.js';
 import { TIPOS_ASIENTO, TIPOS_CELDA } from './celdasEspeciales.js';
@@ -627,6 +628,7 @@ async function guardar(evento) {
             'success'
         );
         await recargar();
+        void revisarSiguientePaso();
     } catch (error) {
         console.error('No se pudo guardar la plantilla:', error);
         mostrarMensaje(textoError(error, 'guardar'), 'danger');
@@ -729,8 +731,9 @@ async function alCargarCooperativas() {
 }
 
 async function iniciar() {
-    rol = await exigirRoles(['administrador', 'cooperativa']);
+    rol = await exigirRoles(['cooperativa']);
     if (!rol) return;
+    void prepararSiguientePaso(rol); // cambio 12: aviso «¡Listo! Siguiente…» la primera vez
 
     crearHerramientas();
 

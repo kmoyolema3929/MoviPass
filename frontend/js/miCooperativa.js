@@ -4,19 +4,32 @@
 //    cooperativa) y se guarda con actualizar_marca_cooperativa(), que solo
 //    cambia el logo y los colores de SU cooperativa (las políticas de UPDATE
 //    de cooperativas son solo del administrador). El nombre no se edita.
-//  - Vista previa en vivo con los colores elegidos.
+//  - Vista previa en vivo (cambio 12): la tarjeta de viaje tal como la ven
+//    los clientes (tarjetaViaje.js), con el logo y los colores elegidos.
+//    Son para los clientes: el panel del personal usa los colores de MoviPass.
+//  - Cuenta para transferencias (cambio 12, revisión final): se guarda con
+//    actualizar_cuenta_pago() y se lee con mi_cuenta_pago() (tabla privada
+//    cooperativas_cuenta_pago). El cliente la ve solo al pagar su compra.
+//    Es un paso obligatorio de «Configura tu cooperativa» (panelGerente.js):
+//    el panel y el asistente llevan aquí con #formCuenta y, al guardarla la
+//    primera vez, sale el aviso «¡Listo! Siguiente…» (siguientePaso.js).
 
 import { supabase } from './supabaseClient.js';
 import { exigirRoles } from './guardas.js';
 import { mostrarAlerta } from './alertas.js';
 import { mensajeErrorBase } from './erroresBase.js';
-import { mostrarErrores } from './formularios.js';
+import { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos, validarEnVivo } from './formularios.js';
 import { obtenerSesion } from './auth.js';
 import { aplicarMarcaEnMarco } from './diseno.js';
 import {
     COLORES_MOVIPASS, LOGO, avisoContraste, iniciales, normalizarColor, revisarMarca, rutaDesdeUrlLogo, rutaLogo,
-    validarImagen, variablesMarca
+    validarImagen
 } from './marcaCooperativa.js';
+import { crearTarjeta, marcaDeViaje } from './tarjetaViaje.js';
+import { ponerVariablesMarca } from './marcaViaje.js';
+import { fechaHoyEcuador } from './combos.js';
+import { BANCOS_SUGERIDOS, normalizarCuentaPago, revisarCuentaPago } from './reglasCuentaPago.js';
+import { prepararSiguientePaso, revisarSiguientePaso } from './siguientePaso.js';
 
 const $ = id => document.getElementById(id);
 const form = $('formMarca');
@@ -50,22 +63,40 @@ function urlLogoActual() {
     return cooperativa?.logo_url ?? '';
 }
 
+/** Viaje de ejemplo con el logo y los colores elegidos (aún sin guardar). */
+function viajeDeEjemplo() {
+    return {
+        id: 'ejemplo',
+        origen: 'Ambato',
+        destino: 'Quito',
+        fecha: fechaHoyEcuador(),
+        hora: '08:30:00',
+        precio: 8.5,
+        cooperativaId: cooperativa?.id ?? '',
+        cooperativaNombre: cooperativa?.nombre ?? 'Tu cooperativa',
+        logoUrl: urlLogoActual(),
+        colorPrimario: colorPrimario.value,
+        colorSecundario: colorSecundario.value,
+        grupoNombre: 'Grupo A',
+        tipoBusNombre: 'Interprovincial',
+        asientosTotal: 40,
+        asientosLibres: 23
+    };
+}
+
 function pintarVista() {
-    const vista = $('vistaMarca');
-    for (const [nombre, valor] of Object.entries(variablesMarca({
-        color_primario: colorPrimario.value, color_secundario: colorSecundario.value
-    }))) {
-        vista.style.setProperty(nombre, valor);
-    }
-    $('vistaSecundario').style.background = colorSecundario.value;
-    $('vistaSecundario').style.color = variablesMarca({ color_secundario: colorSecundario.value })['--mp-marca-2-texto'];
-    $('vistaNombre').textContent = cooperativa?.nombre ?? 'Tu cooperativa';
+    // La misma tarjeta que ven los clientes en los resultados de búsqueda.
+    const tarjeta = crearTarjeta(viajeDeEjemplo());
+    tarjeta.className = 'col-12';
+    $('vistaTarjeta').replaceChildren(tarjeta);
+
     $('textoPrimario').textContent = colorPrimario.value;
     $('textoSecundario').textContent = colorSecundario.value;
     $('avisoContraste').textContent = avisoContraste(colorPrimario.value);
 
-    pintarLogo($('muestraLogo'), urlLogoActual());
-    pintarLogo($('vistaLogo'), urlLogoActual());
+    const muestra = $('muestraLogo');
+    ponerVariablesMarca(muestra, marcaDeViaje(viajeDeEjemplo()));
+    pintarLogo(muestra, urlLogoActual());
     $('btnQuitarLogo').hidden = !urlLogoActual();
 }
 
@@ -179,9 +210,85 @@ form.addEventListener('submit', async (evento) => {
     }
 });
 
+/* ---------- Cuenta para transferencias ---------- */
+
+const formCuenta = $('formCuenta');
+const CAMPOS_CUENTA = {
+    banco: $('cuentaBanco'),
+    tipo_cuenta: $('cuentaTipo'),
+    numero_cuenta: $('cuentaNumero'),
+    titular: $('cuentaTitular'),
+    identificacion_titular: $('cuentaIdentificacion')
+};
+
+$('listaBancos').replaceChildren(...BANCOS_SUGERIDOS.map(banco => Object.assign(document.createElement('option'), { value: banco })));
+soloDigitos(CAMPOS_CUENTA.numero_cuenta);
+soloDigitos(CAMPOS_CUENTA.identificacion_titular);
+limpiarAlEscribir(formCuenta);
+validarEnVivo(formCuenta, () => revisarCuentaPago(valoresCuenta()));
+
+function valoresCuenta() {
+    return Object.fromEntries(Object.entries(CAMPOS_CUENTA).map(([clave, campo]) => [clave, campo.value]));
+}
+
+function pintarEstadoCuenta(registrada) {
+    const estado = $('estadoCuenta');
+    estado.className = `badge ${registrada ? 'text-bg-success' : 'text-bg-warning'}`;
+    estado.textContent = registrada ? 'Registrada' : 'Sin registrar';
+}
+
+function ponerCuenta(cuenta) {
+    for (const [clave, campo] of Object.entries(CAMPOS_CUENTA)) {
+        campo.value = cuenta?.[clave] ?? (clave === 'tipo_cuenta' ? 'ahorros' : '');
+    }
+    pintarEstadoCuenta(Boolean(cuenta));
+}
+
+async function cargarCuenta() {
+    const { data, error } = await supabase.rpc('mi_cuenta_pago', { p_cooperativa_id: cooperativa.id });
+    if (error) throw error;
+    ponerCuenta(data ?? null);
+    $('btnGuardarCuenta').disabled = false;
+}
+
+formCuenta.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    if (!cooperativa) return;
+    const valores = normalizarCuentaPago(valoresCuenta());
+    if (!mostrarErrores(formCuenta, revisarCuentaPago(valores))) return;
+
+    await conBotonOcupado($('btnGuardarCuenta'), 'Guardando...', async () => {
+        const { data, error } = await supabase.rpc('actualizar_cuenta_pago', {
+            p_cooperativa_id: cooperativa.id,
+            p_banco: valores.banco,
+            p_tipo_cuenta: valores.tipo_cuenta,
+            p_numero_cuenta: valores.numero_cuenta,
+            p_titular: valores.titular,
+            p_identificacion_titular: valores.identificacion_titular
+        });
+        if (error) {
+            console.error('No se pudo guardar la cuenta:', error);
+            mostrarAlerta(mensajeErrorBase(error, 'guardar la cuenta para transferencias'), 'danger');
+            return false;
+        }
+        ponerCuenta(data);
+        mostrarAlerta('Guardamos la cuenta para transferencias. Tus clientes ya pueden pagar con transferencia o depósito.', 'success');
+        void revisarSiguientePaso(); // paso «Cuenta para transferencias» de la configuración
+        return false;
+    });
+});
+
+/** Baja al formulario de la cuenta y pone el cursor en el primer campo vacío. */
+function irAFormularioCuenta() {
+    formCuenta.scrollIntoView({ block: 'start' });
+    const vacio = Object.values(CAMPOS_CUENTA).find(campo => !campo.value) ?? CAMPOS_CUENTA.banco;
+    vacio.focus({ preventScroll: true });
+}
+
 /* ---------- Inicio ---------- */
 
 const rol = await exigirRoles(['cooperativa']);
+void prepararSiguientePaso(rol); // aviso «¡Listo! Siguiente…» la primera vez
 if (rol) {
     try {
         usuarioId = (await obtenerSesion())?.user?.id ?? null;
@@ -194,6 +301,15 @@ if (rol) {
         } else {
             ponerValores();
             btnGuardar.disabled = false;
+            try {
+                await cargarCuenta();
+            } catch (error) {
+                console.error('No se pudo cargar la cuenta para transferencias:', error);
+                $('estadoCuenta').textContent = 'Sin datos';
+                mostrarAlerta(mensajeErrorBase(error, 'cargar la cuenta para transferencias'), 'danger');
+            }
+            // Desde el panel, el asistente o la campana: directo al formulario.
+            if (window.location.hash === '#formCuenta') irAFormularioCuenta();
         }
     } catch (error) {
         console.error('No se pudo cargar la cooperativa:', error);

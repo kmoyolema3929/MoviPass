@@ -42,7 +42,7 @@ function tarjeta(viaje) {
     cuerpo.append(fila, datos);
 
     if (['en_curso', 'finalizado'].includes(viaje.estado_operativo)) {
-        const enlace = el('a', 'btn btn-outline-dark w-100 fw-bold', 'Ver recaudación en ruta');
+        const enlace = el('a', 'btn btn-outline-primary w-100 fw-bold', 'Ver recaudación en ruta');
         enlace.href = `recaudacion.html?viaje=${encodeURIComponent(viaje.id)}`;
         cuerpo.appendChild(enlace);
     }

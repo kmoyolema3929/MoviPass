@@ -43,30 +43,36 @@ test('accesos del usuario bus: validar, vender y reporte solo con un viaje en cu
     assert.equal(accesosRapidosBus(null).validar, null);
 });
 
-test('panel del usuario bus: accesos grandes y compras propias', () => {
+test('panel del usuario bus: accesos grandes y sin compras', () => {
     const html = leer('frontend/pages/usuario-bus/index.html');
     for (const id of ['accesoValidar', 'accesoVender', 'accesoReporte']) assert.match(html, new RegExp(`id="${id}"`));
-    assert.match(html, /class="btn [^"]*btn-xl/);
-    assert.match(html, /href="\.\.\/cliente\/buscar\.html"/);
-    assert.match(html, /href="\.\.\/compra\/historial\.html"/);
+    // Cambio 12: los botones del tema, como en los demás paneles, y el motivo debajo de cada uno.
+    assert.match(html, /id="accesoValidar" class="btn btn-primary btn-lg w-100 mp-bus__acceso disabled"/);
+    for (const id of ['motivoValidar', 'motivoVender', 'motivoReporte']) assert.match(html, new RegExp(`id="${id}" class="mp-bus__motivo"`));
+    assert.doesNotMatch(html, /cliente\/buscar\.html/);
+    assert.doesNotMatch(html, /compra\/historial\.html/);
     assert.match(leer('frontend/pages/usuario-bus/index.js'), /accesosRapidosBus\(viajes\)/);
 });
 
-test('panel del oficinista: comprobantes pendientes sin contar los propios y compras propias', () => {
+test('panel del oficinista: comprobantes pendientes y sin compras', () => {
     const html = leer('frontend/pages/oficinista/index.html');
-    // Antes se encadenaba .from('compras') dos veces y la insignia nunca salía.
-    assert.doesNotMatch(html, /\.from\('compras'\)\s*\.from\('compras'\)/);
-    assert.match(html, /\.neq\('comprador_id', miId\)/);
+    // Cambio 12 (revisión final): los comprobantes por aprobar (sin los propios)
+    // llegan de resumen_panel_oficinista() y llenan la insignia.
+    assert.match(leer('supabase/migrations/20261211100000_resumen_panel_oficinista.sql'),
+        /co\.estado = 'pendiente_validacion'\s+and co\.comprador_id is distinct from v_usuario/);
+    assert.match(leer('frontend/js/inicioOficinista.js'), /textoInsigniaPendientes\(hoy\?\.comprobantes_por_aprobar\)/);
     assert.match(html, /id="badgePendientes"/);
-    assert.match(html, /href="\.\.\/cliente\/buscar\.html"/);
-    assert.match(html, /href="\.\.\/compra\/historial\.html"/);
+    assert.doesNotMatch(html, /cliente\/buscar\.html/);
+    assert.doesNotMatch(html, /compra\/historial\.html/);
 });
 
-test('validar pagos: la compra propia se ve sin aprobar ni rechazar', () => {
+test('validar pagos: nadie valida su propia compra (sin textos: el personal ya no compra)', () => {
     const js = leer('frontend/pages/oficinista/validar-pagos.js');
     assert.match(js, /comprador_id/);
-    assert.match(js, /compra\.comprador_id === miId/);
-    assert.match(js, /'Tu compra'/);
+    // Cambio 12: el código queda por seguridad, pero ya no se explica en pantalla.
+    assert.match(js, /compra\.comprador_id === miId\) \{\s*acciones\.append\(btnVer\);/);
+    assert.doesNotMatch(js, /'Tu compra'/);
+    assert.doesNotMatch(js, /La valida otro oficinista de tu cooperativa/);
     // La regla también está en la base (trigger compras_no_validar_propia).
     const sql = leer('supabase/migrations/20261130090200_personal_que_compra.sql');
     assert.match(sql, /create trigger compras_no_validar_propia/);

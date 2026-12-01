@@ -5,16 +5,28 @@
 // está en las políticas RLS de Supabase; aunque alguien salte este archivo, la base
 // de datos rechaza lo que su rol no puede hacer.
 
-import { obtenerSesion, obtenerPerfilPropio, cerrarSesion as cerrarSesionAuth, RUTA_PERFIL, RUTA_PRIMERA_CONTRASENA } from './auth.js';
-import { pendientesDelPerfil } from './reglasCuenta.js';
+import { obtenerSesion, obtenerPerfilPropio, cerrarSesion as cerrarSesionAuth, RUTA_PRIMERA_CONTRASENA } from './auth.js';
+import { pasoPrimerIngreso, pendientesDelPerfil } from './reglasCuenta.js';
 import { supabase } from './supabaseClient.js';
 import { montarDiseno } from './diseno.js';
+import { esPaginaDeCompra } from './menus.js';
 
 // Las rutas se calculan desde la ubicación de ESTE archivo (frontend/js/guardas.js),
 // así funcionan desde cualquier carpeta de pages/ sin escribir ../ a mano.
 const RUTA_LOGIN = new URL('../pages/login.html', import.meta.url).href;
 const RUTA_SIN_ACCESO = new URL('../pages/sin-acceso.html', import.meta.url).href;
 const RUTA_INICIO = new URL('../index.html', import.meta.url).href;
+export const RUTA_COMPLETAR_DATOS = new URL('../pages/cooperativa/completar-datos.html', import.meta.url).href;
+
+export const RUTA_ACEPTAR_TERMINOS = new URL('../pages/aceptar-terminos.html', import.meta.url).href;
+
+function esPaginaCompletarDatos() {
+    return window.location.pathname.endsWith('/cooperativa/completar-datos.html');
+}
+
+function esPaginaAceptarTerminos() {
+    return window.location.pathname.endsWith('/pages/aceptar-terminos.html');
+}
 
 // Ocultar la página desde que se carga este módulo. Así no se alcanza a ver
 // contenido protegido mientras se comprueba la sesión de forma asíncrona.
@@ -56,13 +68,95 @@ function rutaLoginConMotivo(rutaLogin, motivo) {
 }
 
 /**
+ * Cambio 12: solo el cliente compra. Una cuenta de trabajo que entra a una
+ * página de compra va a sin-acceso.html?motivo=compra&rol=…; esa página
+ * arma el botón a su panel con panelDe() (solo roles conocidos).
+ */
+function rutaSinAccesoCompra(rutaSinAcceso, rol) {
+    try {
+        const url = new URL(rutaLoginConMotivo(rutaSinAcceso, 'compra'), window.location.href);
+        url.searchParams.set('rol', rol);
+        return url.href;
+    } catch {
+        return rutaSinAcceso;
+    }
+}
+
+/** Cierra la sesión de una cuenta suspendida y lleva al login con el aviso. */
+async function sacarCuentaSuspendida(rutaLogin) {
+    try {
+        await supabase.auth.signOut({ scope: 'local' });
+    } catch (error) {
+        console.error('No se pudo cerrar la sesión suspendida:', error);
+    }
+    window.location.replace(rutaLoginConMotivo(rutaLogin, 'suspendida'));
+}
+
+// Cambio 12: una cuenta suspendida mientras tenía la sesión abierta sale en
+// su siguiente acción (clic en un botón o enlace, o enviar un formulario),
+// no solo al cambiar de página. Se revisa el estado como mucho cada 5 s.
+// La base ya rechaza lo que intente hacer (rol_actual() es null).
+const ESPERA_REVISION_MS = 5000;
+let vigilandoSuspension = false;
+
+function vigilarSuspension(rutaLogin) {
+    if (vigilandoSuspension) return;
+    vigilandoSuspension = true;
+
+    let ultima = Date.now();
+    let revisando = false;
+
+    const revisar = async evento => {
+        if (evento.type === 'click' && !evento.target?.closest?.('button, a, [role="button"], input[type="submit"], input[type="button"]')) return;
+        if (revisando || Date.now() - ultima < ESPERA_REVISION_MS) return;
+
+        revisando = true;
+        ultima = Date.now();
+        try {
+            if (!(await obtenerSesion())) return;
+            const perfil = await obtenerPerfilPropio();
+            if (perfil?.estado === 'suspendido') await sacarCuentaSuspendida(rutaLogin);
+        } catch (error) {
+            console.error('No se pudo revisar el estado de la cuenta:', error);
+        } finally {
+            revisando = false;
+        }
+    };
+
+    document.addEventListener('click', revisar, true);
+    document.addEventListener('submit', revisar, true);
+}
+
+/**
+ * Función del usuario bus (chofer, controlador o dueño), de mi_panel_bus().
+ * Se guarda en la sesión de la pestaña para no pedirla en cada página. Si
+ * falla (por ejemplo, sin la migración 20261211110000), null: menú normal.
+ */
+async function funcionDelUsuarioBus(usuarioId) {
+    const clave = `mp-funcion-bus-${usuarioId}`;
+    try {
+        const guardada = sessionStorage.getItem(clave);
+        if (guardada !== null) return guardada || null;
+        const { data, error } = await supabase.rpc('mi_panel_bus');
+        if (error) throw error;
+        const funcion = data?.funcion ?? null;
+        sessionStorage.setItem(clave, funcion ?? '');
+        return funcion;
+    } catch (error) {
+        console.warn('No se pudo leer la función del usuario bus:', error);
+        return null;
+    }
+}
+
+/**
  * Comprueba sesión, estado de la cuenta, contraseña temporal, datos
  * pendientes y rol. Devuelve el rol si tiene acceso, o null tras redirigir.
  * Cambio 1: el perfil incompleto ya no bloquea las páginas (se muestra una
- * franja fija); solo las de compra lo exigen (exigirPerfilCompleto). El menú
+ * franja fija). Cambio 12: tampoco las de compra; la cédula y la fecha que
+ * falten se piden en el resumen de la compra (resumen-compra.js). El menú
  * del rol (diseno.js) ya trae «Mi perfil».
  */
-async function verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso, { exigirPerfilCompleto = false } = {}) {
+async function verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso) {
     try {
         const sesion = await obtenerSesion();
 
@@ -75,40 +169,53 @@ async function verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso, { exig
 
         // Cuenta suspendida: se cierra la sesión en este navegador y se avisa en el login.
         if (perfil?.estado === 'suspendido') {
-            try {
-                await supabase.auth.signOut({ scope: 'local' });
-            } catch (error) {
-                console.error('No se pudo cerrar la sesión suspendida:', error);
-            }
-            window.location.replace(rutaLoginConMotivo(rutaLogin, 'suspendida'));
+            await sacarCuentaSuspendida(rutaLogin);
             return null;
         }
 
         const rol = perfil?.rol ?? null;
 
         if (!rol || !rolesPermitidos.includes(rol)) {
-            window.location.replace(rutaSinAcceso);
+            // Cuenta de trabajo en una página de compra: se explica por qué.
+            // Cambio 12: con su rol, para el botón «Volver a mi panel».
+            const destino = rol && esPaginaDeCompra(window.location.pathname)
+                ? rutaSinAccesoCompra(rutaSinAcceso, rol)
+                : rutaSinAcceso;
+            window.location.replace(destino);
             return null;
         }
 
         // Cuenta creada con contraseña temporal: primero se cambia (cambio 1, parte F).
-        if (perfil.debe_cambiar_contrasena) {
+        // Primer ingreso, en orden (pasoPrimerIngreso):
+        //  1. Contraseña temporal: primero se cambia (cambio 1, parte F).
+        //  2. Cambio 12: el gerente creado con lo mínimo completa su cédula y
+        //     su fecha de nacimiento (y acepta los términos, en la misma pantalla).
+        //  3. Cambio 12: quien no aceptó los Términos de uso (personal creado
+        //     por otro o cualquier cuenta que se los haya saltado) los acepta.
+        const paso = pasoPrimerIngreso(perfil);
+        if (paso === 'contrasena') {
             window.location.replace(RUTA_PRIMERA_CONTRASENA);
             return null;
         }
-
-        // Para comprar hacen falta la cédula, los nombres y la fecha de nacimiento.
-        const pendientes = pendientesDelPerfil(perfil);
-        if (exigirPerfilCompleto && pendientes.length > 0) {
-            const url = new URL(RUTA_PERFIL);
-            url.searchParams.set('completar', '1');
-            url.searchParams.set('volver', window.location.pathname + window.location.search);
-            window.location.replace(url.href);
+        if (paso === 'datos' && !esPaginaCompletarDatos()) {
+            window.location.replace(RUTA_COMPLETAR_DATOS);
+            return null;
+        }
+        if (paso === 'terminos' && !esPaginaAceptarTerminos()) {
+            // Con ?redirect= para volver a la página pedida (por ejemplo, una compra).
+            window.location.replace(rutaLoginConRetorno(RUTA_ACEPTAR_TERMINOS));
             return null;
         }
 
-        montarDiseno({ rol, perfil, pendientes });
+        // Datos pendientes: solo la franja que invita a completarlos.
+        const pendientes = pendientesDelPerfil(perfil);
+
+        // Cambio 12 (revisión final): el usuario bus dueño tiene su propio menú.
+        const funcionBus = rol === 'bus' ? await funcionDelUsuarioBus(perfil.id) : null;
+
+        montarDiseno({ rol, perfil, pendientes, funcionBus });
         conectarBotonCerrarSesion();
+        vigilarSuspension(rutaLogin);
         document.documentElement.style.visibility = '';
         return rol;
     } catch (error) {
@@ -130,19 +237,20 @@ async function verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso, { exig
  *   botón "atrás" no muestra una copia autenticada de la página.
  * - Cuenta suspendida: cierra la sesión y vuelve al login con el aviso.
  * - Contraseña temporal: lleva a cambiarla antes de cualquier página.
- * - Perfil con datos pendientes (cédula no válida, nombres cortos o sin fecha
- *   de nacimiento): franja fija para completarlo. Si opciones.exigirPerfilCompleto
- *   es true (páginas de compra), envía a "Mi perfil" y vuelve después.
+ * - Gerente sin cédula o sin fecha de nacimiento (creado con lo mínimo,
+ *   cambio 12): lleva a «Completa tus datos» (cooperativa/completar-datos.html).
+ * - Sin los Términos de uso aceptados (cambio 12): lleva a aceptarlos
+ *   (aceptar-terminos.html) antes de cualquier página.
+ * - Perfil con datos pendientes (sin cédula, nombres cortos o sin fecha de
+ *   nacimiento): franja fija para completarlo; no bloquea ninguna página.
  * - Con acceso: arma el marco del rol (diseno.js).
  * @param {string[]} rolesPermitidos Roles que pueden ver la página.
- * @param {{exigirPerfilCompleto?: boolean}} [opciones]
  * @returns {Promise<string|null>} El rol del usuario, o null si fue redirigido.
  */
 export async function exigirRoles(
     rolesPermitidos,
     rutaLogin = RUTA_LOGIN,
-    rutaSinAcceso = RUTA_SIN_ACCESO,
-    opciones = {}
+    rutaSinAcceso = RUTA_SIN_ACCESO
 ) {
     document.documentElement.style.visibility = 'hidden';
 
@@ -156,12 +264,7 @@ export async function exigirRoles(
         document.documentElement.style.visibility = 'hidden';
 
         try {
-            const rol = await verificarAcceso(
-                rolesPermitidos,
-                rutaLogin,
-                rutaSinAcceso,
-                opciones
-            );
+            const rol = await verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso);
 
             if (!rol) accesoDenegado = true;
         } finally {
@@ -188,14 +291,14 @@ export async function exigirRoles(
         if (document.visibilityState === 'visible') void revalidar();
     });
 
-    // Si otra pestaña cierra la sesión, Supabase actualiza el almacenamiento
-    // local y este evento permite reaccionar en las demás pestañas abiertas.
+    // La sesión vive en sessionStorage (supabaseClient.js), una por pestaña;
+    // este evento solo aplica si el almacenamiento vuelve a ser compartido.
     window.addEventListener('storage', (evento) => {
         if (!evento.key || !evento.key.includes('-auth-token')) return;
         if (evento.newValue === null) void revalidar();
     });
 
-    const rol = await verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso, opciones);
+    const rol = await verificarAcceso(rolesPermitidos, rutaLogin, rutaSinAcceso);
     if (!rol) accesoDenegado = true;
 
     return rol;

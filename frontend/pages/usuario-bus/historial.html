@@ -2,18 +2,22 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <!-- Oculta la página hasta que guardas.js compruebe la sesión -->
+    <script src="../../js/ocultarPagina.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111111">
+    <link rel="icon" href="../../img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="../../img/movipass.png" type="image/png" sizes="256x256">
     <title>Historial de viajes - MoviPass</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../../css/movipass.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body class="app-bus d-flex flex-column min-vh-100">
 
-    <main class="container my-3 flex-grow-1" style="max-width: 640px;">
+    <main class="container my-4 flex-grow-1 mp-bus-pagina">
         <h1 class="h3 mb-1">Historial de mis viajes</h1>
-        <p class="mb-3">Los viajes que la oficina te habilitó, con los pasajeros que abordaron y lo cobrado en ruta.</p>
+        <p class="text-muted mb-3">Los viajes que la oficina te habilitó, con los pasajeros que abordaron y lo cobrado en ruta.</p>
 
         <form id="formFiltro" class="card mb-3" novalidate>
             <div class="card-body">
@@ -30,7 +34,7 @@
                     </div>
                 </div>
                 <div class="d-grid mt-2">
-                    <button type="submit" class="btn btn-dark btn-xl">Ver viajes</button>
+                    <button type="submit" class="btn btn-primary btn-lg">Ver viajes</button>
                 </div>
                 <p class="small mb-0 mt-2">* Campo obligatorio. Hasta 92 días.</p>
             </div>
@@ -42,13 +46,7 @@
         <div id="listaHistorial"></div>
     </main>
 
-    <footer class="bg-dark text-white text-center py-3 mt-auto">
-        <div class="container">
-            <p class="mb-0 small">&copy; 2026 MoviPass. Todos los derechos reservados.</p>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script type="module" src="historial.js"></script>
 </body>
 </html>
