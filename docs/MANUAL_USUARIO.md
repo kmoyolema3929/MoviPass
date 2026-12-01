@@ -1,8 +1,6 @@
-# Manual de Usuario - MoviPass
+# Manual de usuario - MoviPass
 
-Bienvenido al manual de usuario de **MoviPass**, la plataforma para la gestión y venta de pasajes de transporte interprovincial.
-
-> Puesto al día con el cambio 1 (interfaz nueva). La redacción definitiva llega con el cambio 2.
+Bienvenido al manual de usuario de **MoviPass**, la plataforma para la gestión y venta de boletos de transporte interprovincial.
 
 ## Para todos
 
@@ -11,9 +9,9 @@ Bienvenido al manual de usuario de **MoviPass**, la plataforma para la gestión 
 - En **Mi perfil** se completan los datos y se sube la foto de perfil (opcional; solo la ves tú y, si trabajas en una cooperativa, tu gerente).
 - Si falta algún dato del perfil, una franja amarilla lo recuerda. Para comprar boletos el perfil debe estar completo.
 
-## Roles del Sistema
+## Roles del sistema
 
-### 1. Cliente (Usuario Final)
+### 1. Cliente
 **Flujo de compra:**
 1. **Búsqueda sin cuenta:** En la página principal elige origen y destino (provincia y cantón), la fecha y cuántos asientos necesitas. Puedes filtrar por cooperativa y grupo de bus. «Mostrar más» enseña la foto del bus y su plantilla de asientos.
 2. **Elegir asientos:** Al pulsar «Elegir asientos» se pide iniciar sesión o crear la cuenta; después vuelves al mismo viaje.
@@ -26,23 +24,23 @@ Bienvenido al manual de usuario de **MoviPass**, la plataforma para la gestión 
 3. **Despacho del día, frecuencias, hoja de ruta y recaudación en ruta.**
 4. **Comprar boletos y Mis compras:** para ti mismo, sin una segunda cuenta.
 
-### 3. Gerente (cooperativa)
-1. **Asistente de primera vez:** «Bienvenido a {cooperativa}» guía por grupos de bus, plantillas, buses, frecuencias y personal. Se puede saltar.
-2. **Frecuencias y hoja de ruta:** la categoría principal de su menú.
+### 3. Gerente
+1. **Asistente de primera vez:** «Bienvenido a {cooperativa}» te guía por grupos de bus, plantillas, buses, frecuencias y personal. Se puede saltar.
+2. **Frecuencias y hoja de ruta:** la categoría principal de tu menú.
 3. **Flota:** grupos de bus, plantillas y buses.
 4. **Mi personal:** «+ Nuevo oficinista», «+ Nuevo usuario bus» o «Asignar cuenta existente», con búsqueda y filtros. Al crear una cuenta, «Generar contraseña temporal» crea una contraseña segura para copiarla y entregarla.
-5. **Mi cooperativa:** logo y colores (se ven en sus pantallas, las de su personal y en la portada).
+5. **Mi cooperativa:** logo y colores (se ven en tus pantallas, en las de tu personal y en la portada).
 6. **Reportes:** ingresos, boletos vendidos, recaudación por bus y por socio, y pasajeros en ruta, por fechas.
-7. **Comprar boletos y Mis compras:** para sí mismo.
+7. **Comprar boletos y Mis compras:** para ti mismo, sin una segunda cuenta.
 
 ### 4. Usuario bus (chofer, controlador o dueño)
 1. **Mis viajes de hoy:** iniciar el viaje habilitado por la oficina.
 2. Botones grandes para **Validar QR**, **Vender en ruta**, **Reporte** e **Historial**.
-3. **Comprar boletos y Mis compras:** para sí mismo.
+3. **Comprar boletos y Mis compras:** para ti mismo, sin una segunda cuenta.
 
 ### 5. Superadministrador
 1. **Nueva cooperativa:** se crea la cooperativa y su gerente en un solo paso (cooperativa → gerente con contraseña temporal → confirmar).
-2. **Panel:** cooperativas con su personal y usuarios filtrables por rol, cooperativa y estado.
+2. **Inicio:** cooperativas con su personal y usuarios filtrables por rol, cooperativa y estado.
 3. **Gerentes:** asignar un gerente a una cooperativa que ya existe.
 4. **Publicidad:** frecuencias destacadas y banners de la portada.
 
