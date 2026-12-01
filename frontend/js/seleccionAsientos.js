@@ -45,7 +45,7 @@ async function cargarViaje(viajeId) {
     const { data, error } = await supabase.rpc('detalle_viaje_publico', { p_viaje_id: viajeId });
 
     if (error) throw error;
-    if (!data?.viaje || !data.bus) throw new Error('Este viaje ya salió o ya no está a la venta. Busca otro horario.');
+    if (!data?.viaje || !data.bus) throw new Error('Este viaje ya salió o ya no está a la venta. Busca otro viaje.');
 
     viaje = {
         id: data.viaje.id,
@@ -72,7 +72,7 @@ async function cargarViaje(viajeId) {
         frecuencias: { hora: viaje.hora },
     }], fechaHoyEcuador(), horaEcuador()).length > 0;
 
-    cerrado = vendible ? '' : 'Este viaje ya salió o ya no está a la venta. Busca otro horario.';
+    cerrado = vendible ? '' : 'Este viaje ya salió o ya no está a la venta. Busca otro viaje.';
 
     $('rutaViaje').textContent = `${viaje.origen} → ${viaje.destino}`;
     $('detalleViaje').textContent =
