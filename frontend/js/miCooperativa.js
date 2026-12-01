@@ -190,7 +190,7 @@ if (rol) {
         cooperativa = data?.[0] ?? null;
 
         if (!cooperativa) {
-            mostrarAlerta('Tu cuenta no está asignada a una cooperativa. Contacta al administrador.', 'warning');
+            mostrarAlerta('Tu cuenta no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'warning');
         } else {
             ponerValores();
             btnGuardar.disabled = false;
