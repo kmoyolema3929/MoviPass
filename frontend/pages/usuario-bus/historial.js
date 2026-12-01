@@ -35,8 +35,8 @@ function tarjeta(viaje) {
     [
         `Bus ${textoBus(viaje.bus)}`,
         viaje.salida_real ? `Salida ${horaReal(viaje.salida_real)}${viaje.llegada_real ? ` · Llegada ${horaReal(viaje.llegada_real)}` : ''}` : 'No se inició',
-        `Abordaron ${viaje.abordados} · No se presentaron ${viaje.por_abordar}`,
-        `En ruta: ${viaje.en_ruta?.pasajeros ?? 0} pasajero(s), ${dinero(viaje.en_ruta?.total ?? 0)}`
+        `Abordaron: ${viaje.abordados} · No se presentaron: ${viaje.por_abordar}`,
+        `Venta en ruta: ${dinero(viaje.en_ruta?.total ?? 0)} (pasajeros: ${viaje.en_ruta?.pasajeros ?? 0})`
     ].forEach((texto) => datos.appendChild(el('li', '', texto)));
 
     cuerpo.append(fila, datos);
@@ -70,7 +70,7 @@ async function cargar() {
     const centavos = viajes.reduce((suma, v) => suma + Math.round(Number(v.en_ruta?.total ?? 0) * 100), 0);
     $('totales').textContent = viajes.length === 0
         ? ''
-        : `${viajes.length} viaje(s) · Cobrado en ruta: ${dinero(centavos / 100)}`;
+        : `Viajes: ${viajes.length} · Cobrado en ruta: ${dinero(centavos / 100)}`;
 
     if (viajes.length === 0) {
         lista.appendChild(el('p', 'fw-bold', 'No tienes viajes en esas fechas.'));

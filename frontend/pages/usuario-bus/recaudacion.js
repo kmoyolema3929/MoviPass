@@ -116,7 +116,7 @@ function descargarPdf() {
     });
 
     doc.setFontSize(13);
-    doc.text(`Total en efectivo: ${dinero(resumen.total)} (${resumen.pasajeros} pasajero(s))`, 40, y + 8);
+    doc.text(`Total en efectivo: ${dinero(resumen.total)} (pasajeros: ${resumen.pasajeros})`, 40, y + 8);
     y += 26;
 
     if (conTabla) {
