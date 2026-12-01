@@ -761,7 +761,7 @@ async function iniciar() {
 
         if (!cooperativaGerente) {
             mostrarMensaje(
-                "Tu cuenta aún no tiene una cooperativa asignada. Contacta al administrador.",
+                "Tu cuenta aún no tiene una cooperativa asignada. Contacta al superadministrador de MoviPass.",
                 "warning"
             );
             mostrarEstadoTabla("Sin cooperativa asignada.");

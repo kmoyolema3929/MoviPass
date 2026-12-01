@@ -253,7 +253,7 @@ async function iniciar() {
         cooperativa = await obtenerCooperativa();
 
         if (!cooperativa) {
-            mostrarMensaje('Tu cuenta aún no tiene una cooperativa asignada. Contacta al administrador.', 'warning');
+            mostrarMensaje('Tu cuenta aún no tiene una cooperativa asignada. Contacta al superadministrador de MoviPass.', 'warning');
             mostrarEstadoTabla('Sin cooperativa asignada.');
             return;
         }
