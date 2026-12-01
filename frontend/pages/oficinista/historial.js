@@ -177,7 +177,7 @@ function dibujar(compras) {
     });
 
     $('resumenLista').textContent =
-        compras.length === LIMITE ? `Se muestran los ${LIMITE} registros más recientes.` : `${compras.length} registro(s).`;
+        compras.length === LIMITE ? `Se muestran los ${LIMITE} registros más recientes.` : `Registros: ${compras.length}.`;
     $('totalAprobado').textContent = `Total de compras aprobadas: ${dinero(totalAprobado)}`;
 }
 
@@ -202,7 +202,7 @@ async function iniciar() {
         idsCooperativas = cooperativas.map((c) => c.id);
 
         if (idsCooperativas.length === 0) {
-            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al administrador.', 'text-danger');
+            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
             return;
         }
 

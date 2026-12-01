@@ -530,7 +530,7 @@ btnConfirmar.addEventListener('click', async () => {
     if (vendiendo || seleccionados.length === 0 || !validarPasajeros()) return;
 
     const { total } = resumenActual();
-    if (!confirm(`¿Cobrar ${dinero(total)} en efectivo y emitir ${seleccionados.length} boleto(s)?`)) return;
+    if (!confirm(`¿Cobrar ${dinero(total)} en efectivo y emitir los boletos? Boletos: ${seleccionados.length}.`)) return;
 
     const textoOriginal = btnConfirmar.textContent;
     vendiendo = true;
@@ -630,7 +630,7 @@ async function iniciar() {
         cooperativas = contexto.cooperativas;
 
         if (cooperativas.length === 0) {
-            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al administrador.', 'text-danger');
+            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
             return;
         }
 

@@ -86,7 +86,7 @@ async function cargar() {
     });
 
     const pie = el('tr', 'table-light fw-bold');
-    const etiqueta = el('td', '', `Total (${viajes.length} viaje(s))`);
+    const etiqueta = el('td', '', `Total (viajes: ${viajes.length})`);
     etiqueta.colSpan = 6;
     pie.append(etiqueta, el('td', 'text-end', String(pasajeros)), el('td', 'text-end', dinero(centavos / 100)), el('td'));
     $('pieTabla').replaceChildren(pie);
@@ -119,7 +119,7 @@ async function iniciar() {
         ({ cooperativas } = await obtenerContextoGestion());
 
         if (cooperativas.length === 0) {
-            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al administrador.', 'text-danger');
+            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
             return;
         }
 
