@@ -96,7 +96,7 @@ test('mensajes de error de la cuenta y de la base', async () => {
     assert.match(mensajeErrorCuenta({ message: 'User already registered' }), /ya se encuentra registrado/);
     assert.match(mensajeErrorCuenta({ message: 'Database error saving new user' }), /cédula no esté registrada/);
     assert.equal(mensajeErrorPersonal({ code: '23503', message: asignado }), asignado);
-    assert.match(mensajeErrorPersonal({ code: 'PGRST202', message: 'Could not find the function' }), /Falta aplicar una migración/);
+    assert.match(mensajeErrorPersonal({ code: 'PGRST202', message: 'Could not find the function' }), /todavía no está disponible/);
 });
 
 test('pantallas: obligatorios con * y opcionales con (opcional)', () => {

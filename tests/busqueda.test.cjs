@@ -189,7 +189,7 @@ test('sin viajes para hoy: lo dice y ofrece buscar mañana', async () => {
     app.enviar();
     await terminar();
 
-    assert.equal(estado.textContent, 'Ya no quedan viajes para hoy en esta ruta.');
+    assert.equal(estado.textContent, 'Ya no quedan viajes para hoy con este origen y destino.');
     const boton = tarjetas.children[0].children[1];
     assert.match(boton.textContent, /^Buscar mañana \(\d{2}\/\d{2}\/\d{4}\)$/);
 });

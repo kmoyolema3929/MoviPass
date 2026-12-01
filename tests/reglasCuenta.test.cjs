@@ -172,7 +172,7 @@ test('errores de la base: mensajes propios en español y nada técnico', async (
     assert.equal(mensajeErrorBase({ code: '23505', message: 'duplicate key value violates unique constraint "x"' }),
         'Ese dato ya está registrado.');
     assert.match(mensajeErrorBase({ code: '42501', message: 'permission denied for table perfiles' }), /no tiene permiso/);
-    assert.match(mensajeErrorBase({ code: 'PGRST202', message: 'Could not find the function' }), /migración/);
+    assert.match(mensajeErrorBase({ code: 'PGRST202', message: 'Could not find the function' }), /todavía no está disponible/);
     assert.match(mensajeErrorBase(new TypeError('Failed to fetch')), /conexión/);
     assert.match(mensajeErrorBase({ code: 'XX000', message: 'boom' }, 'guardar tus datos'), /No se pudo guardar tus datos/);
 });
