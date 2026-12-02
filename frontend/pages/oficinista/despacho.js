@@ -20,6 +20,8 @@ const lista = $('listaViajes');
 
 let cooperativas = [];
 let despacho = { fecha: '', viajes: [], usuarios_bus: [] };
+let habilitandoTodos = false;
+let viajesPendientesChofer = new Set();
 
 function el(etiqueta, clase, texto) {
     const nodo = document.createElement(etiqueta);
@@ -43,12 +45,16 @@ async function cargar() {
 function dibujarResumen() {
     const viajes = despacho.viajes ?? [];
     const contar = (estado) => viajes.filter((v) => v.estado_operativo === estado).length;
+    const porHabilitar = contar('programado');
 
     $('fechaDespacho').textContent = despacho.fecha ? formatearFecha(despacho.fecha) : '';
     $('resumenDespacho').textContent = viajes.length === 0
         ? 'Sin viajes hoy.'
-        : `Viajes de hoy: ${viajes.length}. Por habilitar: ${contar('programado')} · Pendientes de inicio: ${contar('pendiente_inicio')} · `
+        : `Viajes de hoy: ${viajes.length}. Por habilitar: ${porHabilitar} · Pendientes de inicio: ${contar('pendiente_inicio')} · `
           + `En curso: ${contar('en_curso')} · Finalizados: ${contar('finalizado')}.`;
+
+    const btnTodos = $('btnHabilitarTodos');
+    if (btnTodos) btnTodos.disabled = habilitandoTodos || porHabilitar === 0;
 }
 
 function dibujar() {
@@ -80,6 +86,7 @@ function crearTarjeta(viaje, { choferes, controladores }) {
     const cuerpo = el('div', 'card-body d-flex flex-column');
 
     const cabecera = el('div', 'd-flex justify-content-between align-items-start gap-2 mb-2');
+    if (viajesPendientesChofer.has(viaje.id)) tarjeta.classList.add('border', 'border-danger');
     const titulo = el('div');
     titulo.append(
         el('div', 'fs-4 fw-bold', formatearHora(viaje.hora)),
@@ -104,6 +111,10 @@ function crearTarjeta(viaje, { choferes, controladores }) {
 
     const motivo = motivoNoHabilitable(viaje);
     if (motivo) {
+        if (viajesPendientesChofer.has(viaje.id)) {
+            cuerpo.appendChild(el('p', 'small text-danger fw-semibold mt-auto mb-0',
+                'Pendiente: falta chofer asignado para habilitarlo.'));
+        }
         cuerpo.appendChild(el('p', 'small text-muted mt-auto mb-0', motivo));
 
         // Cambio 4, parte 4.3: lo cobrado por el usuario bus en el camino.
@@ -190,6 +201,11 @@ function crearFormulario(viaje, { choferes, controladores }) {
         notaNoDisponible: 'El chofer habitual de este bus no está disponible: elige otro chofer. * Campo obligatorio',
         notaSinHabitual: 'Este bus no tiene chofer habitual: elige un chofer. * Campo obligatorio'
     });
+    if (viajesPendientesChofer.has(viaje.id)) {
+        chofer.select.classList.add('is-invalid');
+        chofer.aviso.textContent = 'Elige un chofer para habilitar este viaje.';
+        chofer.select.dataset.habilitarTodosFalta = 'si';
+    }
     const controlador = crearCampoUsuario(viaje, controladores, {
         id: 'controlador', etiqueta: 'Controlador (opcional)', campo: 'controlador_bus', campoBus: 'controlador_bus_id', requerido: false,
         vacio: 'No hay controladores activos',
@@ -257,6 +273,95 @@ async function habilitar(viaje, usuarioBusId, controladorBusId, boton, form) {
     });
 }
 
+function viajesPorHabilitar() {
+    return (despacho.viajes ?? []).filter((v) => v.estado_operativo === 'programado');
+}
+
+async function habilitarTodos() {
+    const btn = $('btnHabilitarTodos');
+    const pendientes = viajesPorHabilitar();
+    if (habilitandoTodos || pendientes.length === 0 || !btn) return;
+
+    habilitandoTodos = true;
+    btn.disabled = true;
+    const textoOriginal = btn.innerHTML;
+    btn.textContent = 'Habilitando...';
+
+    const sinChofer = [];
+    const habilitados = [];
+    const errores = [];
+    viajesPendientesChofer = new Set();
+
+    for (const viaje of pendientes) {
+        const choferSelect = $(`chofer-${viaje.id}`);
+        const controladorSelect = $(`controlador-${viaje.id}`);
+        const choferId = choferSelect?.value ?? '';
+        const controladorId = controladorSelect?.value || null;
+        const choferes = usuariosPorFuncion(despacho.usuarios_bus, 'chofer');
+        const controladores = usuariosPorFuncion(despacho.usuarios_bus, 'controlador');
+        const problemaChofer = revisarUsuarioBus(choferId, choferes, viaje.no_disponibles, {
+            requerido: true, etiqueta: 'chofer'
+        });
+        const problemaControlador = revisarUsuarioBus(controladorId ?? '', controladores, viaje.no_disponibles, {
+            requerido: false, etiqueta: 'controlador'
+        });
+        const mismoUsuario = choferId && choferId === controladorId;
+
+        if (problemaChofer || problemaControlador || mismoUsuario) {
+            const razones = [];
+            if (problemaChofer) razones.push(problemaChofer);
+            if (problemaControlador) razones.push(problemaControlador);
+            if (mismoUsuario) razones.push('El chofer y el controlador no pueden ser la misma persona.');
+            sinChofer.push({ viaje, razones });
+            if (problemaChofer) viajesPendientesChofer.add(viaje.id);
+            continue;
+        }
+
+        try {
+            const { error } = await supabase.rpc('habilitar_viaje', {
+                p_viaje_id: viaje.id,
+                p_usuario_bus_id: choferId,
+                p_controlador_bus_id: controladorId
+            });
+            if (error) throw error;
+
+            const chofer = despacho.usuarios_bus.find((u) => u.id === choferId);
+            const controlador = despacho.usuarios_bus.find((u) => u.id === controladorId);
+            habilitados.push({
+                viaje,
+                detalle: controlador
+                    ? `${textoUsuarioBus(chofer)} y ${textoUsuarioBus(controlador)}`
+                    : textoUsuarioBus(chofer)
+            });
+        } catch (error) {
+            console.error('No se pudo habilitar el viaje en lote:', error);
+            errores.push({ viaje, mensaje: mensajeErrorBase(error, 'habilitar el viaje') });
+        }
+    }
+
+    try {
+        await recargar();
+    } finally {
+        habilitandoTodos = false;
+        if ($('btnHabilitarTodos')) $('btnHabilitarTodos').disabled = viajesPorHabilitar().length === 0;
+        btn.innerHTML = textoOriginal;
+    }
+
+    const partes = [`Se habilitaron ${habilitados.length} de ${pendientes.length} viajes.`];
+    if (habilitados.length) {
+        partes.push('Habilitados: ' + habilitados.map(h => `${formatearHora(h.viaje.hora)} (${h.detalle})`).join(', ') + '.');
+    }
+    if (sinChofer.length) {
+        partes.push(`Quedaron ${sinChofer.length} pendientes por chofer/controlador: ` + sinChofer.map(p =>
+            `${formatearHora(p.viaje.hora)}: ${p.razones.join(' ')}`).join(' | ') + '.');
+    }
+    if (errores.length) {
+        partes.push(`Fallaron ${errores.length} por un error de base: ` + errores.map(e =>
+            `${formatearHora(e.viaje.hora)}: ${e.mensaje}`).join(' | ') + '.');
+    }
+    mostrarAlerta(partes.join(' '), sinChofer.length || errores.length ? 'warning' : 'success');
+}
+
 async function quitar(viaje, boton) {
     if (!confirm(`¿Quitar la habilitación del viaje de las ${formatearHora(viaje.hora)}? El usuario bus ya no lo verá.`)) return;
 
@@ -285,6 +390,7 @@ async function recargar() {
 }
 
 $('btnActualizar').addEventListener('click', recargar);
+$('btnHabilitarTodos')?.addEventListener('click', () => habilitarTodos());
 $('cooperativa').addEventListener('change', recargar);
 
 async function iniciar() {
