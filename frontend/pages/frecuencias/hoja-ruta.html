@@ -72,6 +72,24 @@
                         <button id="btnGenerar" type="button" class="btn btn-success" disabled>Generar</button>
                     </div>
                 </div>
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                        <label for="busesRutaBtn" class="form-label mb-0">Buses que formarán la ruta *</label>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-link btn-sm p-0" id="btnBusesTodos">Todos</button>
+                            <button type="button" class="btn btn-link btn-sm p-0" id="btnBusesNinguno">Ninguno</button>
+                        </div>
+                    </div>
+                    <div class="dropdown" id="busesRutaCombo">
+                        <button class="form-select text-start d-flex justify-content-between align-items-center" type="button" id="busesRutaBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-describedby="ayudaBusesRuta" disabled>
+                            <span id="busesRutaTexto" class="text-truncate">Primero elige el grupo</span>
+                        </button>
+                        <div class="dropdown-menu w-100 p-2 shadow-sm" id="busesRutaMenu" aria-labelledby="busesRutaBtn" style="max-height: 260px; overflow-y: auto;">
+                            <div class="text-muted small px-2">Primero elige el grupo</div>
+                        </div>
+                    </div>
+                    <div id="ayudaBusesRuta" class="form-text">Abre la lista y marca los buses que participarán en la rotación. Por defecto se seleccionan todos los buses activos con plantilla.</div>
+                </div>
                 <p class="form-text mb-0 mt-2">
                     Se puede generar desde hoy y hasta 14 días (fecha de Ecuador). Los días con boletos vendidos no se
                     regeneran: se conservan y la rotación continúa desde ellos. Los clientes solo pueden comprar los días generados.
@@ -93,7 +111,7 @@
             </div>
         </div>
         <p class="small text-muted mt-3 mb-0">
-            «Usar retén» cambia el bus de una frecuencia por el del retén ese día, y el que sale queda de retén.
+            Puedes cambiar el bus de cada celda desde el combobox; si el bus elegido ya está asignado ese día, se intercambian.
             Los días pasados no se modifican.
         </p>
     </main>

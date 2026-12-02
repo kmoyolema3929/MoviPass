@@ -35,13 +35,13 @@ boletos (1) ──── (N) pagos
 |---|---|
 | `perfiles` | Usuarios del sistema (vinculados a Supabase Auth) |
 | `cooperativas` | Cooperativas de transporte |
-| `buses` | Buses de cada cooperativa |
+| `buses` | Buses de cada cooperativa (número de unidad / disco, placa, año, estado operativo y tripulación habitual) |
 | `tipos_bus` | Categorías de bus (ej. ejecutivo, normal) |
 | `asientos` | Asientos de cada bus |
 | `frecuencias` | Frecuencias aprobadas por la ANT (origen, destino, hora de salida y precio) |
 | `paradas` | Paradas de cada frecuencia con paradas |
 | `hojas_ruta` | Bus asignado a cada frecuencia, por día |
-| `viajes` | Viajes concretos (fecha + frecuencia + bus) |
+| `viajes` | Viajes concretos (fecha + frecuencia + bus), con su chofer y su controlador opcional |
 | `boletos` | Boletos vendidos |
 | `pasajeros` | Datos de los pasajeros |
 | `pagos` | Pagos de los boletos |
@@ -154,12 +154,12 @@ Migraciones `20261130090000` a `20261130090300`. Lo que agregan al modelo:
 
 **Panel del gerente (cambio 12):** `resumen_panel_gerente(p_cooperativa_id)` solo lee (gerente de esa cooperativa). En `pasos` devuelve los datos de los 7 pasos de «Configura tu cooperativa» (grupos de bus → plantillas → personal → buses → frecuencias → cuenta para transferencias → hoja de ruta): `grupos`, `plantillas`, `oficinistas_activos`, `usuarios_bus_activos`, `buses`, `buses_sin_plantilla`, `frecuencias`, `cuenta_pago` (true/false, migración `20261212090000`) y `hojas_desde_hoy`. El paso «Personal» está hecho con al menos 1 oficinista y 1 usuario bus activos (migración `20261208110000`, que agrega esos dos conteos). También trae `avisos_hoja_ruta`; la campana junta `mis_avisos()` con los avisos de hoja de ruta de cada grupo.
 
-**Chofer habitual del bus:** `buses.usuario_bus_id` (opcional, migración `20261117090000`; en pantalla «Chofer habitual») es un usuario con rol `bus` y función `chofer` (`cooperativas_usuarios.funcion_bus`) de la misma cooperativa del bus. Se elige en el registro individual y por lote, solo entre los choferes activos. La base lo exige (migración `20261209110000`):
-- trigger `buses_validar_chofer` al guardar un bus (23503 «El chofer habitual debe ser un usuario bus con función chofer de la cooperativa del bus.»);
-- trigger `cooperativas_usuarios_chofer_habitual`: no deja cambiar la función de un chofer (ni moverlo de cooperativa) mientras sea el chofer habitual de un bus;
-- antes de crearlos comprueba los datos y, si hay buses que no cumplen, se detiene y dice cuáles.
+**Tripulación habitual del bus:** `buses.usuario_bus_id` (chofer, desde la migración `20261117090000`) y `buses.controlador_bus_id` (controlador, desde `20261216090000`) son opcionales; en pantalla «Chofer habitual» y «Controlador habitual». Cada uno debe ser un usuario con rol `bus`, de la misma cooperativa del bus y con la función correspondiente (`chofer` o `controlador` en `cooperativas_usuarios.funcion_bus`), y se elige en el registro individual, por lote o con «Asignar chofer» / «Asignar controlador» en «Acciones». La base lo exige:
+- triggers `buses_validar_chofer` y `buses_validar_controlador` al guardar un bus (23503 «El chofer habitual debe ser un usuario bus con función chofer de la cooperativa del bus.» y su equivalente para controlador);
+- triggers `cooperativas_usuarios_chofer_habitual` y `cooperativas_usuarios_controlador_habitual`: no dejan cambiar la función (ni mover de cooperativa) mientras sea habitual de un bus;
+- la definición de `validar_bus()` los comprueba antes y, si hay buses que no cumplen, se detiene y dice cuáles.
 
-**Un chofer habitual solo en un bus**: lo impide la base con el índice único parcial `buses_usuario_bus_unico` sobre `buses (usuario_bus_id) where usuario_bus_id is not null` (migración `20261209100000`; antes de crearlo comprueba que no haya repetidos y, si los hay, se detiene y dice cuáles). Si se intenta repetir, la base responde 23505 y el formulario muestra «Ese chofer ya es el chofer habitual de otro bus». En Despacho se propone por defecto para los viajes de ese bus; el usuario bus que hace cada viaje (`viajes.usuario_bus_id`) se guarda al habilitarlo y puede ser cualquier usuario bus activo de la cooperativa.
+**Un chofer y un controlador habituales, cada uno en un solo bus:** lo impiden los índices únicos parciales `buses_usuario_bus_unico` sobre `buses (usuario_bus_id)` (migración `20261209100000`) y `buses_controlador_bus_unico` sobre `buses (controlador_bus_id)` (migración `20261216090000`), ambos `where ... is not null`. Si se intenta repetir, la base responde 23505 y el formulario muestra «Ese chofer ya es el chofer habitual de otro bus» o «Ese controlador ya es el controlador habitual de otro bus». En Despacho se proponen por defecto para los viajes de ese bus; el chofer y el controlador que hacen cada viaje (`viajes.usuario_bus_id` y `viajes.controlador_bus_id`) se guardan al habilitarlo y pueden ser cualquier usuario bus activo de la cooperativa con esa función (el controlador puede quedar vacío).
 
 **Publicidad (cambio 12):** son solo las frecuencias destacadas (`frecuencias.destacada`, `cooperativas.cupo_destacadas` y `destacadas_hasta`, `marcar_frecuencia_destacada()`). Desde la migración `20261210090000` no hay sección aparte en la portada: los destacados salen dentro de la lista. `proximos_viajes()` y `buscar_viajes()` devuelven `frecuencia_id` y `destacada` (la frecuencia es destacada y activa, de cooperativa activa y con vigencia sin vencer). Cada frecuencia destacada sale una sola vez como destacada, con su próximo viaje que cumple la búsqueda y los filtros; hasta 3 destacados al inicio de cada página; intercalados por cooperativa (por id) y rotando cada día (día 0 = 2026-01-01: cada día va primera otra cooperativa y cada C días, con C cooperativas, otra frecuencia de cada una). Sus otros viajes van en la lista normal, sin etiqueta. `proximos_viajes()` además devuelve `en_bloque` (sale como destacado al inicio de su página) y `orden_destacado` (0, 1, 2… solo en esos): arma la posición de cada viaje antes de paginar, así ninguna página repite ni pierde viajes y `total_viajes` cuenta cada viaje una vez. En el buscador la pantalla arma las páginas con la misma regla después de sus filtros (`filtrosBusqueda.ordenarConDestacados`). `destacadas_inicio()` se borró. No hay banners: la migración `20261209090000` borra `banners_inicio()`, las 4 políticas de `storage.objects` del bucket `publicidad` y la tabla `publicidad_banners`. El bucket `publicidad` se borra a mano en el panel de Supabase (Storage). El gerente destaca sus frecuencias en su página «Publicidad» y el superadministrador edita el cupo y la vigencia en la suya.
 
@@ -220,3 +220,22 @@ Sin migraciones. Cada imagen tiene su campo y su lugar, y ninguna se usa como re
 | Logo de la cooperativa | `cooperativas.logo_url` | Bucket público `logos-cooperativas` | Franja del panel del personal, tarjetas de viaje, compra, boleto y correo | Iniciales de la cooperativa |
 | Foto del bus | `buses.foto_ruta` | Bucket público `fotos-buses` (carpeta = cooperativa) | «Buses» y «Ver más»: `detalle_viaje_publico()` (security definer, anon y authenticated) devuelve solo `bus.foto_ruta`, sin abrir la tabla `buses` | No se muestra nada |
 | Foto de perfil | `perfiles.foto_ruta` | Bucket privado `fotos-perfil` (URL firmada de 1 hora) | Avatar del marco y «Mi perfil» | Iniciales del usuario |
+
+## Cambio 13: año y estado operativo del bus, tripulación habitual y controlador del viaje
+
+Migración `20261216090000_buses_tripulacion_despacho.sql` (una sola, en transacción, ejecutable dos veces; no cambia asignaciones existentes y termina con `notify pgrst, 'reload schema'`):
+
+| Dónde | Qué | Quién lo usa |
+|---|---|---|
+| `buses.anio` | `smallint` obligatorio (por defecto 2000 para los buses que ya existían). La base acepta 1990–2100 y el trigger `validar_bus()` exige 1990 al año actual + 1 | Formulario individual y por lote de «Buses» |
+| `buses.estado_operativo` | `activo` (por defecto), `en_mantenimiento` o `fuera_de_servicio`. Solo los activos entran en nuevas hojas de ruta (`_generar_hoja_ruta()` y `generar_hoja_ruta()`) y en `despacho_del_dia()`. La tabla los marca y, al desactivar uno con viajes futuros, la pantalla avisa cuántos hay sin borrarlos | Gerente en «Buses»; oficinista en Despacho |
+| `buses.controlador_bus_id` | Controlador habitual (opcional, un bus por controlador con el índice único `buses_controlador_bus_unico`). Triggers `buses_validar_controlador` y `cooperativas_usuarios_controlador_habitual`, equivalentes a los del chofer | Gerente en «Buses» (registro, lote y «Asignar controlador») |
+| `viajes.controlador_bus_id` | Controlador del viaje (opcional). `habilitar_viaje()` pasa a tener 3 argumentos (`p_viaje_id`, `p_usuario_bus_id`, `p_controlador_bus_id`); se borra la versión de 2 para que las llamadas antiguas no queden ambiguas. `quitar_habilitacion()` lo limpia junto con el chofer | Despacho (oficinista o administrador) |
+| Reglas de asignación | `_viajes_del_usuario_bus()` y `_cruce_usuario_bus()` cuentan los viajes del chofer y del controlador; `habilitar_viaje()` rechaza cruces, falta de 30 minutos de descanso, ciudad de salida distinta y duración insuficiente para ambos, y devuelve el motivo en `no_disponibles`. El bus debe estar `activo` | Despacho |
+| `impedir_viaje_a_dueno` | Sigue sin dejar asignar un dueño; ahora revisa chofer y controlador, y que el controlador sea un usuario bus con función `controlador` de la cooperativa | Despacho |
+| Operación del viaje | `_mi_viaje_asignado()`, `es_viaje_asignado_a_mi()` (política de lectura de `boletos`), `_exigir_lector_del_viaje()`, `_datos_viaje_operacion()`, `mis_viajes_de_hoy()` e `iniciar_viaje()` aceptan al chofer **o** al controlador del viaje. `validar_boleto()`, `vender_en_ruta()`, `recaudacion_en_ruta()`, `manifiesto_del_viaje()` y `mapa_del_viaje()` quedan disponibles para ambos; el dueño sigue sin operar | Panel del usuario bus |
+| `despacho_del_dia()` | Devuelve `controlador_bus` y `controlador_bus_id` del viaje y del bus, y `no_disponibles` para choferes y controladores. Solo lista viajes de buses activos | Panel del gerente y Despacho |
+| Permisos | `exigir_despachador()` (escritura: habilitar y quitar) queda solo para oficinista y administrador. Nuevo `exigir_lector_despacho()` (lectura: `despacho_del_dia()`, manifiesto y reportes) para oficinista, gerente de la cooperativa y administrador. `habilitar_viaje()`, `quitar_habilitacion()`, `despacho_del_dia()`, `mi_panel_bus()` y `obtener_usuarios_bus_de_cooperativa()` se conceden a `authenticated`; los ayudantes internos quedan sin permisos para `public`, `anon` y `authenticated` | Menú del gerente: ya no muestra Despacho, pero su panel conserva «Viajes de hoy» y la lectura |
+| `obtener_usuarios_bus_de_cooperativa()` y `mi_panel_bus()` | Incluyen el bus del que el usuario es controlador habitual (`bus_habitual_controlador`) para que las pantallas propongan a ambos | «Buses», Despacho y panel del usuario bus |
+
+**Nombre en pantalla:** la columna `buses.numero_interno` no cambia de nombre en la base, pero en toda la interfaz se llama **«Número de unidad / disco»** (antes «N.º interno»).

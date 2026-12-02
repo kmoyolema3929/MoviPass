@@ -100,7 +100,6 @@ export const MENUS = {
         { id: 'mi-cooperativa', texto: 'Mi cooperativa', icono: 'palette', ruta: 'cooperativa/mi-cooperativa.html', grupo: 'Personal' },
         // Cambio 12: «Publicidad» = destacar sus frecuencias en la portada (solo el gerente).
         { id: 'publicidad', texto: 'Publicidad', icono: 'megaphone', ruta: 'cooperativa/publicidad.html', grupo: 'Personal' },
-        { id: 'despacho', texto: 'Despacho', icono: 'send-check', ruta: 'oficinista/despacho.html', principal: true, grupo: 'Operación' },
         { id: 'recaudacion', texto: 'Recaudación en ruta', icono: 'cash-coin', ruta: 'oficinista/recaudacion-ruta.html', tambien: ['usuario-bus/recaudacion.html'], grupo: 'Operación' },
         { id: 'reportes', texto: 'Reportes', icono: 'bar-chart-line', ruta: 'cooperativa/reportes.html', grupo: 'Operación' },
         PERFIL

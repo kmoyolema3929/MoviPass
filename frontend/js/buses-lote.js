@@ -8,15 +8,16 @@
 import { formatearPlacaPegada, normalizarPlaca, prepararCampoPlaca } from "./validaciones.js";
 import { ponerOpciones, vaciarCombo } from "./combos.js";
 import {
-    LIMITES_BUS, datosDelBus, esMarcaOtro, mensajeErrorBus, normalizarNumeroInterno, opcionesUsuarioBus, revisarBus
+    LIMITES_BUS, anioMaximoBus, datosDelBus, esMarcaOtro, mensajeErrorBus, normalizarNumeroInterno, opcionesControladorBus, opcionesUsuarioBus, revisarBus
 } from "./formularioBus.js";
 
 const MAX_LOTE = 30;
 
 // [campo, etiqueta, obligatorio, máximo]
 const CAMPOS = [
-    ["numeroInterno", "Número interno", true, LIMITES_BUS.numeroInterno],
+    ["numeroInterno", "Número de unidad / disco", true, LIMITES_BUS.numeroInterno],
     ["placa", "Placa", true, 8],
+    ["anio", "Año", true, 4],
     ["dueno", "Dueño o socio", true, LIMITES_BUS.dueno],
     ["chasis", "Número de chasis", false, LIMITES_BUS.chasis]
 ];
@@ -67,18 +68,20 @@ const PLANTILLA_MODAL = `
                     </div>
 
                     <p class="text-muted small mb-2">
-                        Escribe una fila por bus. También puedes copiar filas de Excel (número interno, placa, dueño y número de chasis) y pegarlas en la primera casilla.
+                        Escribe una fila por bus. También puedes copiar filas de Excel (unidad/disco, placa, año, dueño y número de chasis) y pegarlas en la primera casilla.
                     </p>
 
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-2">
                             <thead>
                                 <tr>
-                                    <th scope="col">Número interno *</th>
+                                    <th scope="col">Unidad / disco *</th>
                                     <th scope="col">Placa *</th>
+                                    <th scope="col">Año *</th>
                                     <th scope="col">Dueño o socio *</th>
-                                    <th scope="col">Número de chasis (opcional)</th>
+                                    <th scope="col">N.º chasis (opcional)</th>
                                     <th scope="col">Chofer habitual (opcional)</th>
+                                    <th scope="col">Controlador habitual (opcional)</th>
                                     <th scope="col"><span class="visually-hidden">Quitar</span></th>
                                 </tr>
                             </thead>
@@ -159,40 +162,39 @@ export function crearLote({
         CAMPOS.forEach(function ([nombre, etiqueta, obligatorio, maximo]) {
             const celda = document.createElement("td");
             const campo = document.createElement("input");
-
-            campo.type = "text";
+            campo.type = nombre === "anio" ? "number" : "text";
             campo.className = "form-control form-control-sm";
             campo.required = obligatorio;
-            campo.maxLength = maximo;
+            if (nombre !== "anio") campo.maxLength = maximo;
+            if (nombre === "anio") { campo.min = "1990"; campo.max = String(anioMaximoBus()); campo.step = "1"; }
             campo.dataset.campo = nombre;
             campo.setAttribute("aria-label", `${etiqueta}${obligatorio ? " *" : " (opcional)"}`);
             campo.value = valores[nombre] ?? "";
             campo.addEventListener("input", () => campo.classList.remove("is-invalid"));
-
             if (nombre === "placa") prepararCampoPlaca(campo);
-
             const aviso = document.createElement("div");
             aviso.className = "invalid-feedback";
-
             celda.append(campo, aviso);
             fila.appendChild(celda);
         });
 
-        // Cambio 12: chofer habitual (usuarios bus activos con función «chofer»).
-        const celdaUsuario = document.createElement("td");
-        const usuario = document.createElement("select");
-        usuario.className = "form-select form-select-sm";
-        usuario.dataset.campo = "usuarioBusId";
-        usuario.setAttribute("aria-label", "Chofer habitual (opcional)");
-        usuario.append(new Option("Sin asignar", ""));
-        opcionesUsuarioBus(obtenerListas().usuariosBus ?? [], obtenerEstado().buses ?? [], "")
-            .forEach(opcion => usuario.append(new Option(opcion.texto, opcion.id)));
-        usuario.value = valores.usuarioBusId ?? "";
-        usuario.addEventListener("change", () => usuario.classList.remove("is-invalid"));
-        const avisoUsuario = document.createElement("div");
-        avisoUsuario.className = "invalid-feedback";
-        celdaUsuario.append(usuario, avisoUsuario);
-        fila.appendChild(celdaUsuario);
+        const agregarSelectUsuario = (campoNombre, etiqueta, opciones) => {
+            const celda = document.createElement("td");
+            const select = document.createElement("select");
+            select.className = "form-select form-select-sm";
+            select.dataset.campo = campoNombre;
+            select.setAttribute("aria-label", etiqueta);
+            select.append(new Option("Sin asignar", ""));
+            opciones.forEach(opcion => select.append(new Option(opcion.texto, opcion.id)));
+            select.value = valores[campoNombre] ?? "";
+            select.addEventListener("change", () => select.classList.remove("is-invalid"));
+            const aviso = document.createElement("div");
+            aviso.className = "invalid-feedback";
+            celda.append(select, aviso);
+            fila.appendChild(celda);
+        };
+        agregarSelectUsuario("usuarioBusId", "Chofer habitual (opcional)", opcionesUsuarioBus(obtenerListas().usuariosBus ?? [], obtenerEstado().buses ?? [], "", "chofer"));
+        agregarSelectUsuario("controladorBusId", "Controlador habitual (opcional)", opcionesControladorBus(obtenerListas().usuariosBus ?? [], obtenerEstado().buses ?? [], ""));
 
         const celdaQuitar = document.createElement("td");
         const botonQuitar = document.createElement("button");
@@ -246,18 +248,16 @@ export function crearLote({
         let indice = Array.from(filasLote.rows).indexOf(evento.target.closest("tr"));
 
         lineas.forEach(function (linea) {
-            const [numeroInterno = "", placa = "", dueno = "", chasis = ""] = linea.split("\t");
-
+            const partes = linea.split("\t");
+            const [numeroInterno = "", placa = "", anio = "", dueno = "", chasis = ""] = partes.length >= 5 ? partes : [partes[0] ?? "", partes[1] ?? "", "", partes[2] ?? "", partes[3] ?? ""];
             if (!filasLote.rows[indice]) agregarFila();
-
             const fila = filasLote.rows[indice];
             if (!fila) return;
-
             fila.querySelector('[data-campo="numeroInterno"]').value = numeroInterno.trim();
             fila.querySelector('[data-campo="placa"]').value = formatearPlacaPegada(placa);
+            fila.querySelector('[data-campo="anio"]').value = anio.trim();
             fila.querySelector('[data-campo="dueno"]').value = dueno.trim();
             fila.querySelector('[data-campo="chasis"]').value = chasis.trim();
-
             indice++;
         });
     });
@@ -270,7 +270,7 @@ export function crearLote({
             const numero = /numero_interno.*\)=\([^,]+, ([^)]+)\)/.exec(detalle);
 
             if (placa) return `La placa ${placa[1]} ya está registrada. No se guardó ningún bus del lote.`;
-            if (numero) return `El número interno ${numero[1].toUpperCase()} ya existe. No se guardó ningún bus del lote.`;
+            if (numero) return `El número de unidad / disco ${numero[1].toUpperCase()} ya existe. No se guardó ningún bus del lote.`;
         }
 
         return `${mensajeErrorBus(error, "guardar")} No se guardó ningún bus del lote.`;
@@ -317,40 +317,39 @@ export function crearLote({
             .filter(clave => primera[clave])
             .map(clave => primera[clave]);
 
-        // Cada fila: número interno, placa, dueño y chasis; sin repetir dentro del lote.
         const vistosNumero = new Set();
         const vistasPlaca = new Set();
-        const vistosUsuario = new Set();
+        const vistosChofer = new Set();
+        const vistosControlador = new Set();
         let hayErrores = false;
 
         Array.from(filasLote.rows).forEach(function (fila) {
-            const valores = valoresDeFila(fila, valoresComunes);
+            const valores = { ...valoresDeFila(fila, valoresComunes), estadoOperativo: "activo" };
             const errores = revisarBus(valores, contexto);
             const numero = normalizarNumeroInterno(valores.numeroInterno);
             const placa = normalizarPlaca(valores.placa);
 
             if (placa.valida) fila.querySelector('[data-campo="placa"]').value = placa.placa;
-            if (numero && vistosNumero.has(numero)) errores.numeroInterno = "Número repetido en el lote.";
+            if (numero && vistosNumero.has(numero)) errores.numeroInterno = "Número de unidad / disco repetido en el lote.";
             if (placa.valida && vistasPlaca.has(placa.placa)) errores.placa = "Placa repetida en el lote.";
-
-            // Cambio 12: un chofer habitual solo en un bus (tampoco dos veces en el lote).
-            if (valores.usuarioBusId && vistosUsuario.has(valores.usuarioBusId)) {
-                errores.usuarioBusId = "Ese chofer ya está en otra fila del lote.";
-            }
+            if (valores.usuarioBusId && vistosChofer.has(valores.usuarioBusId)) errores.usuarioBusId = "Ese chofer ya está en otra fila del lote.";
+            if (valores.controladorBusId && vistosControlador.has(valores.controladorBusId)) errores.controladorBusId = "Ese controlador ya está en otra fila del lote.";
 
             vistosNumero.add(numero);
             vistasPlaca.add(placa.placa);
-            if (valores.usuarioBusId) vistosUsuario.add(valores.usuarioBusId);
+            if (valores.usuarioBusId) vistosChofer.add(valores.usuarioBusId);
+            if (valores.controladorBusId) vistosControlador.add(valores.controladorBusId);
 
-            const usuario = fila.querySelector('[data-campo="usuarioBusId"]');
-            usuario.classList.toggle("is-invalid", Boolean(errores.usuarioBusId));
-            usuario.nextElementSibling.textContent = errores.usuarioBusId ?? "";
-            if (errores.usuarioBusId) hayErrores = true;
+            ["usuarioBusId", "controladorBusId"].forEach(campoNombre => {
+                const select = fila.querySelector(`[data-campo="${campoNombre}"]`);
+                select.classList.toggle("is-invalid", Boolean(errores[campoNombre]));
+                select.nextElementSibling.textContent = errores[campoNombre] ?? "";
+                if (errores[campoNombre]) hayErrores = true;
+            });
 
             CAMPOS.forEach(function ([nombre]) {
                 const campo = fila.querySelector(`[data-campo="${nombre}"]`);
                 const problema = errores[nombre] ?? "";
-
                 campo.classList.toggle("is-invalid", Boolean(problema));
                 campo.nextElementSibling.textContent = problema;
                 if (problema) hayErrores = true;
@@ -365,7 +364,7 @@ export function crearLote({
         }
 
         const datos = Array.from(filasLote.rows).map(fila => ({
-            ...datosDelBus(valoresDeFila(fila, valoresComunes), contexto),
+            ...datosDelBus({ ...valoresDeFila(fila, valoresComunes), estadoOperativo: "activo" }, contexto),
             cooperativa_id: estado.cooperativaGerente.id
         }));
 

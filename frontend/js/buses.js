@@ -8,24 +8,32 @@ import { obtenerGruposBus } from "./gruposBus.js";
 import { obtenerMarcasCarroceria, obtenerMarcasChasis } from "./catalogos.js";
 import {
     CREAR_PLANTILLA,
+    ESTADOS_OPERATIVOS_BUS,
     FOTO,
+    MENSAJE_CONTROLADOR_BUS_OCUPADO,
     MENSAJE_USUARIO_BUS_OCUPADO,
+    anioMaximoBus,
+    busEstaActivo,
+    claseEstadoOperativo,
     datosDelBus,
     esMarcaOtro,
     mensajeErrorBus,
+    opcionesControladorBus,
     opcionesDuenoBus,
     opcionesUsuarioBus,
     revisarBus,
+    revisarUsuarioBusDelBus,
     rutaFoto,
-    textoUsuarioBusDelBus,
+    textoControladorDelBus,
+    textoChoferDelBus,
+    textoEstadoOperativo,
     validarFoto
 } from "./formularioBus.js";
 
-// Cambio 6, parte 3: tipo_bus es el nombre del grupo (lo copia la base).
 const columnas = [
-    "id", "cooperativa_id", "numero_interno", "numero_interno_provisional", "placa", "dueno",
+    "id", "cooperativa_id", "numero_interno", "numero_interno_provisional", "placa", "anio", "estado_operativo", "dueno",
     "grupo_id", "tipo_bus", "plantilla_id", "marca_carroceria_id", "marca_carroceria_otra",
-    "marca_chasis_id", "marca_chasis_otra", "chasis", "foto_ruta", "usuario_bus_id", "dueno_usuario_id"
+    "marca_chasis_id", "marca_chasis_otra", "chasis", "foto_ruta", "usuario_bus_id", "controlador_bus_id", "dueno_usuario_id"
 ].join(", ");
 
 const BORRADOR = "borradorBus";
@@ -46,6 +54,8 @@ const busId = $("busId");
 const campos = {
     numeroInterno: $("numeroInterno"),
     placa: $("placa"),
+    anio: $("anio"),
+    estadoOperativo: $("estadoOperativo"),
     grupoId: $("grupoBus"),
     plantillaId: $("plantillaBus"),
     marcaCarroceriaId: $("marcaCarroceria"),
@@ -53,8 +63,8 @@ const campos = {
     marcaChasisId: $("marcaChasis"),
     marcaChasisOtra: $("marcaChasisOtra"),
     chasis: $("chasis"),
-    dueno: $("dueno"),
     usuarioBusId: $("usuarioBus"),
+    controladorBusId: $("controladorBus"),
     duenoUsuarioId: $("duenoUsuario")
 };
 const fotoBus = $("fotoBus");
@@ -69,6 +79,12 @@ const botonNuevo = $("btnNuevoBus");
 const botonGuardar = $("btnGuardarBus");
 const elementoModal = $("modalBus");
 const modal = new bootstrap.Modal(elementoModal);
+const modalTripulacion = new bootstrap.Modal($("modalTripulacion"));
+const formTripulacion = $("formTripulacion");
+const filtroBusqueda = $("filtroBusquedaBus");
+const filtroGrupo = $("filtroGrupoBus");
+const filtroEstado = $("filtroEstadoBus");
+const filtroTipo = $("filtroTipoBus");
 
 const errorFormulario = document.createElement("div");
 errorFormulario.className = "alert alert-danger d-none";
@@ -121,11 +137,11 @@ function cambiarOcupado(valor) {
         ? "Procesando..."
         : busId.value ? "Actualizar bus" : "Guardar bus";
 
-    // Los combos sin opciones (o que no cargaron) siguen deshabilitados.
     formulario.querySelectorAll("input").forEach(campo => { campo.disabled = valor; });
     formulario.querySelectorAll("select").forEach(select => {
-        if (valor) select.disabled = true;
-        else select.disabled = select.options.length <= 1 && !select.options[0]?.value && select.options[0]?.disabled;
+        if (valor) { select.disabled = true; return; }
+        if (select.id === "estadoOperativo") { select.disabled = false; return; }
+        select.disabled = select.options.length <= 1 && !select.options[0]?.value && select.options[0]?.disabled;
     });
 
     tabla.querySelectorAll("button").forEach(boton => { boton.disabled = valor; });
@@ -134,11 +150,9 @@ function cambiarOcupado(valor) {
 function mostrarEstadoTabla(texto) {
     const fila = document.createElement("tr");
     const celda = document.createElement("td");
-
-    celda.colSpan = 7;
+    celda.colSpan = 9;
     celda.className = "text-center text-muted py-4";
     celda.textContent = texto;
-
     fila.appendChild(celda);
     tabla.replaceChildren(fila);
 }
@@ -193,23 +207,28 @@ function ponerCombos(bus = null) {
     }
 
     if (listas.usuariosBus) {
-        // Cambio 12: chofer habitual = usuarios bus ACTIVOS con función «chofer»; el
-        // que ya tiene el bus se conserva. Los que son habituales de otro bus se marcan.
-        const opciones = opcionesUsuarioBus(listas.usuariosBus, buses, bus?.id ?? "");
-        ponerOpciones(campos.usuarioBusId, opciones, {
-            todos: opciones.length ? "Sin asignar" : "Sin asignar (aún no hay choferes activos)",
-            valor: u => u.id,
-            texto: u => u.texto,
-            porDefecto: bus?.usuario_bus_id ?? ""
+        const choferes = opcionesUsuarioBus(listas.usuariosBus, buses, bus?.id ?? "", "chofer");
+        ponerOpciones(campos.usuarioBusId, choferes, {
+            todos: choferes.length ? "Sin asignar" : "Sin asignar (aún no hay choferes activos)",
+            valor: u => u.id, texto: u => u.texto, porDefecto: bus?.usuario_bus_id ?? ""
         });
 
-        // Cambio 12 (revisión final): la cuenta del dueño (usuarios bus con función «dueño»).
+        const controladores = opcionesControladorBus(listas.usuariosBus, buses, bus?.id ?? "");
+        ponerOpciones(campos.controladorBusId, controladores, {
+            todos: controladores.length ? "Sin asignar" : "Sin asignar (aún no hay controladores activos)",
+            valor: u => u.id, texto: u => u.texto, porDefecto: bus?.controlador_bus_id ?? ""
+        });
+
         const duenos = opcionesDuenoBus(listas.usuariosBus, buses, bus?.id ?? "");
-        ponerOpciones(campos.duenoUsuarioId, duenos, {
-            todos: duenos.length ? "Sin cuenta" : "Sin cuenta (aún no hay dueños con cuenta)",
-            valor: u => u.id,
-            texto: u => u.texto,
-            porDefecto: bus?.dueno_usuario_id ?? ""
+        const duenoActualNombre = String(bus?.dueno ?? "").trim();
+        const tieneDuenoActual = !bus?.dueno_usuario_id && duenoActualNombre && duenoActualNombre !== "Por registrar";
+        const opcionesDueno = tieneDuenoActual
+            ? [{ id: "__actual__", texto: `${duenoActualNombre} (actual, sin cuenta)`, nombre: duenoActualNombre }, ...duenos]
+            : duenos;
+        ponerOpciones(campos.duenoUsuarioId, opcionesDueno, {
+            inicial: "Selecciona un dueño...",
+            vacio: "No hay dueños con cuenta",
+            valor: u => u.id, texto: u => u.texto, porDefecto: bus?.dueno_usuario_id ?? (tieneDuenoActual ? "__actual__" : "")
         });
     }
 
@@ -321,37 +340,33 @@ function mostrarFotoActual(ruta) {
 function prepararFormulario() {
     formulario.reset();
     limpiarErrores();
-
     busId.value = "";
     tituloModal.textContent = "Nuevo bus";
     botonGuardar.textContent = "Guardar bus";
     errorFoto.textContent = "";
-
+    campos.anio.max = String(anioMaximoBus());
+    campos.estadoOperativo.value = "activo";
     ponerCombos(null);
     mostrarFotoActual(null);
 }
 
 function abrirEdicion(id) {
     if (ocupado || !accesoPermitido) return;
-
     const bus = buses.find(item => item.id === id);
     if (!bus) return;
-
     prepararFormulario();
-
     busId.value = bus.id;
     campos.numeroInterno.value = bus.numero_interno ?? "";
     campos.placa.value = bus.placa;
-    campos.dueno.value = bus.dueno === "Por registrar" ? "" : bus.dueno ?? "";
+    campos.anio.value = bus.anio ?? "";
+    campos.estadoOperativo.value = bus.estado_operativo ?? "activo";
     campos.chasis.value = bus.chasis ?? "";
     ponerCombos(bus);
     campos.marcaCarroceriaOtra.value = bus.marca_carroceria_otra ?? "";
     campos.marcaChasisOtra.value = bus.marca_chasis_otra ?? "";
     mostrarFotoActual(bus.foto_ruta);
-
     tituloModal.textContent = `Editar bus ${bus.numero_interno}`;
     botonGuardar.textContent = "Actualizar bus";
-
     modal.show();
 }
 
@@ -362,15 +377,150 @@ function insignia(texto, clase) {
     return span;
 }
 
+async function contarViajesFuturosBus(busId) {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const { count, error } = await supabase
+        .from("viajes")
+        .select("id", { count: "exact", head: true })
+        .eq("bus_id", busId)
+        .gte("fecha", hoy);
+    if (error) throw error;
+    return count ?? 0;
+}
+
+function abrirTripulacion(id, funcion) {
+    if (ocupado || !accesoPermitido) return;
+    const bus = buses.find(b => b.id === id);
+    if (!bus) return;
+    const esChofer = funcion === "chofer";
+    const campo = esChofer ? "usuario_bus_id" : "controlador_bus_id";
+    const opciones = opcionesUsuarioBus(listas.usuariosBus ?? [], buses, id, funcion);
+    $("tripulacionBusId").value = id;
+    $("tripulacionCampo").value = campo;
+    $("tituloModalTripulacion").textContent = esChofer ? `Asignar chofer habitual - Bus ${bus.numero_interno}` : `Asignar controlador habitual - Bus ${bus.numero_interno}`;
+    $("etiquetaTripulacion").textContent = esChofer ? "Chofer habitual" : "Controlador habitual";
+    $("ayudaTripulacion").textContent = esChofer
+        ? "Elige un usuario bus activo con función «chofer» de tu personal, o déjalo sin asignar."
+        : "Elige un usuario bus activo con función «controlador» de tu personal, o déjalo sin asignar.";
+    const select = $("tripulacionUsuario");
+    ponerOpciones(select, opciones, {
+        todos: "Sin asignar",
+        valor: u => u.id,
+        texto: u => u.texto,
+        porDefecto: bus[campo] ?? ""
+    });
+    select.classList.remove("is-invalid");
+    $("errorTripulacion").textContent = "";
+    modalTripulacion.show();
+}
+
+formTripulacion.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    if (ocupado || !accesoPermitido || !cooperativaGerente) return;
+    const id = $("tripulacionBusId").value;
+    const campo = $("tripulacionCampo").value;
+    const usuarioId = $("tripulacionUsuario").value || null;
+    const bus = buses.find(b => b.id === id);
+    if (!bus) return;
+    const funcion = campo === "usuario_bus_id" ? "chofer" : "controlador";
+    const otros = buses.filter(b => b.id !== id);
+    const problema = revisarUsuarioBusDelBus(usuarioId, otros, funcion);
+    const select = $("tripulacionUsuario");
+    if (problema) {
+        select.classList.add("is-invalid");
+        $("errorTripulacion").textContent = problema;
+        return;
+    }
+    cambiarOcupado(true);
+    try {
+        const { data, error } = await supabase
+            .from("buses")
+            .update({ [campo]: usuarioId })
+            .eq("id", id)
+            .eq("cooperativa_id", cooperativaGerente.id)
+            .select(columnas)
+            .single();
+        if (error) throw error;
+        buses = buses.filter(b => b.id !== data.id).concat(data);
+        ordenarBuses();
+        mostrarBuses();
+        modalTripulacion.hide();
+        mostrarMensaje(funcion === "chofer" ? "Chofer habitual actualizado." : "Controlador habitual actualizado.", "success");
+    } catch (error) {
+        console.error("Error al asignar tripulación:", error);
+        const msg = mensajeErrorBus(error, "guardar");
+        select.classList.add("is-invalid");
+        $("errorTripulacion").textContent = msg;
+    } finally {
+        cambiarOcupado(false);
+    }
+});
+
+function poblarFiltrosBuses() {
+    if (filtroGrupo) {
+        const actual = filtroGrupo.value;
+        filtroGrupo.innerHTML = '<option value="">Todos los grupos</option>';
+        (listas.grupos ?? []).forEach(g => {
+            const opt = document.createElement('option');
+            opt.value = g.id;
+            opt.textContent = g.nombre;
+            filtroGrupo.appendChild(opt);
+        });
+        filtroGrupo.value = actual;
+    }
+    if (filtroTipo) {
+        const actual = filtroTipo.value;
+        const tipos = [...new Set(buses.map(b => b.tipo_bus).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+        filtroTipo.innerHTML = '<option value="">Todos los tipos</option>';
+        tipos.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            filtroTipo.appendChild(opt);
+        });
+        filtroTipo.value = actual;
+    }
+}
+
+function busesFiltrados() {
+    const q = (filtroBusqueda?.value ?? '').trim().toLowerCase();
+    const grupo = filtroGrupo?.value ?? '';
+    const estado = filtroEstado?.value ?? '';
+    const tipo = filtroTipo?.value ?? '';
+    return buses.filter(bus => {
+        if (grupo && String(bus.grupo_id) !== grupo) return false;
+        if (estado && String(bus.estado_operativo ?? 'activo') !== estado) return false;
+        if (tipo && String(bus.tipo_bus ?? '') !== tipo) return false;
+        if (q) {
+            const hay = [bus.numero_interno, bus.placa, bus.dueno, bus.tipo_bus, nombrePlantilla(bus.plantilla_id)]
+                .some(v => String(v ?? '').toLowerCase().includes(q));
+            if (!hay) return false;
+        }
+        return true;
+    });
+}
+
+[filtroBusqueda, filtroGrupo, filtroEstado, filtroTipo].forEach(el => {
+    el?.addEventListener('input', () => mostrarBuses());
+    el?.addEventListener('change', () => mostrarBuses());
+});
+
 function mostrarBuses() {
+    poblarFiltrosBuses();
     if (buses.length === 0) {
         mostrarEstadoTabla("Aún no has registrado buses. Pulsa «Nuevo bus» o «Agregar varios» para empezar.");
         return;
     }
 
+    const visibles = busesFiltrados();
+    if (visibles.length === 0) {
+        mostrarEstadoTabla("No hay buses que coincidan con los filtros.");
+        return;
+    }
+
     tabla.replaceChildren();
 
-    buses.forEach(function (bus) {
+    visibles.forEach(function (bus) {
         const fila = document.createElement("tr");
         const celda = (texto, clase = "text-break") => {
             const td = document.createElement("td");
@@ -383,7 +533,7 @@ function mostrarBuses() {
         const numero = celda(bus.numero_interno, "text-nowrap fw-semibold");
         if (bus.numero_interno_provisional) {
             numero.appendChild(insignia("provisional", "text-bg-warning"));
-            numero.title = "Número provisional: edita el bus para poner el número interno real.";
+            numero.title = "Número provisional: edita el bus para poner el número de unidad / disco real.";
         }
 
         const placa = celda(bus.placa, "text-nowrap");
@@ -397,37 +547,41 @@ function mostrarBuses() {
         }
 
         celda(bus.tipo_bus);
-
         const plantilla = celda(nombrePlantilla(bus.plantilla_id));
         if (!bus.plantilla_id) plantilla.appendChild(insignia("sin plantilla", "text-bg-danger"));
 
         const dueno = celda(bus.dueno === "Por registrar" ? "" : bus.dueno);
         if (bus.dueno === "Por registrar") dueno.appendChild(insignia("por registrar", "text-bg-warning"));
-        // Cambio 12 (revisión final): el dueño tiene cuenta y ve este bus en su panel.
+        // Cambio 12: el dueño tiene cuenta y ve este bus en su panel.
         if (bus.dueno_usuario_id) dueno.appendChild(insignia("con cuenta", "text-bg-info"));
 
-        // Cambio 12: el chofer habitual (el despacho lo propone).
-        const usuarioBus = celda(textoUsuarioBusDelBus(bus, listas.usuariosBus ?? []));
-        if (!bus.usuario_bus_id) usuarioBus.classList.add("text-muted");
+        const chofer = celda(textoChoferDelBus(bus, listas.usuariosBus ?? []));
+        if (!bus.usuario_bus_id) chofer.classList.add("text-muted");
+        const controlador = celda(textoControladorDelBus(bus, listas.usuariosBus ?? []));
+        if (!bus.controlador_bus_id) controlador.classList.add("text-muted");
+
+        const estado = celda("");
+        estado.appendChild(insignia(textoEstadoOperativo(bus.estado_operativo), claseEstadoOperativo(bus.estado_operativo)));
+        if (!busEstaActivo(bus)) fila.classList.add("table-warning");
 
         const acciones = document.createElement("td");
         acciones.className = "text-nowrap";
-
-        const botonEditar = document.createElement("button");
-        botonEditar.type = "button";
-        botonEditar.className = "btn btn-outline-primary btn-sm";
-        botonEditar.textContent = "Editar";
-        botonEditar.setAttribute("aria-label", `Editar bus ${bus.numero_interno} con placa ${bus.placa}`);
-        botonEditar.addEventListener("click", () => abrirEdicion(bus.id));
-
-        const botonEliminar = document.createElement("button");
-        botonEliminar.type = "button";
-        botonEliminar.className = "btn btn-outline-danger btn-sm ms-2";
-        botonEliminar.textContent = "Eliminar";
-        botonEliminar.setAttribute("aria-label", `Eliminar bus ${bus.numero_interno} con placa ${bus.placa}`);
-        botonEliminar.addEventListener("click", () => eliminarBus(bus.id));
-
-        acciones.append(botonEditar, botonEliminar);
+        const crearBoton = (clase, texto, aria, fn) => {
+            const b = document.createElement("button");
+            b.type = "button"; b.className = clase; b.textContent = texto; b.setAttribute("aria-label", aria);
+            b.addEventListener("click", fn); return b;
+        };
+        acciones.append(
+            crearBoton("btn btn-outline-secondary btn-sm me-1 mb-1", "Asignar chofer", `Asignar chofer habitual al bus ${bus.numero_interno}`, () => abrirTripulacion(bus.id, "chofer")),
+            crearBoton("btn btn-outline-secondary btn-sm me-1 mb-1", "Asignar controlador", `Asignar controlador habitual al bus ${bus.numero_interno}`, () => abrirTripulacion(bus.id, "controlador")),
+            crearBoton("btn btn-outline-primary btn-sm me-1 mb-1", "Editar", `Editar bus ${bus.numero_interno} con placa ${bus.placa}`, () => abrirEdicion(bus.id)),
+            crearBoton(
+                busEstaActivo(bus) ? "btn btn-outline-warning btn-sm mb-1" : "btn btn-outline-success btn-sm mb-1",
+                busEstaActivo(bus) ? "Desactivar" : "Activar",
+                `${busEstaActivo(bus) ? 'Desactivar' : 'Activar'} bus ${bus.numero_interno} con placa ${bus.placa}`,
+                () => alternarEstadoBus(bus.id)
+            )
+        );
         fila.appendChild(acciones);
         tabla.appendChild(fila);
     });
@@ -470,6 +624,7 @@ async function cargarBuses() {
 
     buses = data ?? [];
     ordenarBuses();
+    poblarFiltrosBuses();
     mostrarBuses();
 }
 
@@ -491,40 +646,54 @@ async function subirFoto(id, archivo) {
     return ruta;
 }
 
-async function eliminarBus(id) {
+async function alternarEstadoBus(id) {
     if (ocupado || !accesoPermitido) return;
 
     const bus = buses.find(item => item.id === id);
     if (!bus) return;
 
-    const confirmado = window.confirm(
-        `¿Deseas eliminar el bus ${bus.numero_interno} (placa ${bus.placa})? Esta acción no se puede deshacer.`
-    );
+    const activo = busEstaActivo(bus);
+    const nuevoEstado = activo ? 'fuera_servicio' : 'activo';
+    const etiqueta = activo ? 'desactivar' : 'activar';
 
-    if (!confirmado) return;
+    if (activo) {
+        try {
+            const futuros = await contarViajesFuturosBus(id);
+            const avisoFuturos = futuros > 0
+                ? `\n\nEste bus tiene ${futuros} viaje(s) futuro(s) generado(s). No se usará en nuevas hojas de ruta ni aparecerá en Despacho para habilitar. Los viajes futuros no se borrarán.`
+                : '';
+            const confirmado = window.confirm(
+                `¿Deseas desactivar el bus ${bus.numero_interno} (placa ${bus.placa})?${avisoFuturos}`
+            );
+            if (!confirmado) return;
+        } catch (e) {
+            console.warn('No se pudo verificar viajes futuros:', e);
+            if (!window.confirm(`¿Deseas desactivar el bus ${bus.numero_interno} (placa ${bus.placa})?`)) return;
+        }
+    } else {
+        if (!window.confirm(`¿Deseas activar el bus ${bus.numero_interno} (placa ${bus.placa})?`)) return;
+    }
 
     cambiarOcupado(true);
 
     try {
         const { data, error } = await supabase
-            .from("buses")
-            .delete()
-            .eq("id", id)
-            .eq("cooperativa_id", cooperativaGerente.id)
-            .select("id")
+            .from('buses')
+            .update({ estado_operativo: nuevoEstado })
+            .eq('id', id)
+            .eq('cooperativa_id', cooperativaGerente.id)
+            .select(columnas)
             .single();
 
         if (error) throw error;
 
-        await borrarFoto(bus.foto_ruta);
-        buses = buses.filter(item => item.id !== data.id);
-
+        buses = buses.map(item => item.id === data.id ? data : item);
+        ordenarBuses();
         mostrarBuses();
-        mostrarMensaje("Bus eliminado correctamente.", "success");
+        mostrarMensaje(`Bus ${activo ? 'desactivado' : 'activado'} correctamente.`, 'success');
     } catch (error) {
-        console.error("Error al eliminar el bus:", error);
-
-        mostrarMensaje(mensajeErrorBus(error, "eliminar"), "danger");
+        console.error(`Error al ${etiqueta} el bus:`, error);
+        mostrarMensaje(mensajeErrorBus(error, etiqueta), 'danger');
     } finally {
         cambiarOcupado(false);
     }
@@ -540,6 +709,13 @@ async function guardarBus(evento) {
     const idActual = busId.value;
     const anterior = buses.find(bus => bus.id === idActual) ?? null;
     const valores = valoresDelFormulario();
+    if (valores.duenoUsuarioId === '__actual__') {
+        valores.dueno = String(anterior?.dueno ?? '').trim();
+    } else {
+        const duenoSel = opcionesDuenoBus(listas.usuariosBus ?? [], buses, busId.value)
+            .find(u => u.id === valores.duenoUsuarioId);
+        valores.dueno = duenoSel?.nombre ?? '';
+    }
     const errores = revisarBus(valores, contextoRevision());
     const archivo = fotoBus.files?.[0] ?? null;
     const problemaFoto = validarFoto(archivo);
@@ -558,16 +734,29 @@ async function guardarBus(evento) {
     }
 
     const datos = { ...datosDelBus(valores, contextoRevision()), cooperativa_id: cooperativaGerente.id };
+    if (valores.duenoUsuarioId === '__actual__') datos.dueno_usuario_id = null;
+
+    if (datos.estado_operativo !== "activo") {
+        try {
+            const futuros = await contarViajesFuturosBus(idActual || "00000000-0000-0000-0000-000000000000");
+            if (idActual && futuros > 0) {
+                const etiqueta = ESTADOS_OPERATIVOS_BUS[datos.estado_operativo] ?? datos.estado_operativo;
+                const ok = window.confirm(`Este bus tiene ${futuros} viaje(s) futuro(s) generado(s). Si lo marcas como "${etiqueta}", no se usará en nuevas hojas de ruta ni aparecerá en Despacho para habilitar. Los viajes futuros no se borrarán. ¿Deseas continuar?`);
+                if (!ok) return;
+            }
+        } catch (e) {
+            console.warn("No se pudo verificar viajes futuros:", e);
+        }
+    }
 
     cambiarOcupado(true);
 
     let guardado = false;
     let fotoNueva = null;
     let aviso = "";
+    let data;
 
     try {
-        let data;
-
         if (idActual) {
             // Foto nueva: se sube primero; la anterior se borra cuando el bus ya se guardó.
             if (archivo) fotoNueva = await subirFoto(idActual, archivo);
@@ -694,7 +883,7 @@ function reanudarBorrador() {
     const { valores } = borrador;
     const plantilla = params.get("plantilla");
 
-    ["numeroInterno", "placa", "dueno", "chasis", "marcaCarroceriaOtra", "marcaChasisOtra"].forEach(clave => {
+    ["numeroInterno", "placa", "chasis", "marcaCarroceriaOtra", "marcaChasisOtra"].forEach(clave => {
         campos[clave].value = valores[clave] ?? "";
     });
 
@@ -726,12 +915,7 @@ botonNuevo.addEventListener("click", function () {
 
 prepararCampoPlaca(campos.placa);
 
-// Al elegir la cuenta del dueño, si «Dueño o socio» está vacío se escribe su nombre.
-campos.duenoUsuarioId.addEventListener("change", () => {
-    const elegido = opcionesDuenoBus(listas.usuariosBus ?? [], buses, busId.value)
-        .find(u => u.id === campos.duenoUsuarioId.value);
-    if (elegido && !campos.dueno.value.trim()) campos.dueno.value = elegido.nombre;
-});
+
 
 Object.values(campos).forEach(campo => {
     campo.addEventListener("input", () => campo.classList.remove("is-invalid"));
@@ -819,6 +1003,7 @@ async function iniciar() {
         nombreCoop.textContent = cooperativaGerente.nombre;
 
         await Promise.all([cargarCombos(), cargarBuses()]);
+        poblarFiltrosBuses();
     } catch (error) {
         console.error("Error al cargar buses:", error);
 

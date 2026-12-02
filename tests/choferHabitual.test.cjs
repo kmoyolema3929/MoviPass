@@ -1,7 +1,7 @@
 // Ejecutar: node --test tests/choferHabitual.test.cjs
-// Cambio 12: buses.usuario_bus_id es el CHOFER HABITUAL del bus: un usuario
+// Cambio 12/13: buses.usuario_bus_id es el CHOFER HABITUAL del bus: un usuario
 // bus con función «chofer» de la cooperativa del bus. En pantalla se llama
-// «Chofer habitual». Despacho lo propone y deja elegir cualquier usuario bus activo.
+// «Chofer habitual». Despacho lo propone y deja elegir cualquier chofer activo.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -60,7 +60,7 @@ test('pantalla: «Chofer habitual» en el formulario, el lote, la tabla y el des
     assert.doesNotMatch(html, /Usuario bus asignado/);
 
     const lote = leer('frontend/js/buses-lote.js');
-    assert.match(lote, /"aria-label", "Chofer habitual \(opcional\)"/);
+    assert.match(lote, /agregarSelectUsuario\("usuarioBusId", "Chofer habitual \(opcional\)"/);
     assert.doesNotMatch(lote, /"Usuario bus \(opcional\)"/);
 
     // Si la base dice que no es chofer de la cooperativa, se marca el campo.
@@ -68,15 +68,26 @@ test('pantalla: «Chofer habitual» en el formulario, el lote, la tabla y el des
     assert.match(buses, /error\?\.code === "23503" && \/chofer habitual\/i\.test\(mensaje\)/);
     assert.match(buses, /aún no hay choferes activos/);
 
-    // Despacho: propone el chofer habitual y el campo sigue siendo «Usuario bus *» (cualquiera activo).
+    // Despacho: propone el chofer habitual y el campo es «Chofer *» (solo choferes activos).
     const despacho = leer('frontend/pages/oficinista/despacho.js');
     assert.match(despacho, /'Por defecto, el chofer habitual de este bus\. \* Campo obligatorio'/);
-    assert.match(despacho, /'Este bus no tiene chofer habitual: elige un usuario bus\. \* Campo obligatorio'/);
-    assert.match(despacho, /'Usuario bus \*'/);
+    assert.match(despacho, /'Este bus no tiene chofer habitual: elige un chofer\. \* Campo obligatorio'/);
+    assert.match(despacho, /'Chofer \*'/);
 });
 
 test('el mensaje de la base sobre el chofer se muestra tal cual', async () => {
     const { mensajeErrorBus } = await import('../frontend/js/formularioBus.js');
     const texto = 'El chofer habitual debe ser un usuario bus con función chofer de la cooperativa del bus.';
     assert.equal(mensajeErrorBus({ code: '23503', message: texto }), texto);
+});
+
+test('migración: el controlador del viaje también lo puede operar', () => {
+    const sql = leer('supabase/migrations/20261216090000_buses_tripulacion_despacho.sql');
+
+    // Iniciar, validar, vender, manifiesto y reporte: chofer O controlador.
+    assert.match(sql, /v_viaje\.usuario_bus_id is distinct from auth\.uid\(\)\s+and v_viaje\.controlador_bus_id is distinct from auth\.uid\(\)/);
+    assert.match(sql, /v\.usuario_bus_id = auth\.uid\(\) or v\.controlador_bus_id = auth\.uid\(\)/);
+    assert.match(sql, /create or replace function public\._exigir_lector_del_viaje[\s\S]*?perform public\.exigir_lector_despacho\(v_cooperativa\)/);
+    assert.match(sql, /create or replace function public\.mis_viajes_de_hoy[\s\S]*?controlador_bus_id = auth\.uid\(\)/);
+    assert.match(sql, /create or replace function public\._datos_viaje_operacion[\s\S]*?'controlador_bus'/);
 });

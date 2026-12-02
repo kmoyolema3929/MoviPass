@@ -179,7 +179,7 @@ test('cifrasDeHoy: 5 tarjetas en orden, los ceros se muestran y cada una lleva a
     const llenas = cifrasDeHoy({ viajes: 8, boletos_vendidos: 1250, ingresos: 3125.5, comprobantes_por_aprobar: 3, hoja_ruta_hasta: '2026-12-06' });
     assert.deepEqual(llenas.map(c => c.valor), ['8', '1,250', '$3,125.50', '3', '06/12']);
     assert.equal(llenas.find(c => c.id === 'hoja').etiqueta, 'Hoja de ruta hasta');
-    assert.equal(llenas.find(c => c.id === 'viajes').href, '../oficinista/despacho.html');
+    assert.equal(llenas.find(c => c.id === 'viajes').href, '#viajesHoy');
     assert.equal(llenas.find(c => c.id === 'hoja').href, '../frecuencias/hoja-ruta.html');
     // Sin datos (falló la consulta o no llegaron): todo en 0.
     assert.deepEqual(cifrasDeHoy(undefined).map(c => c.valor), ['0', '0', '$0.00', '0', 'Sin días']);
@@ -278,8 +278,9 @@ test('página: encabezado, configuración (x de 6), cifras y viajes de hoy a tod
         'id="hero"', 'id="listaPasos"', '>Gestión<', 'id="avisosHojaRuta"']) {
         assert.ok(!html.includes(quitado), quitado);
     }
-    // «Viajes de hoy» a todo el ancho (sin la columna de avisos).
-    assert.match(html, /<section class="mp-tarjeta mb-4" aria-labelledby="tituloViajesHoy">/);
+    // «Viajes de hoy» a todo el ancho (sin la columna de avisos) y sin enlace a Despacho.
+    assert.match(html, /<section id="viajesHoy" class="mp-tarjeta mb-4" aria-labelledby="tituloViajesHoy">/);
+    assert.doesNotMatch(html, /enlaceDespacho|despacho\.html/);
     assert.doesNotMatch(html, /col-lg-7/);
     assert.match(html, /aria-valuemax="6"/);
     // Configuración oculta hasta saber si falta algo; un solo botón para el siguiente paso.

@@ -31,7 +31,7 @@ export function mensajeErrorBase(error, accion = 'completar la operación') {
         return 'No se pudo conectar con el servidor. Revisa tu conexión a internet e inténtalo de nuevo.';
     }
 
-    if (codigo === 'PGRST202' || /could not find the function|schema cache/i.test(texto)) {
+    if (/^PGRST/i.test(codigo) || /could not find the function|schema cache/i.test(texto)) {
         return 'Esta función todavía no está disponible. Avisa al superadministrador de MoviPass.';
     }
 

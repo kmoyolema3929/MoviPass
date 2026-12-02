@@ -20,6 +20,11 @@ const DIAS_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
 const selCooperativa = $('cooperativa');
 const selGrupo = $('grupo');
+const busesRutaBtn = $('busesRutaBtn');
+const busesRutaMenu = $('busesRutaMenu');
+const busesRutaTexto = $('busesRutaTexto');
+const btnBusesTodos = $('btnBusesTodos');
+const btnBusesNinguno = $('btnBusesNinguno');
 const inpDesde = $('fechaInicio');
 const selDias = $('numeroDias');
 const btnGenerar = $('btnGenerar');
@@ -30,6 +35,7 @@ const resultado = $('resultado');
 
 let rol = null;
 let resumen = null; // { frecuencias, buses } del grupo
+let turnosActuales = [];
 let ocupado = false;
 
 const hoy = () => fechaHoyEcuador();
@@ -71,6 +77,9 @@ async function cargarGrupos() {
     avisoFlota.classList.add('d-none');
     avisoAutomatico.classList.add('d-none');
     btnGenerar.disabled = true;
+    busesRutaBtn.disabled = true;
+    busesRutaTexto.textContent = 'Primero elige el grupo';
+    busesRutaMenu.innerHTML = '<div class="text-muted small px-2">Primero elige el grupo</div>';
 
     if (!selCooperativa.value) {
         vaciarCombo(selGrupo, 'Primero elige la cooperativa');
@@ -107,9 +116,11 @@ async function cargarHoja() {
         if (r3.error) console.error('No se pudo leer el aviso de la hoja de ruta:', r3.error);
 
         resumen = r1.data;
+        turnosActuales = r2.data ?? [];
+        poblarBuses();
         mostrarAvisoAutomatico(r3.error ? null : r3.data);
         mostrarFlota();
-        dibujarTabla(armarTablaHojaRuta({ frecuencias: resumen.frecuencias, turnos: r2.data ?? [], fechas }));
+        dibujarTabla(armarTablaHojaRuta({ frecuencias: resumen.frecuencias, turnos: turnosActuales, fechas }));
     } catch (error) {
         console.error('No se pudo cargar la hoja de ruta:', error);
         contenedor.replaceChildren(el('p', 'text-center py-3 text-danger mb-0', mensajeError(error)));
@@ -129,24 +140,154 @@ function mostrarAvisoAutomatico(grupo) {
     );
 }
 
+function busesElegiblesDelResumen() {
+    return (resumen?.buses ?? []).filter(b => b.con_plantilla && (b.estado_operativo ?? 'activo') === 'activo');
+}
+
+function actualizarTextoBuses() {
+    const checks = Array.from(busesRutaMenu.querySelectorAll('input[type="checkbox"]:not(:disabled)'));
+    const seleccionados = checks.filter(c => c.checked);
+    if (!checks.length) {
+        busesRutaTexto.textContent = 'Este grupo no tiene buses elegibles';
+        return;
+    }
+    if (seleccionados.length === 0) busesRutaTexto.textContent = 'Selecciona buses';
+    else if (seleccionados.length === checks.length) busesRutaTexto.textContent = `Todos los buses (${seleccionados.length})`;
+    else busesRutaTexto.textContent = `${seleccionados.length} bus${seleccionados.length === 1 ? '' : 'es'} seleccionado${seleccionados.length === 1 ? '' : 's'}`;
+}
+
+function poblarBuses() {
+    const buses = resumen?.buses ?? [];
+    busesRutaMenu.innerHTML = '';
+
+    if (!buses.length) {
+        busesRutaBtn.disabled = true;
+        busesRutaTexto.textContent = 'Este grupo no tiene buses';
+        busesRutaMenu.innerHTML = '<div class="text-muted small px-2">Este grupo no tiene buses</div>';
+        return;
+    }
+
+    const elegibles = new Set(busesElegiblesDelResumen().map(b => b.id));
+    for (const b of buses) {
+        const id = `busRuta_${b.id}`;
+        const wrap = document.createElement('div');
+        wrap.className = 'form-check px-2 py-1';
+
+        const input = document.createElement('input');
+        input.className = 'form-check-input ms-0 me-2';
+        input.type = 'checkbox';
+        input.id = id;
+        input.value = b.id;
+        input.disabled = !elegibles.has(b.id);
+        input.checked = elegibles.has(b.id);
+
+        const label = document.createElement('label');
+        label.className = `form-check-label ${input.disabled ? 'text-muted' : ''}`;
+        label.htmlFor = id;
+        const etiquetas = [];
+        if (!b.con_plantilla) etiquetas.push('sin plantilla');
+        if ((b.estado_operativo ?? 'activo') !== 'activo') etiquetas.push('no activo');
+        label.textContent = `Bus ${b.numero_interno} · ${b.placa}${etiquetas.length ? ` (${etiquetas.join(', ')})` : ''}`;
+
+        input.addEventListener('change', () => {
+            actualizarTextoBuses();
+            if (resumen) mostrarFlota();
+        });
+
+        wrap.append(input, label);
+        busesRutaMenu.appendChild(wrap);
+    }
+
+    busesRutaBtn.disabled = false;
+    actualizarTextoBuses();
+}
+
+function idsBusesSeleccionados() {
+    return Array.from(busesRutaMenu.querySelectorAll('input[type="checkbox"]:checked'))
+        .map(c => c.value)
+        .filter(Boolean);
+}
+
 function mostrarFlota() {
-    const frecuencias = resumen.frecuencias.filter(f => f.activa).length;
-    const buses = resumen.buses.filter(b => b.con_plantilla).length;
-    const faltan = frecuencias === 0 || busesQueFaltan(frecuencias, buses) > 0;
-    const sinPlantilla = resumen.buses.filter(b => !b.con_plantilla).map(b => b.numero_interno);
+    const frecuencias = (resumen?.frecuencias ?? []).filter(f => f.activa).length;
+    const seleccionados = idsBusesSeleccionados().length;
+    const elegiblesTotal = busesElegiblesDelResumen().length;
+    const totalPlantilla = (resumen?.buses ?? []).filter(b => b.con_plantilla).length;
+    const faltan = frecuencias === 0 || busesQueFaltan(frecuencias, seleccionados) > 0;
+    const sinPlantilla = (resumen?.buses ?? []).filter(b => !b.con_plantilla).map(b => b.numero_interno);
+    const noActivos = (resumen?.buses ?? []).filter(b => (b.estado_operativo ?? 'activo') !== 'activo' && b.con_plantilla).map(b => b.numero_interno);
+    const notas = [];
+    if (sinPlantilla.length) notas.push(`Sin plantilla (no entran): ${sinPlantilla.join(', ')}.`);
+    if (noActivos.length) notas.push(`No activos (no entran): ${noActivos.join(', ')}.`);
 
     avisoFlota.className = `alert ${faltan ? 'alert-danger' : 'alert-info'}`;
-    avisoFlota.textContent = textoFlota(frecuencias, buses) +
-        (sinPlantilla.length ? ` Sin plantilla (no entran en la rotación): ${sinPlantilla.join(', ')}.` : '');
+    let texto = textoFlota(frecuencias, seleccionados);
+    if (elegiblesTotal < totalPlantilla && totalPlantilla > 0) {
+        texto += ` (${elegiblesTotal} de ${totalPlantilla} buses con plantilla están elegibles: activos con plantilla).`;
+    }
+    if (notas.length) texto += ` ${notas.join(' ')}`;
+    avisoFlota.textContent = texto;
 
-    btnGenerar.disabled = faltan || ocupado;
-    btnGenerar.title = faltan ? 'No se puede generar: revisa el aviso de la flota.' : '';
+    btnGenerar.disabled = faltan || ocupado || !selGrupo.value;
+    btnGenerar.title = faltan ? 'No se puede generar: selecciona más buses activos con plantilla o ajusta la rotación.' : '';
 }
 
 /* ---------- Tabla ---------- */
 
 function textoBuses(celda) {
     return celda.buses.map(b => b.numero_interno).join(', ');
+}
+
+function busesDelDia(fecha) {
+    const mapa = new Map();
+    turnosActuales.filter(t => t.fecha === fecha).forEach(t => {
+        if (t.bus_id && !mapa.has(t.bus_id)) {
+            mapa.set(t.bus_id, { id: t.bus_id, numero_interno: t.numero_interno, placa: t.placa });
+        }
+    });
+    return Array.from(mapa.values()).sort((a, b) => String(a.numero_interno).localeCompare(String(b.numero_interno), 'es', { numeric: true }));
+}
+
+async function cambiarBusCelda(fila, celda, busActual, busNuevoId) {
+    if (ocupado || !busNuevoId || busNuevoId === busActual.id) return;
+    const candidatos = busesDelDia(celda.fecha);
+    const nuevo = candidatos.find(b => b.id === busNuevoId);
+    const nombreNuevo = nuevo ? `${nuevo.numero_interno} (${nuevo.placa})` : 'el bus elegido';
+    const nombreActual = `${busActual.numero_interno} (${busActual.placa})`;
+
+    if (!confirm(`${fechaCorta(celda.fecha)} - ${fila.etiqueta}: ¿cambiar ${nombreActual} por ${nombreNuevo}? Si el bus elegido ya está asignado ese día, se intercambiarán.`)) {
+        await cargarHoja();
+        return;
+    }
+
+    ocupado = true;
+    try {
+        let error;
+        if (fila.tipo === 'frecuencia') {
+            const hojaRutaId = busActual.hoja_ruta_id ?? celda.hoja_ruta_id;
+            ({ error } = await supabase.rpc('cambiar_bus_frecuencia_hoja_ruta', {
+                p_hoja_ruta_id: hojaRutaId,
+                p_bus_nuevo_id: busNuevoId
+            }));
+        } else {
+            ({ error } = await supabase.rpc('cambiar_bus_parada_hoja_ruta', {
+                p_grupo_id: selGrupo.value,
+                p_fecha: celda.fecha,
+                p_tipo: fila.tipo,
+                p_posicion: busActual.posicion,
+                p_bus_nuevo_id: busNuevoId
+            }));
+        }
+
+        if (error) throw error;
+        mostrarResultado(`Se cambió ${nombreActual} por ${nombreNuevo} el ${fechaCorta(celda.fecha)}.`, 'success');
+    } catch (error) {
+        console.error('No se pudo cambiar el bus:', error);
+        mostrarResultado(mensajeError(error), 'danger');
+    } finally {
+        ocupado = false;
+        await cargarHoja();
+    }
 }
 
 function dibujarTabla({ filas, columnas }) {
@@ -162,7 +303,7 @@ function dibujarTabla({ filas, columnas }) {
         if (!columna.generado) {
             th.appendChild(el('div', 'small fw-normal text-warning', 'sin generar'));
         } else if (columna.boletos > 0) {
-            th.appendChild(el('div', 'small fw-normal', `🎫 ${columna.boletos}`));
+            th.appendChild(el('div', 'small fw-normal', `Boletos: ${columna.boletos}`));
         } else if (columna.fecha >= hoy()) {
             const borrar = el('button', 'btn btn-link btn-sm text-white-50 p-0', 'Borrar día');
             borrar.type = 'button';
@@ -176,7 +317,6 @@ function dibujarTabla({ filas, columnas }) {
     cabecera.appendChild(filaCabecera);
 
     const cuerpo = el('tbody');
-    const reten = filas.find(f => f.tipo === 'reten');
 
     filas.forEach(fila => {
         const tr = el('tr', fila.tipo === 'frecuencia' ? '' : 'fila-parada');
@@ -184,26 +324,40 @@ function dibujarTabla({ filas, columnas }) {
         if (fila.tipo === 'frecuencia' && !fila.activa) titulo.appendChild(el('span', 'badge bg-secondary ms-1', 'Inactiva'));
         tr.appendChild(titulo);
 
-        fila.celdas.forEach((celda, i) => {
+        fila.celdas.forEach(celda => {
             const td = el('td');
 
             if (celda.buses.length === 0) {
                 td.appendChild(el('span', 'sin-generar', '—'));
             } else {
-                const bus = el('div', 'bus', textoBuses(celda));
-                bus.title = celda.buses.map(b => `${b.numero_interno} · ${b.placa}`).join('\n');
-                td.appendChild(bus);
-                if (celda.boletos) td.appendChild(el('div', 'small text-muted', `🎫 ${celda.boletos}`));
+                const opcionesDia = busesDelDia(celda.fecha);
+                const editable = celda.fecha >= hoy() && opcionesDia.length > 0;
 
-                // Reemplazo rápido con el bus del retén (desde hoy).
-                const busReten = reten.celdas[i].buses[0];
-                if (fila.tipo === 'frecuencia' && celda.hoja_ruta_id && busReten && celda.fecha >= hoy()) {
-                    const usar = el('button', 'btn btn-outline-secondary btn-sm py-0 mt-1', 'Usar retén');
-                    usar.type = 'button';
-                    usar.title = `Poner el bus ${busReten.numero_interno} (retén) en lugar del ${textoBuses(celda)}`;
-                    usar.addEventListener('click', () => void usarReten(celda, fila, busReten));
-                    td.appendChild(usar);
-                }
+                celda.buses.forEach((busActual, idx) => {
+                    const wrap = el('div', idx > 0 ? 'mt-1' : '');
+                    if (editable) {
+                        const select = document.createElement('select');
+                        select.className = 'form-select form-select-sm';
+                        select.setAttribute('aria-label', `Bus para ${fila.etiqueta} el ${fechaCorta(celda.fecha)}`);
+                        select.title = `Bus ${busActual.numero_interno}`;
+                        opcionesDia.forEach(op => {
+                            const option = document.createElement('option');
+                            option.value = op.id;
+                            option.textContent = `${op.numero_interno}`;
+                            option.selected = op.id === busActual.id;
+                            select.appendChild(option);
+                        });
+                        select.addEventListener('change', () => void cambiarBusCelda(fila, celda, busActual, select.value));
+                        wrap.appendChild(select);
+                    } else {
+                        const bus = el('div', 'bus', `${busActual.numero_interno}`);
+                        bus.title = `Bus ${busActual.numero_interno}`;
+                        wrap.appendChild(bus);
+                    }
+                    td.appendChild(wrap);
+                });
+
+                if (celda.boletos) td.appendChild(el('div', 'small text-muted mt-1', `Boletos: ${celda.boletos}`));
             }
 
             tr.appendChild(td);
@@ -235,7 +389,15 @@ async function generar() {
         return;
     }
 
-    const confirmar = `¿Generar la hoja de ruta del ${fechaCorta(desde)} al ${fechaCorta(hasta)}? ` +
+    const busesSeleccionados = idsBusesSeleccionados();
+    const activas = (resumen?.frecuencias ?? []).filter(f => f.activa).length;
+    const faltan = busesQueFaltan(activas, busesSeleccionados.length);
+    if (faltan > 0) {
+        mostrarResultado(`Faltan ${faltan} ${faltan === 1 ? 'bus' : 'buses'} para generar la hoja de ruta. Selecciona más buses.`, 'warning');
+        return;
+    }
+
+    const confirmar = `¿Generar la hoja de ruta del ${fechaCorta(desde)} al ${fechaCorta(hasta)} con ${busesSeleccionados.length} ${busesSeleccionados.length === 1 ? 'bus seleccionado' : 'buses seleccionados'}? ` +
         'Los días que ya estaban generados se rehacen, menos los que tienen boletos vendidos.';
     if (!confirm(confirmar)) return;
 
@@ -244,11 +406,23 @@ async function generar() {
     btnGenerar.textContent = 'Generando...';
 
     try {
-        const { data, error } = await supabase.rpc('generar_hoja_ruta', {
+        let { data, error } = await supabase.rpc('generar_hoja_ruta', {
             p_grupo_id: selGrupo.value,
             p_desde: desde,
-            p_hasta: hasta
+            p_hasta: hasta,
+            p_buses: busesSeleccionados
         });
+
+        // Compatibilidad si la BD aún no tiene el parámetro p_buses.
+        let seleccionIgnorada = false;
+        if (error && (error.code === 'PGRST202' || /could not find the function|schema cache/i.test(String(error.message ?? '')))) {
+            ({ data, error } = await supabase.rpc('generar_hoja_ruta', {
+                p_grupo_id: selGrupo.value,
+                p_desde: desde,
+                p_hasta: hasta
+            }));
+            seleccionIgnorada = !error;
+        }
 
         if (error) throw error;
 
@@ -260,8 +434,11 @@ async function generar() {
             texto += ' Se conservaron (tienen boletos vendidos): ' +
                 conservados.map(c => `${fechaCorta(c.fecha)} (${c.boletos} ${c.boletos === 1 ? 'boleto' : 'boletos'})`).join(', ') + '.';
         }
+        if (seleccionIgnorada) {
+            texto += ' Nota: la base de datos aún no soporta elegir buses específicos; se usaron todos los buses elegibles del grupo. Aplica la migración más reciente.';
+        }
 
-        mostrarResultado(texto, conservados.length ? 'warning' : 'success');
+        mostrarResultado(texto, (conservados.length || seleccionIgnorada) ? 'warning' : 'success');
         void revisarSiguientePaso();
     } catch (error) {
         console.error('No se pudo generar la hoja de ruta:', error);
@@ -343,6 +520,16 @@ async function iniciar() {
 
 selCooperativa.addEventListener('change', () => void cargarGrupos());
 selGrupo.addEventListener('change', () => { resultado.className = 'alert d-none'; void cargarHoja(); });
+btnBusesTodos?.addEventListener('click', () => {
+    busesRutaMenu.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach(c => { c.checked = true; });
+    actualizarTextoBuses();
+    if (resumen) mostrarFlota();
+});
+btnBusesNinguno?.addEventListener('click', () => {
+    busesRutaMenu.querySelectorAll('input[type="checkbox"]').forEach(c => { c.checked = false; });
+    actualizarTextoBuses();
+    if (resumen) mostrarFlota();
+});
 inpDesde.addEventListener('change', () => { if (!inpDesde.value) inpDesde.value = hoy(); void cargarHoja(); });
 selDias.addEventListener('change', () => void cargarHoja());
 btnGenerar.addEventListener('click', () => void generar());
