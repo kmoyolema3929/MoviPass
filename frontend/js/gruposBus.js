@@ -72,7 +72,7 @@ export function mensajeErrorGrupo(error, accion = 'guardar') {
 export async function obtenerGruposBus(cooperativaId) {
     const { data, error } = await supabase
         .from('grupos_bus')
-        .select('id, nombre, buses(count)')
+        .select('id, nombre, oficinista_id, buses(count)')
         .eq('cooperativa_id', cooperativaId)
         .order('nombre');
 
@@ -82,6 +82,7 @@ export async function obtenerGruposBus(cooperativaId) {
         .map(grupo => ({
             id: grupo.id,
             nombre: grupo.nombre,
+            oficinista_id: grupo.oficinista_id ?? null,
             buses: grupo.buses?.[0]?.count ?? 0
         }))
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));

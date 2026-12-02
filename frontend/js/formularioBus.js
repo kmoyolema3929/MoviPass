@@ -82,9 +82,15 @@ export function revisarBus(valores, contexto = {}) {
         errores.placa = 'Ya existe un bus con esta placa.';
     }
 
+    const duenoUsuarioId = String(valores.duenoUsuarioId ?? '').trim();
     const dueno = limpiar(valores.dueno);
-    if (dueno.length < 2) errores.dueno = 'Escribe el dueño o socio (mínimo 2 caracteres).';
-    else if (dueno.length > LIMITES_BUS.dueno) errores.dueno = `Máximo ${LIMITES_BUS.dueno} caracteres.`;
+    if (valores.duenoUsuarioId !== undefined) {
+        if (!duenoUsuarioId) errores.duenoUsuarioId = 'Selecciona la cuenta del dueño o socio.';
+        else if (dueno && dueno.length > LIMITES_BUS.dueno) errores.duenoUsuarioId = `Máximo ${LIMITES_BUS.dueno} caracteres.`;
+    } else {
+        if (dueno.length < 2) errores.dueno = 'Escribe el dueño o socio (mínimo 2 caracteres).';
+        else if (dueno.length > LIMITES_BUS.dueno) errores.dueno = `Máximo ${LIMITES_BUS.dueno} caracteres.`;
+    }
 
     const anioMax = anioMaximoBus();
     const anio = Number(valores.anio);

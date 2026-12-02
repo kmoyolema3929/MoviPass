@@ -114,7 +114,14 @@ export function armarTablaHojaRuta({ frecuencias, turnos, fechas }) {
             .sort((a, b) => (a.posicion ?? 0) - (b.posicion ?? 0));
         return {
             fecha,
-            buses: delDia.map(t => ({ id: t.bus_id, numero_interno: t.numero_interno, placa: t.placa })),
+            buses: delDia.map(t => ({
+                id: t.bus_id,
+                numero_interno: t.numero_interno,
+                placa: t.placa,
+                posicion: t.posicion ?? null,
+                hoja_ruta_id: t.hoja_ruta_id ?? null,
+                boletos: t.boletos ?? 0
+            })),
             hoja_ruta_id: delDia[0]?.hoja_ruta_id ?? null,
             boletos: delDia.reduce((suma, t) => suma + (t.boletos ?? 0), 0)
         };

@@ -63,7 +63,6 @@ const campos = {
     marcaChasisId: $("marcaChasis"),
     marcaChasisOtra: $("marcaChasisOtra"),
     chasis: $("chasis"),
-    dueno: $("dueno"),
     usuarioBusId: $("usuarioBus"),
     controladorBusId: $("controladorBus"),
     duenoUsuarioId: $("duenoUsuario")
@@ -82,6 +81,10 @@ const elementoModal = $("modalBus");
 const modal = new bootstrap.Modal(elementoModal);
 const modalTripulacion = new bootstrap.Modal($("modalTripulacion"));
 const formTripulacion = $("formTripulacion");
+const filtroBusqueda = $("filtroBusquedaBus");
+const filtroGrupo = $("filtroGrupoBus");
+const filtroEstado = $("filtroEstadoBus");
+const filtroTipo = $("filtroTipoBus");
 
 const errorFormulario = document.createElement("div");
 errorFormulario.className = "alert alert-danger d-none";
@@ -217,9 +220,15 @@ function ponerCombos(bus = null) {
         });
 
         const duenos = opcionesDuenoBus(listas.usuariosBus, buses, bus?.id ?? "");
-        ponerOpciones(campos.duenoUsuarioId, duenos, {
-            todos: duenos.length ? "Sin cuenta" : "Sin cuenta (aún no hay dueños con cuenta)",
-            valor: u => u.id, texto: u => u.texto, porDefecto: bus?.dueno_usuario_id ?? ""
+        const duenoActualNombre = String(bus?.dueno ?? "").trim();
+        const tieneDuenoActual = !bus?.dueno_usuario_id && duenoActualNombre && duenoActualNombre !== "Por registrar";
+        const opcionesDueno = tieneDuenoActual
+            ? [{ id: "__actual__", texto: `${duenoActualNombre} (actual, sin cuenta)`, nombre: duenoActualNombre }, ...duenos]
+            : duenos;
+        ponerOpciones(campos.duenoUsuarioId, opcionesDueno, {
+            inicial: "Selecciona un dueño...",
+            vacio: "No hay dueños con cuenta",
+            valor: u => u.id, texto: u => u.texto, porDefecto: bus?.dueno_usuario_id ?? (tieneDuenoActual ? "__actual__" : "")
         });
     }
 
@@ -351,7 +360,6 @@ function abrirEdicion(id) {
     campos.placa.value = bus.placa;
     campos.anio.value = bus.anio ?? "";
     campos.estadoOperativo.value = bus.estado_operativo ?? "activo";
-    campos.dueno.value = bus.dueno === "Por registrar" ? "" : bus.dueno ?? "";
     campos.chasis.value = bus.chasis ?? "";
     ponerCombos(bus);
     campos.marcaCarroceriaOtra.value = bus.marca_carroceria_otra ?? "";
@@ -448,15 +456,71 @@ formTripulacion.addEventListener("submit", async (evento) => {
     }
 });
 
+function poblarFiltrosBuses() {
+    if (filtroGrupo) {
+        const actual = filtroGrupo.value;
+        filtroGrupo.innerHTML = '<option value="">Todos los grupos</option>';
+        (listas.grupos ?? []).forEach(g => {
+            const opt = document.createElement('option');
+            opt.value = g.id;
+            opt.textContent = g.nombre;
+            filtroGrupo.appendChild(opt);
+        });
+        filtroGrupo.value = actual;
+    }
+    if (filtroTipo) {
+        const actual = filtroTipo.value;
+        const tipos = [...new Set(buses.map(b => b.tipo_bus).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+        filtroTipo.innerHTML = '<option value="">Todos los tipos</option>';
+        tipos.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            filtroTipo.appendChild(opt);
+        });
+        filtroTipo.value = actual;
+    }
+}
+
+function busesFiltrados() {
+    const q = (filtroBusqueda?.value ?? '').trim().toLowerCase();
+    const grupo = filtroGrupo?.value ?? '';
+    const estado = filtroEstado?.value ?? '';
+    const tipo = filtroTipo?.value ?? '';
+    return buses.filter(bus => {
+        if (grupo && String(bus.grupo_id) !== grupo) return false;
+        if (estado && String(bus.estado_operativo ?? 'activo') !== estado) return false;
+        if (tipo && String(bus.tipo_bus ?? '') !== tipo) return false;
+        if (q) {
+            const hay = [bus.numero_interno, bus.placa, bus.dueno, bus.tipo_bus, nombrePlantilla(bus.plantilla_id)]
+                .some(v => String(v ?? '').toLowerCase().includes(q));
+            if (!hay) return false;
+        }
+        return true;
+    });
+}
+
+[filtroBusqueda, filtroGrupo, filtroEstado, filtroTipo].forEach(el => {
+    el?.addEventListener('input', () => mostrarBuses());
+    el?.addEventListener('change', () => mostrarBuses());
+});
+
 function mostrarBuses() {
+    poblarFiltrosBuses();
     if (buses.length === 0) {
         mostrarEstadoTabla("Aún no has registrado buses. Pulsa «Nuevo bus» o «Agregar varios» para empezar.");
         return;
     }
 
+    const visibles = busesFiltrados();
+    if (visibles.length === 0) {
+        mostrarEstadoTabla("No hay buses que coincidan con los filtros.");
+        return;
+    }
+
     tabla.replaceChildren();
 
-    buses.forEach(function (bus) {
+    visibles.forEach(function (bus) {
         const fila = document.createElement("tr");
         const celda = (texto, clase = "text-break") => {
             const td = document.createElement("td");
@@ -511,7 +575,12 @@ function mostrarBuses() {
             crearBoton("btn btn-outline-secondary btn-sm me-1 mb-1", "Asignar chofer", `Asignar chofer habitual al bus ${bus.numero_interno}`, () => abrirTripulacion(bus.id, "chofer")),
             crearBoton("btn btn-outline-secondary btn-sm me-1 mb-1", "Asignar controlador", `Asignar controlador habitual al bus ${bus.numero_interno}`, () => abrirTripulacion(bus.id, "controlador")),
             crearBoton("btn btn-outline-primary btn-sm me-1 mb-1", "Editar", `Editar bus ${bus.numero_interno} con placa ${bus.placa}`, () => abrirEdicion(bus.id)),
-            crearBoton("btn btn-outline-danger btn-sm mb-1", "Eliminar", `Eliminar bus ${bus.numero_interno} con placa ${bus.placa}`, () => eliminarBus(bus.id))
+            crearBoton(
+                busEstaActivo(bus) ? "btn btn-outline-warning btn-sm mb-1" : "btn btn-outline-success btn-sm mb-1",
+                busEstaActivo(bus) ? "Desactivar" : "Activar",
+                `${busEstaActivo(bus) ? 'Desactivar' : 'Activar'} bus ${bus.numero_interno} con placa ${bus.placa}`,
+                () => alternarEstadoBus(bus.id)
+            )
         );
         fila.appendChild(acciones);
         tabla.appendChild(fila);
@@ -555,6 +624,7 @@ async function cargarBuses() {
 
     buses = data ?? [];
     ordenarBuses();
+    poblarFiltrosBuses();
     mostrarBuses();
 }
 
@@ -576,40 +646,54 @@ async function subirFoto(id, archivo) {
     return ruta;
 }
 
-async function eliminarBus(id) {
+async function alternarEstadoBus(id) {
     if (ocupado || !accesoPermitido) return;
 
     const bus = buses.find(item => item.id === id);
     if (!bus) return;
 
-    const confirmado = window.confirm(
-        `¿Deseas eliminar el bus ${bus.numero_interno} (placa ${bus.placa})? Esta acción no se puede deshacer.`
-    );
+    const activo = busEstaActivo(bus);
+    const nuevoEstado = activo ? 'fuera_servicio' : 'activo';
+    const etiqueta = activo ? 'desactivar' : 'activar';
 
-    if (!confirmado) return;
+    if (activo) {
+        try {
+            const futuros = await contarViajesFuturosBus(id);
+            const avisoFuturos = futuros > 0
+                ? `\n\nEste bus tiene ${futuros} viaje(s) futuro(s) generado(s). No se usará en nuevas hojas de ruta ni aparecerá en Despacho para habilitar. Los viajes futuros no se borrarán.`
+                : '';
+            const confirmado = window.confirm(
+                `¿Deseas desactivar el bus ${bus.numero_interno} (placa ${bus.placa})?${avisoFuturos}`
+            );
+            if (!confirmado) return;
+        } catch (e) {
+            console.warn('No se pudo verificar viajes futuros:', e);
+            if (!window.confirm(`¿Deseas desactivar el bus ${bus.numero_interno} (placa ${bus.placa})?`)) return;
+        }
+    } else {
+        if (!window.confirm(`¿Deseas activar el bus ${bus.numero_interno} (placa ${bus.placa})?`)) return;
+    }
 
     cambiarOcupado(true);
 
     try {
         const { data, error } = await supabase
-            .from("buses")
-            .delete()
-            .eq("id", id)
-            .eq("cooperativa_id", cooperativaGerente.id)
-            .select("id")
+            .from('buses')
+            .update({ estado_operativo: nuevoEstado })
+            .eq('id', id)
+            .eq('cooperativa_id', cooperativaGerente.id)
+            .select(columnas)
             .single();
 
         if (error) throw error;
 
-        await borrarFoto(bus.foto_ruta);
-        buses = buses.filter(item => item.id !== data.id);
-
+        buses = buses.map(item => item.id === data.id ? data : item);
+        ordenarBuses();
         mostrarBuses();
-        mostrarMensaje("Bus eliminado correctamente.", "success");
+        mostrarMensaje(`Bus ${activo ? 'desactivado' : 'activado'} correctamente.`, 'success');
     } catch (error) {
-        console.error("Error al eliminar el bus:", error);
-
-        mostrarMensaje(mensajeErrorBus(error, "eliminar"), "danger");
+        console.error(`Error al ${etiqueta} el bus:`, error);
+        mostrarMensaje(mensajeErrorBus(error, etiqueta), 'danger');
     } finally {
         cambiarOcupado(false);
     }
@@ -625,6 +709,13 @@ async function guardarBus(evento) {
     const idActual = busId.value;
     const anterior = buses.find(bus => bus.id === idActual) ?? null;
     const valores = valoresDelFormulario();
+    if (valores.duenoUsuarioId === '__actual__') {
+        valores.dueno = String(anterior?.dueno ?? '').trim();
+    } else {
+        const duenoSel = opcionesDuenoBus(listas.usuariosBus ?? [], buses, busId.value)
+            .find(u => u.id === valores.duenoUsuarioId);
+        valores.dueno = duenoSel?.nombre ?? '';
+    }
     const errores = revisarBus(valores, contextoRevision());
     const archivo = fotoBus.files?.[0] ?? null;
     const problemaFoto = validarFoto(archivo);
@@ -643,6 +734,7 @@ async function guardarBus(evento) {
     }
 
     const datos = { ...datosDelBus(valores, contextoRevision()), cooperativa_id: cooperativaGerente.id };
+    if (valores.duenoUsuarioId === '__actual__') datos.dueno_usuario_id = null;
 
     if (datos.estado_operativo !== "activo") {
         try {
@@ -791,7 +883,7 @@ function reanudarBorrador() {
     const { valores } = borrador;
     const plantilla = params.get("plantilla");
 
-    ["numeroInterno", "placa", "dueno", "chasis", "marcaCarroceriaOtra", "marcaChasisOtra"].forEach(clave => {
+    ["numeroInterno", "placa", "chasis", "marcaCarroceriaOtra", "marcaChasisOtra"].forEach(clave => {
         campos[clave].value = valores[clave] ?? "";
     });
 
@@ -823,12 +915,7 @@ botonNuevo.addEventListener("click", function () {
 
 prepararCampoPlaca(campos.placa);
 
-// Al elegir la cuenta del dueño, si «Dueño o socio» está vacío se escribe su nombre.
-campos.duenoUsuarioId.addEventListener("change", () => {
-    const elegido = opcionesDuenoBus(listas.usuariosBus ?? [], buses, busId.value)
-        .find(u => u.id === campos.duenoUsuarioId.value);
-    if (elegido && !campos.dueno.value.trim()) campos.dueno.value = elegido.nombre;
-});
+
 
 Object.values(campos).forEach(campo => {
     campo.addEventListener("input", () => campo.classList.remove("is-invalid"));
@@ -916,6 +1003,7 @@ async function iniciar() {
         nombreCoop.textContent = cooperativaGerente.nombre;
 
         await Promise.all([cargarCombos(), cargarBuses()]);
+        poblarFiltrosBuses();
     } catch (error) {
         console.error("Error al cargar buses:", error);
 

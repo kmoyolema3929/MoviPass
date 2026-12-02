@@ -125,18 +125,29 @@ export function revisarCuentaExistente(datos, { funcion = false, ubicacion = fal
 /** Mensaje claro para los errores al crear la cuenta (Supabase Auth). */
 export function mensajeErrorCuenta(error) {
     const texto = String(error?.message ?? '');
+    const codigo = String(error?.code ?? '');
 
     if (/Database error/i.test(texto)) {
         return 'No se pudo crear la cuenta. Revisa que la cédula no esté registrada y que la persona sea mayor de 18 años.';
     }
+    if (/^PGRST/i.test(codigo) || /could not find the function|schema cache/i.test(texto)) {
+        return mensajeErrorPersonal(error);
+    }
+    if (codigo === 'datos_invalidos') return texto || 'Los datos no son válidos.';
     if (error?.code && /^[0-9A-Z]{5}$/.test(error.code)) return mensajeErrorPersonal(error);
 
-    return mensajeErrorAuth(error);
+    const msgAuth = mensajeErrorAuth(error);
+    // Si mensajeErrorAuth no reconoció el error, mostrar detalle útil para diagnóstico.
+    if (msgAuth === 'No se pudo completar la operación. Inténtalo de nuevo en unos minutos.' && texto) {
+        const limpio = texto.replace(/\s+/g, ' ').trim().slice(0, 160);
+        if (limpio) return `No se pudo completar la operación: ${limpio}`;
+    }
+    return msgAuth;
 }
 
 /** Mensaje claro para los errores de las funciones de personal de la base. */
 export function mensajeErrorPersonal(error) {
-    if (error?.code === 'PGRST202' || /could not find the function|schema cache/i.test(String(error?.message ?? ''))) {
+    if (/^PGRST/i.test(String(error?.code ?? '')) || /could not find the function|schema cache/i.test(String(error?.message ?? ''))) {
         return 'La gestión del personal todavía no está disponible. ' +
             'Avisa al superadministrador de MoviPass.';
     }

@@ -6,6 +6,76 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Sin publicar]
 
+## [1.0.0] - 2026-12-01
+Versión final de MoviPass. Cierra lo que la beta dejó pendiente: el módulo del usuario bus, la corrección de errores y los cambios pedidos en la revisión del proyecto. Se publica en `main` con la rama `release/v1.0.0`.
+
+### Agregado
+- Panel propio para cada rol (cliente, oficinista, gerente, usuario bus y superadministrador), con el resumen de su actividad.
+- Compra con comprobante de pago: el boleto llega por correo (función `supabase/functions/enviar-boleto`) y se descarga en PDF.
+- Buscador final: permite buscar viajes sin fecha y sin sesión, por provincia y cantón, muestra las paradas y solo ofrece ciudades con viajes.
+- Próximos viajes, frecuencias destacadas en la lista, avisos leídos e historial de ventas.
+- Módulo de lugares para el origen, el destino y las paradas de las frecuencias.
+- Frecuencias aprobadas, hoja de ruta automática y rotación de buses y conductores. En la hoja de ruta se puede elegir y cambiar el bus.
+- Duración del viaje y regla de despacho.
+- Grupos de bus, plantillas de asientos por cooperativa con asientos bloqueados y espacios vacíos, y registro de buses con datos de flota.
+- Gestión del personal de la cooperativa («Mi personal»): oficinistas y usuarios bus, con contraseña temporal que se cambia en el primer ingreso. Cada grupo de bus se asigna a un oficinista.
+- Chofer habitual por bus y un solo bus por usuario.
+- Publicidad de la cooperativa y estrellas de frecuencias destacadas con carrusel en la portada.
+- Asistente para el gerente, «Mi cooperativa» con logo y colores, y reportes.
+- Creación de la cooperativa y su gerente en un solo paso desde el panel del superadministrador, con datos mínimos para el gerente.
+- Cuenta de pago de la cooperativa (obligatoria), suspensión de cuentas y confirmación de correo del personal.
+- Registro mínimo, aceptación de términos y pantallas de privacidad y términos.
+- Marco común por rol con menú lateral, menú inferior y foto de perfil.
+- Pruebas de menús, filtros, formularios, paneles, búsqueda, compra, boleto por correo, suspensión, rotación, publicidad y usuario bus.
+- Migraciones de Supabase desde `20261114180000_grupos_bus.sql` hasta `20261219090000_grupos_oficinista_asignada.sql`.
+
+### Cambiado
+- Los estilos se unifican en `movipass.css` y el diseño de todas las pantallas se rediseña.
+- Todos los textos pasan a español correcto, tratan de tú y usan un único nombre para cada cosa: frecuencia, hoja de ruta, grupo de bus, plantilla, oficinista, usuario bus, gerente, boleto y superadministrador. Las fechas, las horas y el dinero tienen un formato uniforme. La migración `20261201090000_redaccion_mensajes.sql` solo cambia el texto de los mensajes de 22 funciones, sin tocar su lógica, su firma ni sus permisos.
+- Solo los clientes pueden comprar boletos.
+- Se cierra la lectura pública de cooperativas y buses.
+- El formulario de buses se separa en `formularioBus.js` y se adapta al registro individual y por lote.
+- Las plantillas de asientos pasan a un editor y un servicio de plantillas.
+- Las frecuencias pasan a un formulario con validaciones y las paradas quedan integradas en el gestor de frecuencias.
+- Se actualizan el manual de usuario y el modelo de datos.
+
+### Corregido
+- La selección de asientos respeta los asientos bloqueados y los espacios vacíos.
+- La venta del oficinista y la hoja de ruta se ajustan a la nueva plantilla de asientos.
+- Los accesos del panel de la cooperativa y del oficinista a frecuencias y hoja de ruta.
+- Mensajes de error del formulario de buses y del personal.
+- Errores detectados en la revisión del proyecto.
+
+### Eliminado
+- Hojas de estilo antiguas (`styles.css` y `plantilla-asientos.css`).
+- Scripts y páginas que ya no se usan: `cooperativas.js`, `gerentes.js`, `portada.js`, `plantilla-asientos.js`, `ejemplo-guarda.html`, `plantilla.html`, `gestor-paradas.html` y `paradas.js`.
+
+## [0.1.5] - 2026-11-23
+
+### Cambiado
+- Las listas desplegables cargan sus opciones al abrir cada pantalla (búsqueda, compra, plantillas, buses, frecuencias, paradas, hoja de ruta, venta e historial del oficinista y gerentes), con «Cargando…» mientras tanto y un aviso si no hay opciones.
+- Valores por defecto que se pueden cambiar: fecha de hoy y 1 asiento en la búsqueda, estado «activa» en frecuencias, y el grupo de bus y la plantilla más usados por la cooperativa.
+
+Solicitud: SC-004 · PR #92
+
+## [0.1.4] - 2026-11-23
+
+### Agregado
+- Catálogos de provincias y cantones del Ecuador, con su ciudad principal (por ejemplo «Pastaza (Puyo)»), para el origen, el destino y las paradas de las frecuencias y para la búsqueda de viajes.
+- Catálogos de marcas de carrocería y de chasis, con la opción «Otro».
+- Tipos de pasajero con su porcentaje de descuento.
+- Lectura pública de los catálogos y edición solo para el superadministrador.
+
+Solicitud: SC-003 · PR #90
+
+## [0.1.3] - 2026-11-21
+
+### Corregido
+- Plantilla de asientos: la cooperativa indica por piso si el bus tiene baño (por defecto No) y marca su posición. Esa posición no tiene número, no cuenta en la capacidad y no se puede elegir ni vender, ni en la compra del pasajero ni en la venta del oficinista.
+- La base de datos rechaza la venta de la posición del baño y no permite cambiar la plantilla si un boleto ya vendido quedaría en el baño o cambiaría de posición; en ese caso se listan esos boletos.
+
+Solicitud: SC-002 · PR #88
+
 ## [0.1.2] - 2026-11-21
 
 ### Corregido
@@ -15,6 +85,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - La base de datos rechaza placas con otro formato y normaliza las ya
   guardadas, para que el mismo bus no quede registrado dos veces ni se asigne
   a dos frecuencias el mismo día.
+
+Solicitud: SC-001 · PR #86
 
 ## [0.1.1] - 2026-11-04
 Corrección publicada en `main` con la rama `hotfix/ajustes-finales` (PR #84).
@@ -36,7 +108,7 @@ Corrección publicada en `main` con la rama `hotfix/ajustes-finales` (PR #84).
 ## [0.1.0] - 2026-11-04
 Primera versión publicada en `main` (PR #82, rama `release/v0.1.0`). Contiene el mismo código que `0.1.0-beta.1`.
 
-## [0.1.0-beta.1] - 2026-11-04
+## [0.1.0-beta.1] - 2026-11-13
 Beta del Sprint 1: la aplicación es funcional, pero falta el módulo del chofer y hay errores por corregir.
 
 ### Agregado
@@ -106,7 +178,11 @@ Beta del Sprint 1: la aplicación es funcional, pero falta el módulo del chofer
 - Carpeta `docs/capturas/jira/`.
 - Etiquetas sin uso: `accessibility`, `good first issue`, `help wanted` y `question`.
 
-[Sin publicar]: https://github.com/kmoyolema3929/MoviPass/compare/v0.1.2...HEAD
+[Sin publicar]: https://github.com/kmoyolema3929/MoviPass/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/kmoyolema3929/MoviPass/compare/v0.1.5...v1.0.0
+[0.1.5]: https://github.com/kmoyolema3929/MoviPass/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/kmoyolema3929/MoviPass/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/kmoyolema3929/MoviPass/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/kmoyolema3929/MoviPass/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/kmoyolema3929/MoviPass/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/kmoyolema3929/MoviPass/compare/v0.1.0-beta.1...v0.1.0
