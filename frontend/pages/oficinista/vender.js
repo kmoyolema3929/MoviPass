@@ -30,6 +30,13 @@ const listaPasajeros = $('listaPasajeros');
 const resumenCobro = $('resumenCobro');
 const btnConfirmar = $('btnConfirmar');
 
+const PROVINCIAS_ECUADOR = [
+    'Azuay', 'Bolívar', 'Cañar', 'Carchi', 'Chimborazo', 'Cotopaxi', 'El Oro', 'Esmeraldas',
+    'Galápagos', 'Guayas', 'Imbabura', 'Loja', 'Los Ríos', 'Manabí', 'Morona Santiago',
+    'Napo', 'Orellana', 'Pastaza', 'Pichincha', 'Santa Elena', 'Santo Domingo de los Tsáchilas',
+    'Sucumbíos', 'Tungurahua', 'Zamora Chinchipe'
+];
+
 let cooperativas = [];
 let tipos = [];
 let viajes = [];
@@ -64,6 +71,40 @@ function celda(texto) {
     return td;
 }
 
+function poblarFiltrosRuta() {
+    const origenSel = $('filtroOrigen');
+    const destinoSel = $('filtroDestino');
+    if (!origenSel || !destinoSel) return;
+    const origenes = new Set();
+    const destinos = new Set();
+    (viajes ?? []).forEach(v => {
+        const o = v.frecuencias?.origen;
+        const d = v.frecuencias?.destino;
+        if (o) origenes.add(o);
+        if (d) destinos.add(d);
+    });
+    const listaOrigen = origenes.size ? [...origenes].sort((a, b) => a.localeCompare(b, 'es')) : [...PROVINCIAS_ECUADOR];
+    const listaDestino = destinos.size ? [...destinos].sort((a, b) => a.localeCompare(b, 'es')) : [...PROVINCIAS_ECUADOR];
+    const origActual = origenSel.value;
+    const destActual = destinoSel.value;
+    origenSel.innerHTML = '<option value="">Todos los orígenes</option>';
+    destinoSel.innerHTML = '<option value="">Todos los destinos</option>';
+    listaOrigen.forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o;
+        opt.textContent = o;
+        origenSel.appendChild(opt);
+    });
+    listaDestino.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = d;
+        destinoSel.appendChild(opt);
+    });
+    if (listaOrigen.includes(origActual)) origenSel.value = origActual;
+    if (listaDestino.includes(destActual)) destinoSel.value = destActual;
+}
+
 async function cargarViajes() {
     const hoy = fechaHoyEcuador();
 
@@ -87,6 +128,7 @@ async function cargarViajes() {
 
     // Fecha y hora de Ecuador: no se venden viajes que ya salieron, en curso ni finalizados.
     viajes = viajesVendibles(data ?? [], hoy, horaEcuador());
+    poblarFiltrosRuta();
 
     dibujarViajes();
 }
@@ -97,8 +139,8 @@ function dibujarViajes() {
     const fecha = $('filtroFecha').value;
 
     const filtrados = viajes.filter((v) =>
-        v.frecuencias.origen.toLowerCase().includes(origen) &&
-        v.frecuencias.destino.toLowerCase().includes(destino) &&
+        (!origen || v.frecuencias.origen.toLowerCase() === origen) &&
+        (!destino || v.frecuencias.destino.toLowerCase() === destino) &&
         (!fecha || v.fecha === fecha));
 
     if (filtrados.length === 0) {
@@ -135,8 +177,10 @@ function dibujarViajes() {
     });
 }
 
-['filtroOrigen', 'filtroDestino', 'filtroFecha'].forEach((id) =>
-    $(id).addEventListener('input', dibujarViajes));
+['filtroOrigen', 'filtroDestino', 'filtroFecha'].forEach((id) => {
+    $(id).addEventListener('input', dibujarViajes);
+    $(id).addEventListener('change', dibujarViajes);
+});
 
 $('btnLimpiar').addEventListener('click', () => {
     $('filtroOrigen').value = '';
