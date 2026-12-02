@@ -445,6 +445,108 @@ ponerOpciones($('filtroEstado'), FILTROS_MANIFIESTO, {
 });
 $('filtroEstado').addEventListener('change', dibujarManifiesto);
 $('buscarManifiesto').addEventListener('input', dibujarManifiesto);
+$('btnDescargarLista').addEventListener('click', descargarListaPasajeros);
+
+function nombreArchivoManifiesto() {
+    const fecha = String(viaje?.fecha ?? 'viaje').replace(/[^0-9-]/g, '');
+    const bus = String(viaje?.bus?.numero_interno ?? 'bus').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/-+/g, '-');
+    return `manifiesto-viaje-${fecha}-bus-${bus}.pdf`;
+}
+
+function filasManifiestoPdf() {
+    return [...boletos]
+        .sort((a, b) => (a.numero_asiento ?? 0) - (b.numero_asiento ?? 0))
+        .map(b => {
+            const estado = estadoBoleto(b.estado);
+            return [
+                String(b.numero_asiento ?? ''),
+                String(b.cedula ?? ''),
+                String(b.apellidos ?? ''),
+                String(b.nombres ?? ''),
+                String(b.tarifa ?? b.tipo ?? ''),
+                b.precio != null ? dinero(b.precio) : '',
+                estado.texto,
+                ORIGENES_VENTA[b.origen] ?? String(b.origen ?? ''),
+                String(b.parada_subida ?? ''),
+                b.abordado_en ? horaReal(b.abordado_en) : ''
+            ];
+        });
+}
+
+function imprimirManifiestoFallback(filas) {
+    const conteo = conteoManifiesto(boletos, viaje?.asientos);
+    const estado = estadoOperativo(viaje?.estado_operativo);
+    const ventana = window.open('', '_blank');
+    if (!ventana) {
+        mostrarAlerta('No se pudo abrir la ventana de impresión. Permite las ventanas emergentes e intenta de nuevo.', 'warning');
+        return;
+    }
+    const escapeHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const filasHtml = filas.map(f => `<tr>${f.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+    ventana.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${escapeHtml(nombreArchivoManifiesto())}</title>
+<style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 8px}p{margin:2px 0;font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:11px}th,td{border:1px solid #444;padding:4px;text-align:left;vertical-align:top}
+th{background:#eee}@media print{body{margin:10px}}</style></head><body>
+<h1>Manifiesto / Lista de pasajeros</h1>
+<p><strong>${escapeHtml(formatearHora(viaje.hora))} · ${escapeHtml(viaje.origen)} -&gt; ${escapeHtml(viaje.destino)}</strong></p>
+<p>Fecha: ${escapeHtml(formatearFecha(viaje.fecha))} · Bus ${escapeHtml(textoBus(viaje.bus))} · Estado: ${escapeHtml(estado.texto)}</p>
+<p>Abordaron: ${conteo.abordados} · Por abordar: ${conteo.porAbordar} · Sin pagar: ${conteo.sinPagar} · Libres: ${conteo.libres}</p>
+<table><thead><tr><th>Asiento</th><th>Cédula</th><th>Apellidos</th><th>Nombres</th><th>Tarifa</th><th>Precio</th><th>Estado</th><th>Origen venta</th><th>Parada de subida</th><th>Abordado</th></tr></thead><tbody>${filasHtml || '<tr><td colspan="10">Sin pasajeros.</td></tr>'}</tbody></table>
+<script>window.onload=()=>window.print();</script></body></html>`);
+    ventana.document.close();
+}
+
+function descargarListaPasajeros() {
+    if (!viaje) return;
+    const filas = filasManifiestoPdf();
+    const JsPDF = window.jspdf?.jsPDF;
+    if (!JsPDF) {
+        mostrarAlerta('No se pudo cargar el generador de PDF. Se abrirá una vista para imprimir/guardar.', 'warning');
+        imprimirManifiestoFallback(filas);
+        return;
+    }
+
+    try {
+        const doc = new JsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const conteo = conteoManifiesto(boletos, viaje.asientos);
+        const estado = estadoOperativo(viaje.estado_operativo);
+        const margen = 10;
+        let y = 12;
+
+        doc.setFontSize(14);
+        doc.text('Manifiesto / Lista de pasajeros', margen, y);
+        y += 7;
+        doc.setFontSize(10);
+        doc.text(`${formatearHora(viaje.hora)} · ${viaje.origen} -> ${viaje.destino}`, margen, y);
+        y += 5;
+        doc.text(`Fecha: ${formatearFecha(viaje.fecha)}  |  Bus ${textoBus(viaje.bus)}  |  Estado: ${estado.texto}`, margen, y);
+        y += 5;
+        doc.text(`Abordaron: ${conteo.abordados}  |  Por abordar: ${conteo.porAbordar}  |  Sin pagar: ${conteo.sinPagar}  |  Libres: ${conteo.libres}`, margen, y);
+        y += 4;
+
+        if (typeof doc.autoTable !== 'function') {
+            mostrarAlerta('No se pudo cargar la tabla del PDF. Se abrirá una vista para imprimir/guardar.', 'warning');
+            imprimirManifiestoFallback(filas);
+            return;
+        }
+
+        doc.autoTable({
+            startY: y,
+            head: [['Asiento', 'Cédula', 'Apellidos', 'Nombres', 'Tarifa', 'Precio', 'Estado', 'Origen venta', 'Parada de subida', 'Abordado']],
+            body: filas.length ? filas : [['', '', '', 'Sin pasajeros', '', '', '', '', '', '']],
+            styles: { fontSize: 8, cellPadding: 1.5, overflow: 'linebreak' },
+            headStyles: { fillColor: [33, 37, 41], textColor: 255 },
+            margin: { left: margen, right: margen }
+        });
+
+        doc.save(nombreArchivoManifiesto());
+    } catch (error) {
+        console.error('No se pudo generar el PDF del manifiesto:', error);
+        mostrarAlerta('No se pudo generar el PDF. Se abrirá una vista para imprimir/guardar.', 'warning');
+        imprimirManifiestoFallback(filas);
+    }
+}
 
 function filaManifiesto(b) {
     const estado = estadoBoleto(b.estado);
