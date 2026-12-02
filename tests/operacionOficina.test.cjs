@@ -198,6 +198,7 @@ test('usuario bus por defecto: el habilitado o el del bus, si está activo', asy
     assert.equal(usuarioBusPorDefecto({ usuario_bus: { id: 'u1' }, bus: { usuario_bus_id: 'u2' } }, USUARIOS), 'u1');
     assert.equal(usuarioBusPorDefecto({ bus: { usuario_bus_id: 'inactivo' } }, USUARIOS), '');
     assert.equal(usuarioBusPorDefecto({ bus: { usuario_bus_id: null } }, USUARIOS), '');
+    assert.equal(usuarioBusPorDefecto({ bus: { controlador_bus_id: 'u2' } }, USUARIOS, 'controlador_bus', 'controlador_bus_id'), 'u2');
 });
 
 test('validación del usuario bus y de los viajes que se pueden habilitar', async () => {
@@ -205,6 +206,7 @@ test('validación del usuario bus y de los viajes que se pueden habilitar', asyn
 
     assert.equal(revisarUsuarioBus('u1', USUARIOS), '');
     assert.equal(revisarUsuarioBus('', USUARIOS), 'Elige el usuario bus que hará este viaje.');
+    assert.equal(revisarUsuarioBus('', USUARIOS, {}, { requerido: false, etiqueta: 'controlador' }), '');
     assert.match(revisarUsuarioBus('otro', USUARIOS), /ya no está activo/);
 
     assert.equal(motivoNoHabilitable({ estado_operativo: 'programado', estado_hoja: 'Programado' }), '');
@@ -245,15 +247,19 @@ test('migración: estado operativo nuevo en viajes, sin tablas nuevas, en una tr
     assert.match(sql, /revoke all on function %s from public, anon'/);
 });
 
-test('despacho: pantalla con asterisco, mensaje junto al campo y nota de obligatorio', () => {
+test('despacho: chofer obligatorio, controlador opcional y mensajes junto al campo', () => {
     const js = leer('frontend/pages/oficinista/despacho.js');
     const panel = leer('frontend/pages/oficinista/index.html');
 
-    assert.match(js, /'Usuario bus \*'/);
-    assert.match(js, /dataset\.campo = 'usuario_bus'/);
-    assert.match(js, /dataset\.error = 'usuario_bus'/);
+    assert.match(js, /'Chofer \*'/);
+    assert.match(js, /'Controlador \(opcional\)'/);
+    assert.match(js, /campo: 'usuario_bus'/);
+    assert.match(js, /campo: 'controlador_bus'/);
+    assert.match(js, /dataset\.campo = campo/);
+    assert.match(js, /dataset\.error = campo/);
     assert.match(js, /\* Campo obligatorio/);
     assert.match(js, /rpc\('habilitar_viaje'/);
+    assert.match(js, /p_controlador_bus_id/);
     assert.match(js, /rpc\('quitar_habilitacion'/);
     assert.match(panel, /href="despacho\.html"/);
     assert.match(panel, /id="badgePendientes"/);
@@ -279,7 +285,7 @@ test('frecuencias: el oficinista de la cooperativa gestiona igual que el gerente
     assert.doesNotMatch(sql, /on public\.(grupos_bus|buses|plantillas_bus|cooperativas_usuarios)\b[^;]*policy|policy[^;]*on public\.(grupos_bus|buses|plantillas_bus|cooperativas_usuarios)\b/i);
 });
 
-test('pantallas: frecuencias para el oficinista y despacho para el gerente', () => {
+test('pantallas: frecuencias para el oficinista y despacho solo para el oficinista', () => {
     const frecuencias = leer('frontend/pages/frecuencias/frecuencias.js');
     const hojaRuta = leer('frontend/pages/frecuencias/hoja-ruta.js');
     const despacho = leer('frontend/pages/oficinista/despacho.js');
@@ -289,38 +295,38 @@ test('pantallas: frecuencias para el oficinista y despacho para el gerente', () 
     assert.match(frecuencias, /consulta = consulta\.in\('cooperativa_id'/);
     assert.doesNotMatch(hojaRuta, /enlaceFrecuencias'\)\.classList\.add\('d-none'\)/);
     assert.match(hojaRuta, /exigirRoles\(\['cooperativa', 'oficinista'\]\)/);
-    assert.match(despacho, /exigirRoles\(\['oficinista', 'cooperativa'\]\)/);
+    // Despacho: solo el oficinista lo opera; el gerente ve «Viajes de hoy» en su panel.
+    assert.match(despacho, /exigirRoles\(\['oficinista'\]\)/);
+    assert.doesNotMatch(despacho, /exigirRoles\(\['oficinista', 'cooperativa'\]\)/);
 
     // Cambio 12 (revisión final): el panel del oficinista ya no tiene accesos; «Frecuencias» está en su menú.
     assert.match(leer('frontend/js/menus.js'), /\{ id: 'frecuencias', texto: 'Frecuencias', icono: 'signpost-split', ruta: 'frecuencias\/gestor-frecuencias\.html', grupo: 'Frecuencias' \}/);
-    assert.match(leer('frontend/pages/cooperativa/index.html'), /href="\.\.\/oficinista\/despacho\.html"/);
-    // La base ya permitía despachar a los dos.
+    // El panel del gerente conserva los viajes de hoy, sin enlace a la página de Despacho.
+    const panelGerente = leer('frontend/pages/cooperativa/index.html');
+    assert.match(panelGerente, /id="viajesHoy"/);
+    assert.doesNotMatch(panelGerente, /despacho\.html/);
+    // La base vieja permitía despachar a los dos; la nueva limita la escritura al oficinista.
     assert.match(leer('supabase/migrations/20261123090000_operacion_oficina.sql'),
         /public\.rol_actual\(\) in \('oficinista', 'cooperativa'\)\s+and public\.es_de_mi_cooperativa\(p_cooperativa_id\)/);
+    const nueva = leer('supabase/migrations/20261216090000_buses_tripulacion_despacho.sql');
+    assert.match(nueva, /create or replace function public\.exigir_despachador[\s\S]*?rol_actual\(\) = 'oficinista'[\s\S]*?is distinct from 'administrador'/);
+    assert.match(nueva, /create or replace function public\.exigir_lector_despacho[\s\S]*?rol_actual\(\) in \('oficinista', 'cooperativa'\)/);
 });
 
 /* Cambio 12: el despacho propone el usuario bus habitual del bus. */
 
-test('despacho: propone el usuario bus habitual del bus (si está activo); se puede confirmar o cambiar', async () => {
+test('despacho: propone habitual de chofer y controlador; controlador opcional', async () => {
     const { usuarioBusPorDefecto, revisarUsuarioBus } = await operacion();
     const activos = [{ id: 'u1' }, { id: 'u2' }];
-    // Un viaje de hoy sin habilitar: el habitual de su bus.
     assert.equal(usuarioBusPorDefecto({ estado_operativo: 'programado', usuario_bus: null, bus: { usuario_bus_id: 'u2' } }, activos), 'u2');
-    // Ya habilitado con otro: se respeta lo confirmado.
     assert.equal(usuarioBusPorDefecto({ usuario_bus: { id: 'u1' }, bus: { usuario_bus_id: 'u2' } }, activos), 'u1');
-    // El habitual suspendido (no está en la lista de activos de despacho_del_dia): no se propone.
-    assert.equal(usuarioBusPorDefecto({ bus: { usuario_bus_id: 'u9' } }, activos), '');
-    // Se puede cambiar por otro activo.
-    assert.equal(revisarUsuarioBus('u1', activos), '');
+    assert.equal(usuarioBusPorDefecto({ controlador_bus: { id: 'u2' }, bus: { controlador_bus_id: 'u2' } }, activos, 'controlador_bus', 'controlador_bus_id'), 'u2');
+    assert.equal(revisarUsuarioBus('', activos, {}, { requerido: false, etiqueta: 'controlador' }), '');
 
-    // La pantalla usa la propuesta como valor por defecto del combo.
     const js = leer('frontend/pages/oficinista/despacho.js');
-    // Cambio 12: la propuesta pasa por la regla (si el habitual no está disponible, no se propone).
+    assert.match(js, /Controlador \(opcional\)/);
     assert.match(js, /porDefecto: disponibilidad\.porDefecto/);
-    // despacho_del_dia() trae el usuario bus del bus y solo los usuarios bus activos.
-    const sql = leer('supabase/migrations/20261123090000_operacion_oficina.sql');
-    assert.match(sql, /'usuario_bus_id', b\.usuario_bus_id/);
-    assert.match(sql, /and p\.rol = 'bus'\s+and p\.estado = 'activo'/);
+    assert.match(js, /p_controlador_bus_id: controladorBusId/);
 });
 
 /* Cambio 12: regla de asignación en Despacho (duración + 30 min de descanso + ciudad). */

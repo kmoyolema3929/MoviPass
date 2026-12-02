@@ -7,6 +7,16 @@ import { normalizarPlaca } from './validaciones.js';
 
 export const LIMITES_BUS = { numeroInterno: 10, dueno: 120, marcaOtra: 60, chasis: 50 };
 
+export const ESTADOS_OPERATIVOS_BUS = {
+    activo: 'Activo',
+    mantenimiento: 'En mantenimiento',
+    fuera_servicio: 'Fuera de servicio'
+};
+
+export function anioMaximoBus(ahora = new Date()) {
+    return ahora.getFullYear() + 1;
+}
+
 export const FOTO = {
     bucket: 'fotos-buses',
     tipos: ['image/jpeg', 'image/png', 'image/webp'],
@@ -56,11 +66,11 @@ export function revisarBus(valores, contexto = {}) {
 
     const numero = normalizarNumeroInterno(valores.numeroInterno);
     if (!numero) {
-        errores.numeroInterno = 'Escribe el número interno.';
+        errores.numeroInterno = 'Escribe el número de unidad / disco.';
     } else if (numero.length > LIMITES_BUS.numeroInterno) {
         errores.numeroInterno = `Máximo ${LIMITES_BUS.numeroInterno} caracteres.`;
     } else if (otros.some(bus => String(bus.numero_interno ?? '').toUpperCase() === numero)) {
-        errores.numeroInterno = 'Ya tienes un bus con ese número interno.';
+        errores.numeroInterno = 'Ya tienes un bus con ese número de unidad / disco.';
     }
 
     const placa = normalizarPlaca(valores.placa);
@@ -75,6 +85,16 @@ export function revisarBus(valores, contexto = {}) {
     const dueno = limpiar(valores.dueno);
     if (dueno.length < 2) errores.dueno = 'Escribe el dueño o socio (mínimo 2 caracteres).';
     else if (dueno.length > LIMITES_BUS.dueno) errores.dueno = `Máximo ${LIMITES_BUS.dueno} caracteres.`;
+
+    const anioMax = anioMaximoBus();
+    const anio = Number(valores.anio);
+    if (!Number.isInteger(anio) || anio < 1990 || anio > anioMax) {
+        errores.anio = `Escribe un año entre 1990 y ${anioMax}.`;
+    }
+
+    if (!ESTADOS_OPERATIVOS_BUS[valores.estadoOperativo]) {
+        errores.estadoOperativo = 'Elige el estado operativo del bus.';
+    }
 
     if (!valores.grupoId) errores.grupoId = 'Elige el grupo del bus.';
 
@@ -100,69 +120,61 @@ export function revisarBus(valores, contexto = {}) {
         errores.chasis = `Máximo ${LIMITES_BUS.chasis} caracteres.`;
     }
 
-    // Cambio 12: un usuario bus maneja un solo bus a la vez.
-    const problemaUsuario = revisarUsuarioBusDelBus(valores.usuarioBusId, otros);
+    const problemaUsuario = revisarUsuarioBusDelBus(valores.usuarioBusId, otros, 'chofer');
     if (problemaUsuario) errores.usuarioBusId = problemaUsuario;
+
+    const problemaControlador = revisarUsuarioBusDelBus(valores.controladorBusId, otros, 'controlador');
+    if (problemaControlador) errores.controladorBusId = problemaControlador;
 
     return errores;
 }
 
-/* ---------- Chofer habitual del bus (cambio 12) ----------
-   buses.usuario_bus_id es el CHOFER HABITUAL: un usuario bus con función
-   «chofer» de la cooperativa (la base lo exige: 20261209110000). Los
-   controladores y los dueños no se ofrecen (el dueño tiene «Dueño o socio»). */
+/* ---------- Tripulación habitual del bus ----------
+   buses.usuario_bus_id: chofer habitual (función «chofer»).
+   buses.controlador_bus_id: controlador habitual (función «controlador»).
+   Cada uno solo puede ser habitual de un bus; la base lo exige. */
 
-/** «Luis Álvarez» */
 const nombreUsuario = usuario => `${limpiar(usuario?.nombres)} ${limpiar(usuario?.apellidos)}`.trim();
-
-/** ¿Puede ser chofer habitual? Usuario bus con función «chofer». */
 export const esChofer = usuario => usuario?.funcion_bus === 'chofer';
-
-/** «12 (PBA-1234)» */
+export const esControladorBus = usuario => usuario?.funcion_bus === 'controlador';
+export const esDuenoBus = usuario => usuario?.funcion_bus === 'dueno';
 const textoDelBus = bus => (bus?.placa ? `${bus.numero_interno} (${bus.placa})` : String(bus?.numero_interno ?? ''));
 
-/**
- * Un chofer habitual solo en un bus a la vez. '' si está bien.
- * @param {string} usuarioBusId el elegido ('' = sin asignar)
- * @param {object[]} otrosBuses los demás buses de la cooperativa (con usuario_bus_id)
- */
-export function revisarUsuarioBusDelBus(usuarioBusId, otrosBuses = []) {
+const CAMPO_USUARIO_BUS = { chofer: 'usuario_bus_id', controlador: 'controlador_bus_id' };
+const NOMBRE_FUNCION_BUS = { chofer: 'chofer', controlador: 'controlador' };
+
+export function revisarUsuarioBusDelBus(usuarioBusId, otrosBuses = [], funcion = 'chofer') {
     if (!usuarioBusId) return '';
-    const otro = otrosBuses.find(bus => bus.usuario_bus_id === usuarioBusId);
-    return otro ? `Ese chofer ya es el chofer habitual del bus ${textoDelBus(otro)}. Quítalo de ese bus primero.` : '';
+    const campo = CAMPO_USUARIO_BUS[funcion] ?? 'usuario_bus_id';
+    const otro = otrosBuses.find(bus => bus[campo] === usuarioBusId);
+    if (!otro) return '';
+    const nombreFuncion = NOMBRE_FUNCION_BUS[funcion] ?? 'usuario bus';
+    return `Ese ${nombreFuncion} ya es el ${nombreFuncion} habitual del bus ${textoDelBus(otro)}. Quítalo de ese bus primero.`;
 }
 
-/**
- * Opciones de «Chofer habitual»: los usuarios bus ACTIVOS de la cooperativa
- * con función «chofer», por nombre. Controladores y dueños no aparecen. El
- * chofer que ya tiene el bus se conserva aunque esté suspendido (para no
- * perderlo al editar). Los que ya son chofer habitual de otro bus se marcan
- * (y revisarUsuarioBusDelBus no deja elegirlos).
- * @param {object[]} usuarios obtener_usuarios_bus_de_cooperativa()
- * @param {object[]} buses los buses de la cooperativa
- * @param {string} [busActualId] el bus que se edita ('' si es nuevo)
- * @returns {{id: string, texto: string, ocupado: boolean}[]}
- */
-export function opcionesUsuarioBus(usuarios = [], buses = [], busActualId = '') {
-    const actual = buses.find(bus => bus.id === busActualId)?.usuario_bus_id ?? '';
+export function opcionesUsuarioBus(usuarios = [], buses = [], busActualId = '', funcion = 'chofer') {
+    const campo = CAMPO_USUARIO_BUS[funcion] ?? 'usuario_bus_id';
+    const actual = buses.find(bus => bus.id === busActualId)?.[campo] ?? '';
+    const nombreFuncion = NOMBRE_FUNCION_BUS[funcion] ?? 'usuario bus';
     return (usuarios ?? [])
-        .filter(u => (u.estado === 'activo' && esChofer(u)) || u.id === actual)
+        .filter(u => (u.estado === 'activo' && u.funcion_bus === funcion) || u.id === actual)
         .map(u => {
-            const otro = buses.find(bus => bus.id !== busActualId && bus.usuario_bus_id === u.id);
-            const extra = [u.estado !== 'activo' ? 'suspendido' : '', otro ? `ya en el bus ${textoDelBus(otro)}` : '']
+            const otro = buses.find(bus => bus.id !== busActualId && bus[campo] === u.id);
+            const extra = [u.estado !== 'activo' ? 'suspendido' : '', otro ? `ya es ${nombreFuncion} del bus ${textoDelBus(otro)}` : '']
                 .filter(Boolean).join(', ');
-            return { id: u.id, texto: `${nombreUsuario(u)}${extra ? ` (${extra})` : ''}`, ocupado: Boolean(otro) };
+            return { id: u.id, texto: `${nombreUsuario(u)}${extra ? ` (${extra})` : ''}`, ocupado: Boolean(otro), nombre: nombreUsuario(u) };
         })
         .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
 }
 
-/**
- * Cambio 12 (revisión final): opciones de «Cuenta del dueño en MoviPass»:
- * usuarios bus ACTIVOS con función «dueño», por nombre (un dueño puede
- * tener varios buses). El que ya tiene el bus se conserva aunque esté
- * suspendido. La base lo exige igual (buses_validar_dueno).
- * @returns {{id: string, texto: string}[]}
- */
+export function opcionesChoferBus(usuarios = [], buses = [], busActualId = '') {
+    return opcionesUsuarioBus(usuarios, buses, busActualId, 'chofer');
+}
+
+export function opcionesControladorBus(usuarios = [], buses = [], busActualId = '') {
+    return opcionesUsuarioBus(usuarios, buses, busActualId, 'controlador');
+}
+
 export function opcionesDuenoBus(usuarios = [], buses = [], busActualId = '') {
     const actual = buses.find(bus => bus.id === busActualId)?.dueno_usuario_id ?? '';
     return (usuarios ?? [])
@@ -171,13 +183,33 @@ export function opcionesDuenoBus(usuarios = [], buses = [], busActualId = '') {
         .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
 }
 
-export const esDuenoBus = usuario => usuario?.funcion_bus === 'dueno';
-
-/** Columna «Chofer habitual» de la tabla de buses: su nombre o «Sin asignar». */
-export function textoUsuarioBusDelBus(bus, usuarios = []) {
-    if (!bus?.usuario_bus_id) return 'Sin asignar';
-    const usuario = (usuarios ?? []).find(u => u.id === bus.usuario_bus_id);
+export function textoUsuarioBusDelBus(bus, usuarios = [], campo = 'usuario_bus_id') {
+    const id = bus?.[campo];
+    if (!id) return 'Sin asignar';
+    const usuario = (usuarios ?? []).find(u => u.id === id);
     return usuario ? nombreUsuario(usuario) : 'Asignado';
+}
+
+export function textoChoferDelBus(bus, usuarios = []) {
+    return textoUsuarioBusDelBus(bus, usuarios, 'usuario_bus_id');
+}
+
+export function textoControladorDelBus(bus, usuarios = []) {
+    return textoUsuarioBusDelBus(bus, usuarios, 'controlador_bus_id');
+}
+
+export function textoEstadoOperativo(estado) {
+    return ESTADOS_OPERATIVOS_BUS[estado] ?? 'Activo';
+}
+
+export function claseEstadoOperativo(estado) {
+    if (estado === 'mantenimiento') return 'text-bg-warning';
+    if (estado === 'fuera_servicio') return 'text-bg-danger';
+    return 'text-bg-success';
+}
+
+export function busEstaActivo(bus) {
+    return (bus?.estado_operativo ?? 'activo') === 'activo';
 }
 
 /** Columnas de public.buses a partir de los valores del formulario (ya revisados). */
@@ -189,6 +221,8 @@ export function datosDelBus(valores, contexto = {}) {
     return {
         numero_interno: normalizarNumeroInterno(valores.numeroInterno),
         placa: normalizarPlaca(valores.placa).placa,
+        anio: Number(valores.anio),
+        estado_operativo: valores.estadoOperativo || 'activo',
         dueno: limpiar(valores.dueno),
         grupo_id: valores.grupoId,
         plantilla_id: valores.plantillaId,
@@ -198,13 +232,13 @@ export function datosDelBus(valores, contexto = {}) {
         marca_chasis_otra: esMarcaOtro(marcasChasis, valores.marcaChasisId) ? texto(valores.marcaChasisOtra) : null,
         chasis: texto(valores.chasis),
         usuario_bus_id: valores.usuarioBusId || null,
-        // Cambio 12 (revisión final): la cuenta del dueño (ve sus buses y lo recaudado).
+        controlador_bus_id: valores.controladorBusId || null,
         dueno_usuario_id: valores.duenoUsuarioId || null
     };
 }
 
-/** La base rechazó el chofer porque ya es el chofer habitual de otro bus (buses_usuario_bus_unico). */
 export const MENSAJE_USUARIO_BUS_OCUPADO = 'Ese chofer ya es el chofer habitual de otro bus.';
+export const MENSAJE_CONTROLADOR_BUS_OCUPADO = 'Ese controlador ya es el controlador habitual de otro bus.';
 
 /** Mensaje claro para los errores de la base al guardar o eliminar un bus. */
 export function mensajeErrorBus(error, accion = 'guardar') {
@@ -212,10 +246,10 @@ export function mensajeErrorBus(error, accion = 'guardar') {
 
     switch (error?.code) {
         case '23505':
-            // Cambio 12: índice único buses_usuario_bus_unico (un chofer habitual en un solo bus).
-            if (/usuario_bus/i.test(texto)) return MENSAJE_USUARIO_BUS_OCUPADO;
+            if (/controlador_bus|buses_controlador_bus_unico/i.test(texto)) return MENSAJE_CONTROLADOR_BUS_OCUPADO;
+            if (/usuario_bus|buses_usuario_bus_unico/i.test(texto)) return MENSAJE_USUARIO_BUS_OCUPADO;
             return /numero_interno/i.test(texto)
-                ? 'Ya tienes un bus con ese número interno.'
+                ? 'Ya tienes un bus con ese número de unidad / disco.'
                 : 'Ya existe un bus con esta placa.';
 
         case '55006': // boletos vendidos que quedarían sin asiento o en otro lugar

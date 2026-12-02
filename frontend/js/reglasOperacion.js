@@ -36,6 +36,11 @@ export function textoUsuarioBus(usuario) {
     return funcion ? `${nombre} (${funcion})` : nombre;
 }
 
+export function nombreCortoUsuarioBus(usuario) {
+    if (!usuario) return '';
+    return `${String(usuario.nombres ?? '').trim().split(/\s+/)[0] ?? ''} ${String(usuario.apellidos ?? '').trim().split(/\s+/)[0] ?? ''}`.trim();
+}
+
 /**
  * Por qué no se puede habilitar (o cambiar el usuario bus de) un viaje.
  * @returns {string} '' si se puede.
@@ -48,51 +53,36 @@ export function motivoNoHabilitable(viaje) {
     return '';
 }
 
-/**
- * Usuarios bus a los que se puede habilitar un viaje: chofer y controlador.
- * El dueño no conduce ni vende (cambio 12; trigger viajes_no_a_dueno).
- */
+/** Usuarios bus que pueden operar viajes: chofer y controlador (no dueño). */
 export function usuariosQueOperan(usuarios = []) {
     return (usuarios ?? []).filter((u) => u?.funcion_bus !== 'dueno');
 }
 
-/**
- * Usuario bus que se propone para un viaje: el ya habilitado, o el del bus
- * si está activo en la cooperativa. '' si no hay ninguno.
- */
-export function usuarioBusPorDefecto(viaje, usuarios = []) {
-    const activos = new Set(usuarios.map((u) => u.id));
-    const habilitado = viaje?.usuario_bus?.id;
-    if (habilitado && activos.has(habilitado)) return habilitado;
+export function usuariosPorFuncion(usuarios = [], funcion) {
+    return usuariosQueOperan(usuarios).filter((u) => u?.funcion_bus === funcion);
+}
 
-    const delBus = viaje?.bus?.usuario_bus_id;
+export function usuarioBusPorDefecto(viaje, usuarios = [], campoUsuario = 'usuario_bus', campoBus = 'usuario_bus_id') {
+    const activos = new Set(usuarios.map((u) => u.id));
+    const habilitado = viaje?.[campoUsuario]?.id;
+    if (habilitado && activos.has(habilitado)) return habilitado;
+    const delBus = viaje?.bus?.[campoBus];
     return delBus && activos.has(delBus) ? delBus : '';
 }
 
-/** Error del combo del usuario bus ('' si está bien). */
-export function revisarUsuarioBus(valor, usuarios = [], noDisponibles = {}) {
-    if (!valor) return 'Elige el usuario bus que hará este viaje.';
-    if (!usuarios.some((u) => u.id === valor)) return 'Ese usuario bus ya no está activo. Recarga la página.';
-    // Cambio 12: la misma regla que la base (habilitar_viaje).
+export function revisarUsuarioBus(valor, usuarios = [], noDisponibles = {}, { requerido = true, etiqueta = 'usuario bus' } = {}) {
+    if (!valor) return requerido ? `Elige el ${etiqueta} que hará este viaje.` : '';
+    if (!usuarios.some((u) => u.id === valor)) return `Ese ${etiqueta} ya no está activo. Recarga la página.`;
     if (noDisponibles?.[valor]) return `No disponible. ${noDisponibles[valor]}`;
     return '';
 }
 
-/**
- * Cambio 12: quién puede hacer el viaje en Despacho. La base manda en
- * despacho_del_dia().viajes[].no_disponibles {usuario_bus_id: motivo} los que
- * se cruzan con otro viaje suyo (horario + 30 min de descanso, o la ciudad).
- * @returns {{disponibles: object[], ocupados: {usuario: object, motivo: string}[],
- *            porDefecto: string, cruceActual: string}}
- *   porDefecto: el habitual o el ya habilitado, solo si está disponible.
- *   cruceActual: si el ya habilitado se cruza (asignación anterior a la regla).
- */
-export function disponibilidadDespacho(viaje, usuarios = []) {
+export function disponibilidadDespacho(viaje, usuarios = [], { campoUsuario = 'usuario_bus', campoBus = 'usuario_bus_id' } = {}) {
     const motivos = viaje?.no_disponibles ?? {};
     const ocupados = usuarios.filter((u) => motivos[u.id]).map((u) => ({ usuario: u, motivo: motivos[u.id] }));
     const disponibles = usuarios.filter((u) => !motivos[u.id]);
-    const propuesto = usuarioBusPorDefecto(viaje, usuarios);
-    const habilitado = viaje?.usuario_bus?.id;
+    const propuesto = usuarioBusPorDefecto(viaje, usuarios, campoUsuario, campoBus);
+    const habilitado = viaje?.[campoUsuario]?.id;
     return {
         disponibles,
         ocupados,

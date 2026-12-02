@@ -31,6 +31,7 @@
                     Buses de <strong id="nombreCoop">tu cooperativa</strong>.
                     Los grupos se administran en <a href="grupos.html">Grupos de bus</a> y las distribuciones de
                     asientos en <a href="../cooperativa/plantilla-asientos.html">Mis plantillas</a>.
+                    La tripulación habitual se configura aquí; en Despacho el oficinista la propone al habilitar el viaje.
                 </p>
             </div>
 
@@ -63,16 +64,18 @@
                 >
                     <table class="table table-striped table-hover align-middle mb-0">
                         <caption class="visually-hidden">
-                            Listado de buses de la cooperativa: número interno, placa, grupo, plantilla y dueño.
+                            Listado de buses de la cooperativa: número de unidad o disco, placa, grupo, plantilla, dueño, chofer habitual, controlador habitual y estado operativo.
                         </caption>
                         <thead class="table-light">
                             <tr>
-                                <th scope="col">N.º interno</th>
+                                <th scope="col">Unidad / disco</th>
                                 <th scope="col">Placa</th>
                                 <th scope="col">Grupo</th>
                                 <th scope="col">Plantilla</th>
                                 <th scope="col">Dueño o socio</th>
                                 <th scope="col">Chofer habitual</th>
+                                <th scope="col">Controlador habitual</th>
+                                <th scope="col">Estado</th>
                                 <th scope="col">Acciones</th>
                             </tr>
                         </thead>
@@ -112,10 +115,10 @@
 
                         <div class="row g-3">
                             <div class="col-12 col-md-6">
-                                <label for="numeroInterno" class="form-label">Número interno *</label>
+                                <label for="numeroInterno" class="form-label">Número de unidad / disco *</label>
                                 <input type="text" class="form-control" id="numeroInterno" maxlength="10"
                                        required autocomplete="off" placeholder="Ej. 15">
-                                <div class="invalid-feedback" data-error="numeroInterno">Escribe el número interno.</div>
+                                <div class="invalid-feedback" data-error="numeroInterno">Escribe el número de unidad / disco.</div>
                             </div>
 
                             <div class="col-12 col-md-6">
@@ -123,6 +126,22 @@
                                 <input type="text" class="form-control" id="placa" name="placa" maxlength="8"
                                        required autocomplete="off" placeholder="ABC-1234">
                                 <div class="invalid-feedback" data-error="placa">Ingresa una placa que no esté registrada.</div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="anio" class="form-label">Año *</label>
+                                <input type="number" class="form-control" id="anio" required min="1990" step="1" inputmode="numeric" placeholder="Ej. 2020">
+                                <div class="invalid-feedback" data-error="anio">Escribe un año entre 1990 y el año actual + 1.</div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="estadoOperativo" class="form-label">Estado operativo *</label>
+                                <select class="form-select" id="estadoOperativo" required>
+                                    <option value="activo" selected>Activo</option>
+                                    <option value="mantenimiento">En mantenimiento</option>
+                                    <option value="fuera_servicio">Fuera de servicio</option>
+                                </select>
+                                <div class="invalid-feedback" data-error="estadoOperativo">Elige el estado operativo.</div>
                             </div>
 
                             <div class="col-12 col-md-6">
@@ -193,6 +212,15 @@
                                 <div id="ayudaUsuarioBus" class="form-text">Usuarios bus activos con función «chofer». El despacho lo propone para los viajes de este bus. Cada chofer es habitual de un solo bus.</div>
                             </div>
 
+                            <div class="col-12 col-md-6">
+                                <label for="controladorBus" class="form-label">Controlador habitual (opcional)</label>
+                                <select class="form-select" id="controladorBus" disabled aria-describedby="ayudaControladorBus">
+                                    <option value="" selected>Cargando...</option>
+                                </select>
+                                <div class="invalid-feedback" data-error="controladorBusId">Ese controlador ya es el controlador habitual de otro bus.</div>
+                                <div id="ayudaControladorBus" class="form-text">Usuarios bus activos con función «controlador». El despacho lo propone para los viajes de este bus. Cada controlador es habitual de un solo bus.</div>
+                            </div>
+
                             <!-- Cambio 12 (revisión final): la cuenta del dueño ve sus buses y lo recaudado en su panel. -->
                             <div class="col-12 col-md-6">
                                 <label for="duenoUsuario" class="form-label">Cuenta del dueño en MoviPass (opcional)</label>
@@ -230,6 +258,31 @@
                         <button type="submit" class="btn btn-primary" id="btnGuardarBus">
                             Guardar bus
                         </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalTripulacion" tabindex="-1" aria-labelledby="tituloModalTripulacion" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="formTripulacion" novalidate>
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="tituloModalTripulacion">Asignar tripulación</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="ayudaTripulacion" class="text-muted small mb-3"></p>
+                        <input type="hidden" id="tripulacionBusId">
+                        <input type="hidden" id="tripulacionCampo">
+                        <label for="tripulacionUsuario" class="form-label" id="etiquetaTripulacion">Usuario bus</label>
+                        <select class="form-select" id="tripulacionUsuario"></select>
+                        <div class="invalid-feedback" id="errorTripulacion"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" id="btnGuardarTripulacion">Guardar</button>
                     </div>
                 </form>
             </div>

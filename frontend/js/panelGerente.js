@@ -176,7 +176,7 @@ export function fechaCorta(fecha) {
 export function cifrasDeHoy(hoy = {}) {
     const hasta = fechaCorta(hoy?.hoja_ruta_hasta);
     return [
-        { id: 'viajes', etiqueta: 'Viajes de hoy', valor: formatoEntero(hoy?.viajes), icono: 'bus-front', href: '../oficinista/despacho.html' },
+        { id: 'viajes', etiqueta: 'Viajes de hoy', valor: formatoEntero(hoy?.viajes), icono: 'bus-front', href: '#viajesHoy' },
         { id: 'boletos', etiqueta: 'Boletos vendidos hoy', valor: formatoEntero(hoy?.boletos_vendidos), icono: 'ticket-perforated', href: 'reportes.html' },
         { id: 'ingresos', etiqueta: 'Ingresos de hoy', valor: dinero(hoy?.ingresos), icono: 'cash-coin', href: 'reportes.html' },
         { id: 'comprobantes', etiqueta: 'Comprobantes por aprobar', valor: formatoEntero(hoy?.comprobantes_por_aprobar), icono: 'patch-check', href: 'reportes.html' },
