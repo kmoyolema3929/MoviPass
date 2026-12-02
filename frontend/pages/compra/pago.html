@@ -2,77 +2,120 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <!-- Oculta la página hasta que guardas.js compruebe la sesión -->
+  <script src="../../js/ocultarPagina.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MoviPass | Pago con transferencia</title>
+  <link rel="icon" href="../../img/movipass.svg" type="image/svg+xml">
+  <link rel="icon" href="../../img/movipass.png" type="image/png" sizes="256x256">
+  <title>Pago con transferencia - MoviPass</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/styles.css">
+  <link rel="stylesheet" href="../../css/movipass.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
 
-  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="../../index.html">MoviPass</a>
-      <div class="d-flex align-items-center gap-2">
-        <a href="historial.html" class="btn btn-outline-light btn-sm d-none d-sm-inline">Mis compras</a>
-        <button id="btnCerrarSesion" type="button" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
-      </div>
-    </div>
-  </nav>
 
-  <main class="container py-4 py-md-5 flex-grow-1">
-    <h1 class="h3 mb-4">Completa tu pago</h1>
+  <!-- Cambio 12 (revisión final, parte 2): 1. transfiere a la cuenta de la
+       cooperativa (datos_pago_de_compra), 2. sube el comprobante (cámara del
+       teléfono o archivo, con vista previa). pago.js -->
+  <main class="container py-4 py-md-5 flex-grow-1 mp-pago" style="max-width: 820px;">
+    <!-- Cambio 12: logo, nombre y colores de la cooperativa del viaje -->
+    <div id="marcaViaje" class="mp-marca-franja" hidden></div>
+    <h1 class="h3 mb-3">Paga tu compra</h1>
 
     <div id="alertContainer" role="alert" aria-live="polite"></div>
 
-    <div class="row justify-content-center">
-      <div class="col-12 col-lg-8">
-        <div class="card shadow-sm mb-4">
-          <div class="card-header bg-white fw-semibold">Resumen de la compra</div>
-          <div class="card-body">
-            <div id="resumenCompra"></div>
-          </div>
-        </div>
+    <!-- Tiempo para subir el comprobante (3 horas desde la compra) -->
+    <div id="cuentaRegresiva" class="mp-aviso mp-aviso--aviso mp-pago__reloj mb-3" role="timer" aria-live="off" hidden>
+      <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+      <div>
+        <strong id="textoCuentaRegresiva"></strong>
+        <span id="detalleCuentaRegresiva" class="d-block small"></span>
+      </div>
+    </div>
 
-        <div id="avisoEstado" class="alert alert-info d-none" role="alert"></div>
-
-        <div class="card shadow-sm">
-          <div class="card-header bg-white fw-semibold text-center py-3">
-            <h2 class="h5 mb-0">Sube tu comprobante de pago</h2>
-          </div>
-          <div class="card-body">
-            <p class="text-muted small text-center mb-4">
-              Realiza la transferencia o el depósito a la cuenta de la cooperativa y sube el comprobante
-              en formato imagen (JPG, PNG, WEBP) o PDF. Tamaño máximo: 5 MB.
-            </p>
-
-            <form id="formPago" class="needs-validation" novalidate>
-              <div class="mb-4">
-                <label for="comprobante" class="form-label fw-bold">Selecciona tu comprobante</label>
-                <input class="form-control" type="file" id="comprobante"
-                       accept="image/jpeg,image/png,image/webp,application/pdf" required>
-                <div class="invalid-feedback">
-                  Por favor, selecciona un archivo válido (imagen o PDF).
-                </div>
-              </div>
-
-              <div class="d-grid gap-2">
-                <button type="submit" class="btn btn-primary btn-lg" id="btnSubirPago">
-                  Confirmar pago
-                </button>
-                <a href="historial.html" class="btn btn-outline-secondary">Cancelar y volver a mis compras</a>
-              </div>
-            </form>
-          </div>
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white fw-semibold">Resumen de la compra</div>
+      <div class="card-body">
+        <div id="resumenCompra">
+          <div class="mp-esqueleto mb-2" style="height: 1.2rem; width: 70%;"></div>
+          <div class="mp-esqueleto mb-2" style="height: 1.2rem; width: 50%;"></div>
+          <div class="mp-esqueleto" style="height: 1.2rem; width: 60%;"></div>
         </div>
       </div>
     </div>
-  </main>
 
-  <footer class="bg-secondary text-white text-center py-3 mt-auto">
-    <div class="container">
-      <p class="mb-0">&copy; 2026 MoviPass. Todos los derechos reservados.</p>
+    <div id="avisoEstado" class="alert alert-info d-none" role="alert"></div>
+
+    <div id="pasosPago">
+      <!-- 1. A dónde pagar -->
+      <section class="card shadow-sm mb-4" aria-labelledby="tituloCuenta">
+        <div class="card-header bg-white">
+          <h2 id="tituloCuenta" class="h5 mb-0"><span class="mp-pago__paso" aria-hidden="true">1</span>Transfiere o deposita</h2>
+        </div>
+        <div class="card-body">
+          <p class="mb-2">Valor a pagar: <strong id="totalPagar" class="mp-pago__total">—</strong></p>
+          <div id="datosCuenta">
+            <div class="mp-esqueleto" style="height: 6rem;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Comprobante -->
+      <section class="card shadow-sm" aria-labelledby="tituloComprobante">
+        <div class="card-header bg-white">
+          <h2 id="tituloComprobante" class="h5 mb-0"><span class="mp-pago__paso" aria-hidden="true">2</span>Sube tu comprobante de pago</h2>
+        </div>
+        <div class="card-body">
+          <form id="formPago" class="needs-validation" novalidate>
+            <p class="small text-muted">* Campo obligatorio</p>
+            <div class="mb-3">
+              <p id="etiquetaComprobante" class="form-label fw-bold mb-2">Comprobante de pago *</p>
+              <!-- En el teléfono, «Tomar foto» abre la cámara (capture); «Elegir archivo», la galería o los archivos. -->
+              <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="etiquetaComprobante">
+                <button id="btnTomarFoto" type="button" class="btn btn-outline-primary btn-lg mp-pago__camara">
+                  <i class="bi bi-camera me-1" aria-hidden="true"></i>Tomar foto
+                </button>
+                <button id="btnElegirArchivo" type="button" class="btn btn-outline-primary btn-lg">
+                  <i class="bi bi-paperclip me-1" aria-hidden="true"></i>Elegir archivo
+                </button>
+              </div>
+              <input class="visually-hidden" type="file" id="comprobanteCamara" accept="image/*" capture="environment"
+                     tabindex="-1" aria-hidden="true">
+              <input class="form-control visually-hidden" type="file" id="comprobante"
+                     accept="image/jpeg,image/png,image/webp,application/pdf" required tabindex="-1"
+                     aria-labelledby="etiquetaComprobante" aria-describedby="errorComprobante ayudaComprobante">
+              <div id="vistaPrevia" class="mp-pago__vista mt-3" hidden aria-live="polite"></div>
+              <div class="invalid-feedback d-block" id="errorComprobante"></div>
+              <div class="form-text" id="ayudaComprobante">JPG, PNG, WebP o PDF. Máximo 5 MB.</div>
+            </div>
+
+            <p class="small mb-3"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>El oficinista de la cooperativa revisará tu pago.
+              Cuando lo apruebe, tu boleto con código QR aparecerá en «Mis compras».</p>
+
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-primary btn-lg" id="btnSubirPago">
+                Enviar comprobante
+              </button>
+              <a href="historial.html" class="btn btn-outline-secondary">Volver a mis compras</a>
+            </div>
+          </form>
+        </div>
+      </section>
     </div>
-  </footer>
+
+    <!-- Después de enviar: lo que sigue -->
+    <section id="pagoEnviado" class="mp-tarjeta mp-vacio" hidden tabindex="-1" aria-labelledby="tituloEnviado">
+      <i class="bi bi-check-circle text-success" aria-hidden="true"></i>
+      <h2 id="tituloEnviado" class="h4">Recibimos tu comprobante</h2>
+      <p class="mb-1">El oficinista revisará tu pago.</p>
+      <p class="small">Cuando lo apruebe, tu boleto con código QR aparecerá en «Mis compras». Si lo rechaza, verás el motivo.</p>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+        <a id="enlaceVerCompra" class="btn btn-primary" href="historial.html">Ver mi compra</a>
+        <a class="btn btn-outline-primary" href="historial.html">Ir a mis compras</a>
+      </div>
+    </section>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script type="module" src="../../js/pago.js"></script>

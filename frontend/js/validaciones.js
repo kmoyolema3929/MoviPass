@@ -1,6 +1,57 @@
 // frontend/js/validaciones.js
 // Validaciones y utilidades compartidas por varias pantallas.
 
+/* ---------- Campos de solo números (cambio 12) ----------
+ * Las mismas reglas que la base:
+ *   - celular personal: validar_perfil() (09 + 8 dígitos),
+ *   - teléfono de contacto de la cooperativa: telefono_contacto_valido(),
+ *   - RUC: ruc_ecuatoriano_valido().
+ * La pantalla (formularios.js) y las reglas de cada formulario usan estas.
+ */
+
+/** Máximo de dígitos de cada campo (también su maxlength). */
+export const MAXIMO_DIGITOS = { cedula: 10, celular: 10, telefonoContacto: 10, ruc: 13 };
+
+/** Deja solo los dígitos y, si se indica, como máximo `maximo` («098 667-484» -> «098667484»). */
+export function limpiarDigitos(texto, maximo = Infinity) {
+    return String(texto ?? '').replace(/\D/g, '').slice(0, maximo);
+}
+
+/** Celular personal: 09 y 8 dígitos más (10 en total), como validar_perfil(). */
+export function celularValido(texto) {
+    return /^09\d{8}$/.test(String(texto ?? ''));
+}
+
+/**
+ * Teléfono de contacto (cooperativa), como telefono_contacto_valido():
+ * celular 09xxxxxxxx (10 dígitos) o fijo con código de provincia
+ * 0[2-7]xxxxxxx (9 dígitos). Quita antes espacios, guiones, puntos y
+ * paréntesis, igual que limpiar_telefono().
+ */
+export function telefonoContactoValido(texto) {
+    return /^(09\d{8}|0[2-7]\d{7})$/.test(String(texto ?? '').replace(/[\s\-().]/g, ''));
+}
+
+/**
+ * RUC ecuatoriano, como ruc_ecuatoriano_valido(): 13 dígitos; provincia
+ * 01-24 o 30; tercer dígito 0-6 (persona natural o entidad pública) o 9
+ * (sociedad); establecimiento (tres últimos dígitos) desde 001.
+ * No se revisa el dígito verificador: el SRI emite RUC de sociedades que no
+ * lo cumplen.
+ */
+export function rucValido(texto) {
+    const ruc = String(texto ?? '');
+    if (!/^\d{13}$/.test(ruc)) return false;
+
+    const provincia = Number(ruc.slice(0, 2));
+    if ((provincia < 1 || provincia > 24) && provincia !== 30) return false;
+
+    const tercero = Number(ruc[2]);
+    if (tercero > 6 && tercero !== 9) return false;
+
+    return ruc.slice(10) !== '000';
+}
+
 /** Cédula ecuatoriana: 10 dígitos y dígito verificador (módulo 10). */
 export function cedulaValida(cedula) {
     if (!/^\d{10}$/.test(cedula)) return false;
@@ -37,16 +88,28 @@ export function normalizarPlaca(texto) {
 }
 
 /**
- * Formato de la placa mientras se escribe: mayúsculas, solo letras y números,
- * guion automático después de los 3 primeros caracteres y máximo 8 (ABC-1234).
- * "abc1234" -> "ABC-1234"; "abc-" -> "ABC-" (respeta el guion escrito a mano).
+ * Formato de la placa mientras se escribe: las 3 primeras posiciones solo
+ * aceptan letras y las 4 siguientes solo números (lo demás se descarta), en
+ * mayúsculas y con guion automático: máximo ABC-1234.
+ * "abc1234" -> "ABC-1234"; "abcd" -> "ABC"; "ab1" -> "AB";
+ * "abc-" -> "ABC-" (respeta el guion escrito a mano).
  */
 export function formatearPlacaEscrita(texto) {
     const limpio = String(texto ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let letras = '';
+    let numeros = '';
 
-    if (limpio.length > 3) return `${limpio.slice(0, 3)}-${limpio.slice(3)}`.slice(0, 8);
+    for (const caracter of limpio) {
+        if (letras.length < 3) {
+            if (/[A-Z]/.test(caracter)) letras += caracter;
+        } else if (numeros.length < 4 && /[0-9]/.test(caracter)) {
+            numeros += caracter;
+        }
+    }
 
-    return limpio.length === 3 && String(texto).endsWith('-') ? `${limpio}-` : limpio;
+    if (numeros) return `${letras}-${numeros}`;
+
+    return letras.length === 3 && String(texto).endsWith('-') ? `${letras}-` : letras;
 }
 
 /** Placa pegada: se normaliza con normalizarPlaca() y se recorta a 8 caracteres. */

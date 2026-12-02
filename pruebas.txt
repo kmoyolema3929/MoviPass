@@ -1,0 +1,1429 @@
+✔ faltaAceptarTerminos: solo si la columna está y viene vacía (16.1629ms)
+✔ pasoPrimerIngreso: contraseña → datos del gerente → términos (0.9469ms)
+✔ revisarAceptacion: la casilla es obligatoria (0.6604ms)
+✔ guardas: lleva a aceptar los términos (con vuelta a la página pedida) (1.3122ms)
+✔ pantalla corta «Antes de continuar»: solo la casilla, para todos los roles (0.8207ms)
+✔ «Completa tus datos» del gerente trae la casilla si le falta (1.0381ms)
+✔ migración: aceptar_terminos solo el perfil propio y conserva la fecha (0.9397ms)
+✖ migración: crear_compra_cliente rechaza sin términos (versión de registro_minimo + la revisión) (6.4934ms)
+✔ requisitos de la contraseña: los de la regla, en orden, y cuáles se cumplen (8.3296ms)
+✔ los requisitos coinciden con faltantesPassword() de reglasCuenta.js (0.7591ms)
+✔ fuerza de la contraseña: de Muy débil a Muy fuerte (0.3969ms)
+✔ código: largo de config.toml, armar desde las casillas y saber si está completo (0.8053ms)
+✔ repartir lo escrito o pegado en las casillas (0.4849ms)
+✔ código rechazado: incorrecto, vencido, dudoso u otro error (0.4094ms)
+✔ pantallas: pasos, ojo, fuerza, casillas y accesibilidad (2.4206ms)
+✔ login, recuperar y nueva contraseña: la misma tarjeta de la cuenta (cambio 12) (1.1176ms)
+✔ la portada y «Buscar viajes» del cliente tienen el mismo HTML del buscador (3.9226ms)
+✔ cambio 12: filtro simple, en orden, sin asteriscos ni «Campo obligatorio» (1.9486ms)
+✔ las dos páginas cargan la búsqueda solo con buscador.js (1.3548ms)
+✔ buscador.js usa los módulos de la portada, en orden, y ellos la misma tarjeta y paginación (1.6613ms)
+✔ solo cambia el marco: el cliente tiene su panel; la portada, su barra con la sesión (0.9536ms)
+✔ «Elegir asientos» desde cliente/buscar.html va directo a la selección (sin pedir sesión de nuevo) (0.5016ms)
+✔ rutaConFiltros: «Buscar viajes» conserva los filtros de búsqueda de la dirección (2.097ms)
+✔ todos los «Buscar viajes» del cliente llevan a la misma búsqueda con los filtros (1.1069ms)
+✔ la búsqueda hecha queda en la dirección y se repite al volver o recargar (56.9733ms)
+✔ migración ciudades_con_viajes: solo cantón y provincia, los viajes a la venta de proximos_viajes, sin sesión (1.2456ms)
+✔ 1. la causa: la base seguía con buscar_viajes de 20261210 («v.fecha = p_fecha»); la final busca de hoy a 14 días (4.5986ms)
+✔ 1. la pantalla envía p_fecha null con «Todos» (y p_horario solo si se eligió) (7.2786ms)
+✔ 2. combobox: al tocar se abre una lista simple A-Z con «Cualquier ciudad» primero y la provincia a la derecha; se elige tocando (14.6621ms)
+✔ 2. combobox: filtra mientras se escribe, sin tildes ni mayúsculas («sto» → Santo Domingo); sin coincidencias, el mensaje (2.8502ms)
+✔ 2. combobox: teclado (flechas, Enter, Escape, Tab) y aria-activedescendant (2.9302ms)
+✔ 2. HTML: patrón combobox de ARIA en las dos páginas (botón, cuadro combobox, listbox y mensaje) (2.8429ms)
+✔ 3. ciudades posibles según la otra lista; paradas intermedias fuera (buscar_viajes no busca tramos) (4.6545ms)
+✔ 4. horario: botones debajo de Cuándo, en la dirección, en el resumen y en la base (antes de contar y paginar) (3.3994ms)
+✔ carga: fecha opcional (mínima hoy en Ecuador, vacía), 1 asiento, Cuándo en «Todos» (24.3327ms)
+✔ Origen y Destino: una lista cada uno, ciudades con viajes por provincia (A-Z) y «Cualquier ciudad» primero (12.6555ms)
+✔ nada es obligatorio: sin origen o sin destino, «Buscar» muestra los próximos viajes (sin consultar la ruta) (5.7338ms)
+✔ rechaza el mismo cantón, «Elegir fecha» sin fecha, fechas pasadas y más de 10 asientos antes de consultar (7.5251ms)
+✔ Cuándo se aplica al tocarlo: consulta la ruta por cantón con esa fecha y evita envíos simultáneos (5.7882ms)
+✔ «Esta semana» busca sin fecha y hasta el domingo; «Elegir fecha» muestra la fecha y busca al elegirla (7.4503ms)
+✔ ⇄ intercambia origen y destino; si no hay viaje de vuelta, el destino vuelve a «Cualquier ciudad» con una nota (8.7875ms)
+✔ listas dependientes: con un origen, Destino muestra solo a dónde hay viajes; si ya no es posible, vuelve a «Cualquier ciudad» (4.4083ms)
+✔ listas dependientes: cambiar el origen quita un destino imposible, con una nota corta (3.5945ms)
+✔ Horario de salida: se aplica al tocarlo, se combina con Cuándo, va en la dirección y a la base (8.0223ms)
+✔ caso real: Guayaquil → Ambato con «Cuándo: Todos» busca sin fecha (de hoy a 14 días) y muestra el de mañana 11:00 (6.7824ms)
+✔ Asientos: − y + de 1 a 10 (2.1924ms)
+✔ la dirección: repite la búsqueda al volver (con Cuándo, tipo y cooperativa) (3.7868ms)
+✔ un fallo de red muestra el error y permite reintentar (3.4161ms)
+✔ sin viajes para hoy: lo dice y ofrece buscar mañana (Cuándo pasa a «Mañana») (4.2602ms)
+✔ limpiarDigitos: quita letras, espacios y símbolos y recorta al máximo (4.6247ms)
+✔ celularValido (teléfono personal): 09 y 8 dígitos, como validar_perfil() (1.6657ms)
+✔ telefonoContactoValido (cooperativa): celular de 10 o fijo de 9 con provincia 2-7 (0.6797ms)
+✔ rucValido: 13 dígitos, provincia válida y terminación 001 o mayor (0.4783ms)
+✔ las reglas de cada formulario usan las de validaciones.js (sin duplicar) (6.241ms)
+✔ soloDigitos: al escribir y al pegar deja solo números y respeta el máximo (1.8019ms)
+✔ validarEnVivo: el error sale al salir del campo y se actualiza al escribir (0.8777ms)
+✔ todo campo de teléfono o RUC tiene inputmode numérico y su maxlength (10.2395ms)
+✔ las pantallas conectan soloDigitos y validarEnVivo (1.2493ms)
+✔ obtenerProvincias lee provincias activos ordenados por nombre (3.2773ms)
+✔ obtenerMarcasCarroceria lee marcas_carroceria activos ordenados por nombre (2.4515ms)
+✔ obtenerMarcasChasis lee marcas_chasis activos ordenados por nombre (1.1406ms)
+✔ obtenerTiposPasajero lee tipos_pasajero activos ordenados por nombre (1.1041ms)
+✔ obtenerCantones lee cantones activos ordenados por nombre (1.1228ms)
+✔ obtenerCantones filtra por provincia (1.0941ms)
+✔ ordena en español (tildes) y deja "Otro" al final (13.9032ms)
+✔ devuelve una lista vacía si no hay datos (1.2435ms)
+✔ lanza el error de Supabase (1.9132ms)
+✔ las plantillas sin baño se numeran igual que antes (41) (7.0632ms)
+✔ las plantillas sin baño se numeran igual que antes (7) (0.6205ms)
+✔ las plantillas sin baño se numeran igual que antes (21 + 20) (0.5196ms)
+✔ el baño en la última fila no es asiento y baja la capacidad (41 -> 39) (0.9933ms)
+✔ un baño en medio corre la numeración de los asientos siguientes (0.63ms)
+✔ en dos pisos la numeración sigue en el piso 2 y el piso 1 es VIP (0.7337ms)
+✔ validarCeldasEspeciales: baño válido en la última fila (0.6043ms)
+✔ validarCeldasEspeciales: sin baño (0.4103ms)
+✔ validarCeldasEspeciales: fila fuera de la cuadrícula (0.5201ms)
+✔ validarCeldasEspeciales: columna 5 sin última fila de 5 (1.2283ms)
+✔ validarCeldasEspeciales: celda repetida (0.2643ms)
+✔ validarCeldasEspeciales: tipo que no existe (0.1958ms)
+✔ validarCeldasEspeciales: una fila incompleta no tiene celdas al final (0.2102ms)
+✔ validarCeldasEspeciales: el piso debe conservar al menos un asiento (0.2079ms)
+✔ especialesPorPiso: lee el baño guardado e ignora datos antiguos o inválidos (0.3557ms)
+✔ los mapas de venta leen también puerta, escalera, cabina y pasillo (0.2828ms)
+✔ migración: una transacción, comprueba antes y se detiene diciendo cuáles (2.3979ms)
+✔ migración: al guardar un bus y al cambiar la función de un chofer habitual (0.9341ms)
+✔ pantalla: «Chofer habitual» en el formulario, el lote, la tabla y el despacho (2.7745ms)
+✔ el mensaje de la base sobre el chofer se muestra tal cual (4.9674ms)
+✔ migración: el controlador del viaje también lo puede operar (1.6087ms)
+✔ muestra "Cargando..." deshabilitado y luego "Selecciona..." deshabilitada con las opciones (4.648ms)
+✔ si solo hay una opción, se selecciona sola (1.4709ms)
+✔ con unica: false no se selecciona sola (1.3972ms)
+✔ al editar muestra el valor guardado; si ya no existe, queda "Selecciona..." (1.3321ms)
+✔ filtro con "Todos": es el valor por defecto y no elige sola la única opción (1.2086ms)
+✔ sin opciones muestra el mensaje y queda deshabilitado (1.3933ms)
+✔ si falla muestra el error y "Reintentar" vuelve a cargar (1.3201ms)
+✔ "Reintentar" puede ir junto a otro elemento (anclaReintentar) (0.9755ms)
+✔ una respuesta vieja no pisa a la carga más reciente (1.2974ms)
+✔ combo dependiente: vaciarCombo lo deja vacío, deshabilitado y cancela su carga (2.2235ms)
+✔ ponerOpciones sin opción inicial y con valor por defecto (tipo de pasajero) (0.8377ms)
+✔ acepta listas de textos (ciudades) (0.7975ms)
+✔ fechaHoyEcuador usa la hora de Ecuador (UTC-5) (21.1201ms)
+✔ número de asientos: obligatorio, de 1 a 10 y no más que los libres (9.0563ms)
+✔ mensaje bajo el mapa y ajuste al bajar la cantidad (1.3165ms)
+✔ autocompletar no pisa lo que escribió el cliente (0.4209ms)
+✔ resumen del cliente: tarifa normal, descuentos y total como la base (0.4976ms)
+✔ migración 4.2: autocompletado solo con las compras de la propia cuenta (0.9044ms)
+✔ selección de asientos: número de asientos obligatorio y viaje en venta (1.0709ms)
+✔ ficha de pasajeros: tarifa, autocompletado y resumen con descuentos (1.4561ms)
+✔ boleto del cliente: QR con el código, descargable, imprimible y en vivo (0.6002ms)
+✔ migración: regla de viaje a la venta y lectura de viajes restringida (0.4447ms)
+✔ búsqueda del cliente y ventanilla filtran en la consulta (0.8773ms)
+✔ marca de la cooperativa en selección, resumen, pago, boleto y Mis compras (2.4003ms)
+✔ boleto impreso con marca: logo y colores de la cooperativa (4.6466ms)
+✔ plan del comprador: qué se completa en la compra y cuándo se va a «Mi perfil» (0.6781ms)
+✔ datos del comprador: cédula ecuatoriana válida y mayor de 18 años (solo lo que falta) (0.5961ms)
+✔ el primer pasajero con los datos del comprador si viaja él (0.2608ms)
+✔ pantalla de la compra: sección «Completa tus datos», «Viajo yo» y sin enviar a «Mi perfil» (1.4386ms)
+✔ migración del registro mínimo: cédula opcional solo para el cliente, completar_mis_datos y compra (0.7565ms)
+✔ cuentasPersonal: confirma el correo DESPUÉS de asignar y de marcar la contraseña temporal (1.6507ms)
+✔ cuentasPersonal: si no se confirma el correo, la cuenta sirve igual (solo un aviso) (0.6494ms)
+✔ el registro del cliente NO confirma el correo (sigue con el código) (1.3464ms)
+✔ mensajeCuentaCreada: correo bien visible y qué entregar (5.4929ms)
+✔ pantallas: el correo y el texto de entrega en «Confirmar» y en el mensaje de éxito (0.9633ms)
+✔ alertas: el texto destacado va en negrita sin usar innerHTML (0.3004ms)
+✔ login: el personal no pasa por verificar-correo; el orden lo ponen destinoDelPerfil y guardas (0.8468ms)
+✔ migración: una transacción, ejecutable dos veces y con notify pgrst (1.6959ms)
+✔ migración: quién puede (superadministrador o gerente de esa cooperativa, no él mismo) (0.532ms)
+✔ migración: solo cuentas nuevas del personal y solo email_confirmed_at (0.6784ms)
+✔ migración: permisos (sin public ni anon; authenticated sí) (0.4629ms)
+✔ genera 12 caracteres con mayúscula, minúscula, número y símbolo (68.2517ms)
+✔ no usa caracteres que se confunden ni espacios o comillas (38.9829ms)
+✔ usa la fuente de azar que recibe (crypto.getRandomValues) (0.5625ms)
+✔ las contraseñas generadas no se repiten (141.1773ms)
+✔ enteroAleatorio queda en el rango y descarta el sesgo (2.3559ms)
+✔ esContrasenaTemporalValida rechaza las que no cumplen (0.4342ms)
+✔ cuenta válida: se limpia como en la base (espacios, guiones, minúsculas) (5.8608ms)
+✔ cada error sale junto a su campo (0.6562ms)
+✔ lo que ve el cliente: filas, «Cédula» o «RUC» y el texto para copiar (0.457ms)
+✔ migración: tabla privada aparte, solo el gerente la guarda y el cliente la ve solo en SU compra pendiente (0.8776ms)
+✔ migración: aviso del gerente sin cuenta y textos con el glosario (0.5186ms)
+✔ el aviso lleva a «Mi cooperativa» y «Mi cooperativa» guarda la cuenta con la función (2.1971ms)
+✔ pago: cuenta de la cooperativa, cámara del teléfono, vista previa y lo que sigue (0.6359ms)
+✔ foto grande: se reduce sin deformarla antes de rechazarla (4.4637ms)
+✔ Mis compras: tarjetas de una línea con la cuenta regresiva (sin tabla) (0.6064ms)
+✔ boleto: «Descargar PDF» e «Imprimir»; el PDF no usa «→» (no está en sus letras) (5.8512ms)
+✔ fechaHoyEcuador usa la zona America/Guayaquil (UTC-5) (23.8511ms)
+✔ diasDesdeBase cuenta desde 2026-01-01 (0.7258ms)
+✔ contarUsadas cuenta solo las destacadas (y de la cooperativa pedida) (0.6369ms)
+✔ estadoCupo arma el contador "Destacadas: 2 de 3" y los avisos (1.1247ms)
+✔ vigenciaVencida: vacía nunca vence y el último día todavía vale (0.4184ms)
+✔ el gerente marca una frecuencia activa con cupo libre y vigencia al día (1.4104ms)
+✔ no se puede marcar: cupo lleno, cupo 0, vencida, suspendida o inactiva (0.6233ms)
+✔ el oficinista ve la estrella pero no puede cambiarla (0.5217ms)
+✔ el administrador solo desmarca (0.4059ms)
+✔ desmarcar siempre se puede para el gerente (aunque esté vencida, llena o suspendida) (0.5076ms)
+✔ revisarCupo: entero de 0 a 999 y no menos que las ya marcadas (0.6454ms)
+✔ ordenRotativo: el día 0 sale primero el id menor y cada día se desplaza uno (0.5075ms)
+✔ ordenRotativo: en n días seguidos cada una sale primera exactamente una vez (0.6584ms)
+✔ ordenRotativo: mismo día, mismo orden; lista vacía; no cambia la original (0.4666ms)
+✔ viajeDesdeFila lee frecuencia_id, destacada, orden_destacado y en_bloque (5.6879ms)
+✔ una frecuencia destacada sale UNA sola vez como destacada: su próximo viaje; los otros, sin etiqueta (2.4107ms)
+✔ sin destacados no hay bloque; destacado sin frecuencia no entra; lista vacía (0.9534ms)
+✔ 8 frecuencias destacadas: 3 en la página 1, 3 en la 2 y 2 en la 3, siempre al inicio (1.8196ms)
+✔ menos destacados que páginas: se muestran los que hay; más de los que caben: el resto en la lista normal (2.6043ms)
+✔ paginación: ninguna página repite ni pierde viajes (muchos casos) (16.1931ms)
+✔ el contador cuenta cada viaje una vez (2.8616ms)
+✔ intercalado por cooperativa: primero una de cada cooperativa, luego la segunda de cada una (3.2549ms)
+✔ rotación diaria: cada día va primera otra cooperativa y cada frecuencia tiene su día de ir primera (1.3529ms)
+✔ día 0 de la rotación: el mismo de destacadas.js y de la base (2.5485ms)
+✔ respetan los filtros: el que no cumple no aparece y la frecuencia sale con su siguiente viaje que sí cumple (0.7642ms)
+✔ separarBloque: lo que trae la base (en_bloque), en cualquier página (0.4813ms)
+✔ diaCorto: el día en las tarjetas del bloque (no hay encabezado por día) (0.4665ms)
+✔ migración: una transacción y las mismas firmas y permisos (1.017ms)
+✔ migración: proximos_viajes, una vez por frecuencia, intercalado, 3 por página y paginación sin repetidos (0.8733ms)
+✔ migración: destacadas_inicio() se borra (nada más la usa) (1.7273ms)
+✔ portada y buscador: sin sección aparte; la etiqueta solo en los que salen como destacados (0.9525ms)
+✔ tarjeta: se acomoda a SU ancho (igual en la portada y en el panel del cliente) y ningún texto se corta (1.8829ms)
+✔ plantilla nueva: 10 filas de 2 + pasillo + 2, numeradas en orden (11.4923ms)
+✔ dos pisos nuevos: abajo VIP y en total entre 40 y 60 (0.8541ms)
+✔ primera fila con un solo asiento y baño en la última fila (0.9187ms)
+✔ agregar filas y columnas en cualquier lugar; el pasillo sigue siendo pasillo (2.0338ms)
+✔ límites: máximo 20 filas y 8 columnas; mínimo 1 (1.6657ms)
+✔ numeración editable: el número queda fijo y no se repite (1.3423ms)
+✔ una plantilla guardada conserva sus números al agregar asientos (1.4196ms)
+✔ VIP y cama cambian el tipo sin cambiar el número (0.852ms)
+✔ aDistribucion: formato 2 con toda la cuadrícula y capacidad = cantidad - celdas especiales (1.1903ms)
+✔ plantilla antigua con baño y fila de 5: se ve igual y conserva todos los números (3.3569ms)
+✔ plantilla antigua de dos pisos y de 3 columnas con fila incompleta (0.588ms)
+✔ validación: mismas reglas que la base (1.9621ms)
+✔ pasar de 2 pisos a 1 y de 1 a 2 (0.4527ms)
+✔ herramientas: cuatro tipos de asiento y seis celdas especiales (0.2167ms)
+✔ la pantalla «Mis plantillas» marca los campos obligatorios (0.4849ms)
+✔ mapas de venta: la columna de solo pasillo es angosta y la cama tiene su clase (0.6003ms)
+✔ asiento bloqueado: conserva su número, no cuenta en la capacidad y vuelve a ser normal (0.4447ms)
+✔ capacidad: máximo 60 a la venta y números del 1 al 60 también para los bloqueados (0.8125ms)
+✔ filas de distinto ancho: última fila de 6 asientos y las demás de 4 + pasillo (0.4539ms)
+✔ primera fila con un solo asiento usando «quitar celda» solo en esa fila (0.3345ms)
+✔ quitar celdas recorta las columnas que quedan vacías en todas las filas (0.2732ms)
+✔ una fila no pasa de 8 celdas (0.3122ms)
+✔ una fila nueva copia las columnas de solo pasillo y de solo espacio vacío (0.4328ms)
+✔ solo con el secreto propio (comparación en tiempo constante) (64.7323ms)
+✔ envía solo cuando la compra PASA a aprobada y tiene comprador (2.7052ms)
+✔ correo: cooperativa, viaje, cada pasajero con su asiento, su código y su QR adjunto, y el enlace a Mis compras (4.1287ms)
+✔ colores de la cabecera legibles y errores sin la clave (0.5642ms)
+✔ la función: secreto antes que nada, sin claves en el código, QR generado ahí, sin servicios externos de QR (0.7764ms)
+✔ ninguna clave de Brevo ni la service_role en el frontend (35.2707ms)
+✔ migración: una sola vez (atómico), solo compras de la app aprobadas y solo la service_role (1.0072ms)
+✔ README: secretos, despliegue desde el panel, webhook con el secreto en la cabecera y cómo probar (0.6484ms)
+✔ revisarBusqueda: todo correcto no tiene errores (9.3387ms)
+✔ revisarBusqueda: un mensaje claro junto a cada campo (0.8405ms)
+✔ criteriosBusqueda convierte a números para buscar_viajes (32.9058ms)
+✔ cambio 12: «Cuándo» para una ruta (Hoy, Mañana, Elegir fecha; Todos y Esta semana sin fecha) (1.1123ms)
+✔ cambio 12: ciudades agrupadas por provincia, en orden alfabético, solo las que tienen viajes (2.3316ms)
+✔ cambio 12: «Más filtros · N» y la dirección con todos los filtros (1.2466ms)
+✔ viajeDesdeFila: datos para la tarjeta y precio válido (2.6911ms)
+✔ filtros por cooperativa y grupo de bus, solos y combinados (1.1499ms)
+✔ textos de asientos libres y del estado (0.8253ms)
+✔ fechas: día siguiente y formato corto (0.7008ms)
+✔ urlSeleccion y búsqueda repetida desde la dirección (0.9473ms)
+✔ rangoProximos: Hoy, Mañana, Esta semana y todos con la fecha de Ecuador (0.6305ms)
+✔ rangoProximos: Esta semana en domingo y lunes, y cambio de año (0.4527ms)
+✔ textoProximos: mensaje claro sin viajes y cantidad con viajes (0.5141ms)
+✔ textoEstado: sin viajes sugiere otra fecha (portada, cambio 12) (0.3741ms)
+✔ textoContador: «12 viajes», «1 viaje» y «12+ viajes» si hay más páginas (0.3525ms)
+✔ resumenFiltros: lo elegido para el botón «Filtros» del teléfono (0.5224ms)
+✔ tarjeta compacta: asientos libres cortos, fecha día/mes y tipo de viaje (0.4449ms)
+✔ tituloDia: «Hoy, …», «Mañana, …» y el día de la semana (fecha de Ecuador) (0.6161ms)
+✔ fechaEcuador: la fecha en Guayaquil, no la del equipo (0.8503ms)
+✔ agruparPorFecha: grupos seguidos por día y encabezado repetido en cada página (0.622ms)
+✔ un bus con los campos obligatorios no tiene errores (9.0592ms)
+✔ campos obligatorios vacíos (0.7947ms)
+✔ número de unidad / disco: no se repite, máximo 10 (0.7255ms)
+✔ año obligatorio entre 1990 y año actual+1 y estado operativo válido (0.7729ms)
+✔ placa normalizada ABC-1234 y sin repetir (0.584ms)
+✔ marca «Otro» exige escribir la marca (carrocería y chasis) (0.5024ms)
+✔ la opción «Crear nueva plantilla» no cuenta como plantilla elegida (0.5204ms)
+✔ datosDelBus: columnas de la base, textos limpios y opcionales en null (0.892ms)
+✔ foto: solo JPG, PNG o WebP de hasta 2 MB (0.6168ms)
+✔ ruta de la foto: carpeta de la cooperativa (la exigen la base y Storage) (2.3214ms)
+✔ mensajes de error de la base (0.9344ms)
+✔ el formulario marca obligatorios con * y opcionales con (opcional) (0.8841ms)
+✔ opcionesUsuarioBus (chofer habitual): solo choferes activos; el del bus se conserva aunque esté suspendido (16.5683ms)
+✔ un usuario bus solo en un bus a la vez (revisarBus y revisarUsuarioBusDelBus) (0.6506ms)
+✔ tabla de buses: columnas de tripulación y acciones de asignación (1.2553ms)
+✔ controlador habitual: un solo bus y validación (0.5783ms)
+✔ lote: unidad/disco, año, chofer y controlador por fila (0.5465ms)
+✔ pasajero: cédula ecuatoriana válida, nombres y apellidos (13.228ms)
+✔ pasajero para enviar: textos sin espacios sobrantes (0.6907ms)
+✔ comprobante: solo JPG, PNG, WebP o PDF y máximo 5 MB (igual que el bucket) (23.7152ms)
+✔ motivo del rechazo: de 3 a 300 caracteres (0.6035ms)
+✔ cooperativa: RUC ecuatoriano (1.7756ms)
+✔ cooperativa: cada campo obligatorio tiene su mensaje (1.0555ms)
+✔ errores de la base: mensajes propios de la app y nunca texto técnico (4.1417ms)
+✔ pantallas: asterisco, "(opcional)", nota y mensaje junto al campo (5.6282ms)
+✔ ningún formulario muestra error.message de la base directamente (3.1846ms)
+✔ historial del oficinista: los días de los filtros son de Ecuador (1.0606ms)
+✔ migración 3.2: reglas en la base, desde la versión de la nube (0.8737ms)
+✔ las reglas de la pantalla y de la base son las mismas (RUC y teléfono) (0.8402ms)
+✔ cantón con su ciudad: «Pastaza (Puyo)»; igual nombre: «Ambato» (4.6926ms)
+✔ texto comparable: sin tildes, mayúsculas ni espacios sobrantes (0.7366ms)
+✔ una frecuencia directa válida no tiene errores (4.6306ms)
+✔ campos obligatorios y reglas (1.2369ms)
+✔ con paradas: al menos una, con lugar y hora, sin repetir ni ser origen o destino (1.4101ms)
+✔ paradas: se eligen de la lista o se escriben (15.8227ms)
+✔ datos para guardar_frecuencia (0.8677ms)
+✔ duración: obligatoria al crear, opcional al editar una frecuencia antigua, entre 15 min y 24 h (0.7264ms)
+✔ duración: ninguna parada después de la llegada aproximada (1.1277ms)
+✔ llegada aproximada = salida + duración (también pasando la medianoche) (3.3941ms)
+✔ frecuencias migradas por corregir (0.6215ms)
+✔ orden en la hoja de ruta: primero el orden elegido, luego por hora (0.6725ms)
+✔ subir y bajar dentro del grupo (la vuelta justo debajo de su ida) (0.5241ms)
+✔ la pantalla marca obligatorios con * y ya no enlaza a la de paradas (0.7678ms)
+✔ unirPersonal: una sola lista ordenada por apellidos, con tipo, ubicación o función y bus (22.4889ms)
+✔ resumenPersonal: total, gerentes, oficinistas, choferes, controladores, dueños y suspendidos (2.8375ms)
+✔ filtrarPersonal por nombre o cédula (sin tildes), tipo, función y estado (1.2855ms)
+✔ detalle, pendiente, campos del formulario y tipo desde la dirección (1.2263ms)
+✔ asistente: saludo, los mismos 7 pasos del panel en orden y primer paso pendiente (11.1598ms)
+✔ reporte: rango por defecto y revisión de fechas (máximo 92 días) (1.7811ms)
+✔ reporte: dinero, porcentaje y CSV por bus sin fórmulas (9.8257ms)
+✔ pantallas del gerente: Mi personal, Mi cooperativa, asistente y reportes (3.2442ms)
+✔ revisarGerenteNuevo: solo nombre, apellido, correo y contraseña (9.6071ms)
+✔ datosDeSignUp con origen gerente: sin términos y sin cédula ni fecha (0.966ms)
+✔ cuentasPersonal: el gerente usa el origen gerente y no revisa la cédula (0.7644ms)
+✔ «Nueva cooperativa» y «Asignar usuario» piden solo lo mínimo, con la ayuda (0.968ms)
+✔ faltanDatosGerente: solo al gerente sin cédula o sin fecha (0.7717ms)
+✔ revisarDatosGerente: cédula y fecha obligatorias, teléfono opcional (1.5552ms)
+✔ revisarDatosGerente: solo revisa lo que falta (pide) (0.6724ms)
+✔ pantalla «Completa tus datos»: campos, completar_mis_datos y vuelta al panel (1.1701ms)
+✔ guardas: primero la contraseña temporal, después «Completa tus datos» (0.7282ms)
+✔ Mi personal: gerentes en la lista, el resumen y el filtro (16.7791ms)
+✔ Mi personal: formulario de nuevo gerente con lo mínimo (0.5479ms)
+✔ Mi personal: un gerente no edita, suspende ni quita a otro gerente ni a sí mismo (0.3399ms)
+✔ Mi personal: botón, cifra y filtro de gerentes; crea con rol cooperativa (0.7991ms)
+✔ el rol se sigue llamando «Gerente» en pantalla (1.6633ms)
+✔ migración: transacción, gerente sin cédula ni fecha y origen gerente (0.9041ms)
+✔ migración: el gerente crea gerentes solo con cuentas nuevas de su cooperativa (0.4688ms)
+✔ migración: nunca sin un gerente activo (suspender, cambiar rol o quitar) (0.341ms)
+✔ migración: completar_mis_datos con teléfono opcional y lista de gerentes (0.5981ms)
+✔ normaliza el nombre: sin espacios sobrantes (2.9454ms)
+✔ nombre vacío o demasiado largo (1.518ms)
+✔ no se repite el nombre, sin distinguir mayúsculas ni espacios (2.1993ms)
+✔ al renombrar, el propio grupo no cuenta como repetido (0.9003ms)
+✔ texto de la cantidad de buses (0.8137ms)
+✔ mensajes de error de la base (1.2661ms)
+✖ obtenerGruposBus trae los grupos de la cooperativa con su cantidad de buses (14.2424ms)
+✔ obtenerGruposBus lanza el error de la consulta (1.9455ms)
+✔ normalizarColor acepta #rrggbb en mayúsculas o sin numeral (4.5254ms)
+✔ colorTexto elige blanco sobre oscuro y negro sobre claro (0.7764ms)
+✔ contraste y avisoContraste (0.6506ms)
+✔ variablesMarca usa los colores de MoviPass si no hay propios (0.7391ms)
+✔ aclarar mezcla con blanco (0.4169ms)
+✔ revisarMarca: colores opcionales pero válidos (1.1935ms)
+✔ validarImagen: tipo y 2 MB, para logo y foto (0.5166ms)
+✔ rutas del logo y de la foto (0.6348ms)
+✔ iniciales sin las palabras de razón social (0.846ms)
+✔ tintaSobreBlanco: mismo color si se lee, más oscuro si no (2.3766ms)
+✔ marcaDeCooperativa: nombre, logo https, iniciales y variables legibles (1.0739ms)
+✔ marcaDeCooperativa: acepta blob: para la vista previa de «Mi cooperativa» (logo aún sin guardar) (0.4415ms)
+✔ colorNombreSobreBlanco: el color de la cooperativa si se lee sobre blanco; si no, vacío (0.3543ms)
+✔ logo de MoviPass: SVG (bus con «MP» en el azul de MoviPass) y su PNG (4.2532ms)
+✔ favicon en todas las páginas (SVG y PNG de respaldo), con la ruta correcta (25.9583ms)
+✔ páginas públicas: logo y «MoviPass» en la barra (2.156ms)
+✔ esquina del menú y barra del teléfono: MoviPass en todos los roles (sin cooperativa ni rol) (1.225ms)
+✔ franja: la cooperativa tal como está registrada, el usuario y su rol (5.8402ms)
+✔ franja del usuario bus: el rol es su función (1.5099ms)
+✔ franja sin cooperativa: superadministrador y cliente con MoviPass (0.9895ms)
+✔ franja: los paneles con usuario a la derecha usan la misma, y los nombres largos no se cortan (3.113ms)
+✔ correo del boleto: logo de MoviPass en PNG (los correos no muestran SVG), solo con https (71.3403ms)
+✔ «Ver más»: foto del bus de detalle_viaje_publico (sin abrir buses) y nada si no hay o no carga (3.5544ms)
+✔ logo de la cooperativa, foto del bus y foto de perfil: cada una con su campo y su bucket (3.63ms)
+✔ 1. migración: una transacción, comprobaciones previas y sin cambiar datos (4.4394ms)
+✖ 1. crear_compra_cliente: desde su definición actual y rechaza la compra si la cooperativa no tiene cuenta (2.8175ms)
+✔ 1. metodos_pago_de_viaje: solo dice si hay cuenta (nunca sus datos) y solo con sesión (0.8619ms)
+✖ 1. resumen_panel_gerente: desde su definición actual y con pasos.cuenta_pago (1.5544ms)
+✔ 1. al comprar: sin cuenta no hay «Transferencia» ni «Depósito», se explica y no se puede continuar (7.7836ms)
+✖ 1. «Mi cooperativa»: el panel, el asistente y la campana llevan al formulario, y al guardar sale «Siguiente paso» (3.9089ms)
+✔ 2. fecha opcional: en «Cuándo» («Elegir fecha» la muestra), sin «required», igual en la portada y en el cliente (1.2739ms)
+✔ 2. sin fecha: criterios con fecha null, la dirección sin fecha y el título «desde hoy» (36.9127ms)
+✔ 2. buscar_viajes: sin fecha, desde hoy y los mismos 14 días de proximos_viajes, por fecha y hora (1.0525ms)
+✔ 3. TIPOS_VIAJE, etiqueta de la tarjeta y filtro (directo = sin paradas intermedias) (1.6451ms)
+✔ 3. el filtro está en el buscador de las dos páginas, con las mismas opciones (1.9071ms)
+✔ 3. en la dirección como los demás filtros y «Limpiar» lo quita (1.6498ms)
+✖ 3. «Viajes disponibles»: la base filtra por tipo antes de armar destacados y páginas (1.6553ms)
+✔ 4. recorrido: origen con la salida, paradas en orden con su hora estimada y destino; si es directo, lo dice (0.797ms)
+✔ 4. las paradas llegan de detalle_viaje_publico (segura, sin abrir la tabla) en su orden (2.2362ms)
+✔ 5. urlSeleccion pasa los asientos del filtro (2 a 10) y leerAsientosPedidos los lee (2.1883ms)
+✔ 5. cantidadInicial: la del filtro; inválida o mayor a lo posible, el máximo posible y un aviso (6.7317ms)
+✔ 5. la selección de asientos abre con esa cantidad y avisa si la cambió (0.6455ms)
+✔ cada rol tiene menú, empieza por su panel y termina en «Mi perfil» (8.3087ms)
+✔ ningún enlace del menú lleva a una página que no existe (12.0569ms)
+✔ los ids del menú no se repiten y cada elemento tiene icono y texto (1.2422ms)
+✔ menú del superadministrador (cambio 12): inicio, publicidad y usuarios (2.7624ms)
+✔ el gerente tiene «Frecuencias» como categoría principal (0.6645ms)
+✔ itemActivo reconoce la página actual y las relacionadas (0.7704ms)
+✔ barra inferior: solo principales y como máximo 4 (0.591ms)
+✔ agrupar mantiene el orden y pone primero lo que no tiene grupo (0.7568ms)
+✔ enlaceAviso según el rol (0.5075ms)
+✔ primerNombre y textoFranjaPerfil (1.0702ms)
+✔ todas las páginas usan movipass.css y ya no existen los estilos antiguos (19.7476ms)
+✔ movipass.css: variables, modo claro, impresión del boleto y app del usuario bus (1.6235ms)
+✔ solo el cliente compra: las cuentas de trabajo no tienen páginas de compra (1.1367ms)
+✔ la portada no tiene las secciones informativas (0.6413ms)
+✔ las páginas protegidas se ocultan antes de dibujarse y la sesión no queda guardada (43.482ms)
+✔ portada (cambio 12): filtros a la izquierda y «Viajes disponibles» a la derecha (0.9081ms)
+✔ tarifa: con descuento, la normal tachada, el porcentaje y lo cobrado (9.3561ms)
+✔ tarifa: sin descuento solo el precio; datos de la base y casos raros (0.9481ms)
+✔ «Validar pagos»: cada asiento con su tipo y tarifa, también en la ventana del comprobante (1.7869ms)
+✔ boleto impreso: con el precio del viaje, «$9.50 → $4.75 (50 %)»; sin él, como antes (8.852ms)
+✔ impresión: solo la zona visible, con display: none (antes visibility dejaba páginas en blanco) (2.4161ms)
+✔ historial: «Imprimir boletos» de una venta, en una zona que solo se ve al imprimir (1.4865ms)
+✔ avisos: clave por caso, enlace a la compra y la hoja de ruta con su propia clave (38.1596ms)
+✔ avisos: los descartados no salen y el número rojo cuenta solo los no leídos (0.9926ms)
+✔ campana (todos los roles): tocar marca como leído y lleva; «Marcar como leída», X y «Marcar todas» (1.5772ms)
+✔ migración avisos_leidos: tabla con RLS (cada uno los suyos), mis_avisos por caso y funciones seguras (2.5724ms)
+✔ historial de ventas: canal, estado y fechas; quién aprobó o vendió; tarifas (1.6209ms)
+✔ historial de ventas: textos del canal, de quién y lo aprobado por canal (11.52ms)
+✔ panel del oficinista: «Ventas en la aplicación» de hoy (boletos aprobados hoy) (2.5974ms)
+✔ migración historial_ventas: personal de la cooperativa, filtros revisados, quién y tarifas (2.6107ms)
+✔ las ventas de la aplicación ya cuentan en el gerente, los reportes, el despacho y el viaje del chofer (3.8541ms)
+✔ precio con descuento: igual que la base (round a 2 decimales) (14.7001ms)
+✔ resumen del cobro: tarifa normal, descuentos y total (2.2867ms)
+✔ máximo de asientos por venta: 10, igual que la base (1.5359ms)
+✔ ventanilla: solo viajes que aún no salen, sin iniciar ni finalizar (20.9798ms)
+✔ hora de Ecuador en formato HH:MM (UTC-5) (17.4911ms)
+✔ vender_en_oficina guarda origen OFICINA y no vende viajes en curso o finalizados (0.9305ms)
+✔ la pantalla de venta usa la fecha de Ecuador, las tarifas activas y el boleto con QR (0.9843ms)
+✔ datos del boleto impreso: QR con el código único y datos del viaje y del pasajero (11.2168ms)
+✔ aviso en tiempo real: solo cuando llega un comprobante que no estaba en la bandeja (0.8857ms)
+✔ contador de pendientes en texto (0.5974ms)
+✔ la bandeja escucha compras por Realtime y la tabla está en la publicación (0.8914ms)
+✔ usuario bus por defecto: el habilitado o el del bus, si está activo (0.4475ms)
+✔ validación del usuario bus y de los viajes que se pueden habilitar (0.5499ms)
+✔ textos del despacho: estado, tipo de viaje, bus y usuario bus (0.7843ms)
+✔ migración: estado operativo nuevo en viajes, sin tablas nuevas, en una transacción (1.0103ms)
+✔ despacho: chofer obligatorio, controlador opcional y mensajes junto al campo (0.8572ms)
+✔ frecuencias: el oficinista de la cooperativa gestiona igual que el gerente (0.9986ms)
+✔ pantallas: frecuencias para el oficinista y despacho solo para el oficinista (2.8961ms)
+✔ despacho: propone habitual de chofer y controlador; controlador opcional (0.9156ms)
+✔ despacho: los usuarios bus no disponibles salen desactivados con el motivo (1.3403ms)
+✔ migración 12: duración en la frecuencia y la regla en la base (sin cambiar datos) (2.019ms)
+✔ aviso del gerente: «Completa la duración…» lleva a Frecuencias (0.9723ms)
+✔ boletos del personal: llegada aprox. en Vender, Validar pagos, Historial y Vender en ruta (4.9952ms)
+✔ 10 viajes por página y cuántas páginas hay (5.0422ms)
+✔ desplazamiento (offset) de cada página y elementos de una lista (1.8811ms)
+✔ números visibles: primera, última, actual y una a cada lado, con «…» (2.5076ms)
+✔ «Mostrando X–Y de Z viajes» (0.562ms)
+✔ migración: proximos_viajes() trae total_viajes antes de limit/offset y detalle_viaje_publico() la marca (1.0639ms)
+✔ unirUsuarios: una fila por persona con todas sus cooperativas, ordenadas por apellido (30.2822ms)
+✔ resumenUsuarios: total, por rol, suspendidos y sin correo confirmado (0.9515ms)
+✔ filtrarUsuarios por rol, cooperativa, estado y texto (sin tildes) (1.4765ms)
+✔ textoCooperativas muestra la función o la oficina en cada cooperativa (0.8206ms)
+✔ resumenCooperativas cuenta su personal y avisa si no tiene gerente (1.2027ms)
+✔ pantallas del superadministrador: cooperativa y su usuario en un solo paso, en el panel (3.8268ms)
+✔ panel (cambio 12): accesos rápidos, textos y una sola ventana para «Asignar usuario» (2.0094ms)
+✔ páginas que sobran: redirección al panel y su JS borrado (1.7098ms)
+✔ paginarLista: 10 filas por página y ajusta la página si la lista se achica (1.529ms)
+✔ paginación: el mismo componente de la portada, con el nombre de lo que se pagina (1.1824ms)
+✔ panel: las dos tablas se paginan con paginacion.js y el encabezado queda fijo (1.6178ms)
+✔ panel: buscar o filtrar vuelve a la página 1; recargar mantiene la página (0.7368ms)
+✔ enlaces guardados a index.html#cooperativas siguen abriendo esa pestaña (0.4175ms)
+✔ el próximo viaje es la compra aprobada con la salida más cercana que no pasó (30.6635ms)
+✔ un viaje aprobado sin boletos vigentes (todos anulados) no es el próximo (0.6954ms)
+✔ fecha del viaje: «Hoy», «Mañana» o la fecha larga, con la hora (14.8171ms)
+✔ cuenta regresiva de las 3 horas: h:mm:ss, urgente bajo 30 min y vencida en 0 (2.3237ms)
+✔ listas: por pagar (la que vence primero arriba, sin las vencidas), por aprobar y rechazadas de viajes futuros (3.4373ms)
+✔ cifras en orden; «Esperan tu comprobante» se marca cuando hay alguna (0.8414ms)
+✔ fila de una línea: ruta, cuándo, asientos y total, con el motivo del rechazo (0.5728ms)
+✔ la página del panel: esqueletos, secciones y sin párrafos largos ni avisos propios (1.6951ms)
+✔ saludo con el nombre del gerente (no el de la cooperativa) y la fecha larga (34.5346ms)
+✔ pasosConfiguracion: 7 pasos en orden (grupos → plantillas → personal → buses → frecuencias → cuenta → hoja) y cuáles están hechos (2.3051ms)
+✔ pasoActual: el primero sin hacer (no repite un paso ya hecho) (0.8035ms)
+✔ paso «Personal»: 1 oficinista activo y 1 usuario bus activo; dice qué falta y abre ese formulario (0.8133ms)
+✔ «Buses»: hecho con al menos un bus con plantilla; si ninguno la tiene, dice cuáles (1.0153ms)
+✔ pasos bloqueados muestran su motivo (y dejan de estarlo al hacerse) (0.9531ms)
+✔ mostrarConfiguracion: se oculta cuando los 7 pasos están hechos (1.0762ms)
+✔ paso «Cuenta para transferencias» (cambio 12): obligatorio, antes de la hoja de ruta y lleva al formulario (0.8512ms)
+✔ estadoChip: ✓ hecho, ● actual, ○ pendiente (0.7228ms)
+✔ formato de las cifras: enteros con miles, dinero y fecha corta (9.1549ms)
+✔ cifrasDeHoy: 5 tarjetas en orden, los ceros se muestran y cada una lleva a su página (1.9017ms)
+✔ viajesDeHoy: hora, ruta, bus, usuario bus (o «Sin asignar») y estado; máximo 6 (1.3425ms)
+✔ armarAvisos: une mis_avisos y la hoja de ruta, del más grave al más leve (3.836ms)
+✔ armarAvisos: sin avisos queda vacío («No tienes avisos») y tolera datos raros (0.5712ms)
+✔ página: encabezado, configuración (x de 6), cifras y viajes de hoy a todo el ancho; sin avisos ni accesos (1.1675ms)
+✔ inicioGerente: una consulta de resumen, despacho de hoy y colores; los avisos ya no se piden aquí (0.7672ms)
+✔ campana del marco: mis_avisos + avisos de la hoja de ruta, con armarAvisos (sin duplicar la lógica) (0.7047ms)
+✔ migración resumen_panel_gerente: una transacción, solo el gerente de esa cooperativa (0.7623ms)
+✔ migración: devuelve los pasos, las cifras de hoy y los avisos de la hoja de ruta (0.708ms)
+✔ pasoRecienCompletado: el paso que pasó de pendiente a hecho y cuál sigue (las reglas del panel) (1.1241ms)
+✔ pasoRecienCompletado: guardar otra vez en un paso ya hecho no avisa (0.6991ms)
+✔ el último paso completa la configuración; después ya no se avisa nunca más (1.3815ms)
+✔ debeAvisarPaso: una sola vez por paso (0.6604ms)
+✔ avisoSiguientePaso: «¡Listo! Siguiente: {paso} →» con enlace al siguiente paso y «Volver al inicio» (0.4068ms)
+✔ siguientePaso.js: aviso que se cierra (no bloquea), recuerda lo avisado y solo para el gerente (1.6884ms)
+✔ las 6 páginas (también «Mi personal») preparan el aviso al abrir y lo revisan después de guardar bien (2.5856ms)
+✔ «Mi personal» abre el formulario del enlace (personal.html#nuevo-oficinista / #nuevo-bus) (2.6405ms)
+✖ migración resumen_panel_personal: desde la definición actual, solo agrega los activos (6.4476ms)
+✔ avisos: título corto por código, detalle de la hoja de ruta sin repetir y hora relativa (4.9785ms)
+✔ campana: fila clickeable con icono, título, detalle, hora, punto y acciones como iconos (2.1535ms)
+✔ migración avisos_textos_y_momento: mis_avisos con detalles sin repetir el título y la hora de cada aviso (1.5879ms)
+✔ cifras de hoy: ventanilla (con las propias), comprobantes, viajes y recaudado en ruta (32.5816ms)
+✔ insignia de «Validar pagos» (0.7326ms)
+✔ migración: solo el oficinista de esa cooperativa, solo lectura y «hoy» de Ecuador (1.955ms)
+✔ página: franja (cooperativa, fecha, oficinista y rol), «Vender en ventanilla», 5 cifras con esqueleto y viajes de hoy; sin avisos propios (2.1684ms)
+✔ «Vender en ventanilla» en el menú (corto en la barra del teléfono) y en el boleto (13.4153ms)
+✔ validar pagos: imagen ampliable, monto y datos, y aprobar o rechazar desde la ventana (1.6088ms)
+✔ modo del panel: dueño, chofer o controlador, sin cooperativa y cooperativa suspendida (11.4738ms)
+✔ el viaje que va arriba: en curso, luego el próximo por iniciar, luego el último finalizado (1.0479ms)
+✔ botón grande según el estado: Iniciar viaje / Validar boletos (+ Finalizar) / Ver reporte (0.7227ms)
+✔ accesos: validar y vender bloqueados con el motivo; con la cooperativa suspendida no se vende (3.4152ms)
+✔ dueño: rangos, totales y detalle por canal (31.8315ms)
+✔ menú: el dueño ve «Mis buses» y su perfil; chofer y controlador, el de siempre (5.9836ms)
+✔ despacho: no ofrece al dueño (1.3929ms)
+✔ buses: la cuenta del dueño (solo dueños activos; el del bus se conserva) (5.7786ms)
+✔ panel: cada función ve lo suyo; mensajes claros; sin errores técnicos (1.2025ms)
+✔ vender en ruta: QR grande en pantalla; suspendida y dueño con mensaje (1.47ms)
+✔ migración: dueño ligado a sus buses, nunca habilitado a un viaje, y sus funciones de lectura (1.0422ms)
+✔ accesos del usuario bus: validar, vender y reporte solo con un viaje en curso (7.2397ms)
+✔ panel del usuario bus: accesos grandes y sin compras (2.7792ms)
+✔ panel del oficinista: comprobantes pendientes y sin compras (1.2321ms)
+✔ validar pagos: nadie valida su propia compra (sin textos: el personal ya no compra) (1.0215ms)
+✔ una persona válida no tiene errores (teléfono opcional) (14.5309ms)
+✔ mismas validaciones del registro: cédula, nombres, correo, teléfono, contraseña y fecha (1.4924ms)
+✔ cambio 3: contraseña como en Supabase y personal mayor de 18 años (1.286ms)
+✔ cambio 3: asignar una cuenta existente pide cédula, correo y (según el rol) función o ubicación (1.156ms)
+✔ función del usuario bus: chofer, controlador o dueño (35.6293ms)
+✔ al editar no se piden correo ni contraseña (0.6906ms)
+✔ ubicación de la oficina: obligatoria, de 3 a 120 caracteres (0.6543ms)
+✔ mensajes de error de la cuenta y de la base (2.1243ms)
+✔ pantallas: obligatorios con * y opcionales con (opcional) (3.5545ms)
+✔ el gerente llega a «Mi personal» (menú y paso «Personal») y las direcciones antiguas llevan ahí (2.1965ms)
+✔ normalizarPlaca("abc1234") (8.1734ms)
+✔ normalizarPlaca("ABC-1234") (0.6496ms)
+✔ normalizarPlaca(" abc 1234 ") (0.5726ms)
+✔ normalizarPlaca("AB-1234") (0.4254ms)
+✔ normalizarPlaca("ABC-123") (0.3626ms)
+✔ normalizarPlaca("ABCD-1234") (0.4909ms)
+✔ formatearPlacaEscrita("abc1234") (1.1758ms)
+✔ formatearPlacaEscrita("abc") (0.6505ms)
+✔ formatearPlacaEscrita("abc-") (0.5052ms)
+✔ formatearPlacaEscrita("ab c1") (0.7051ms)
+✔ formatearPlacaEscrita("a.b*c_12") (0.6596ms)
+✔ formatearPlacaEscrita("ABC-12345") (0.3913ms)
+✔ formatearPlacaEscrita("abcd") (2.5168ms)
+✔ formatearPlacaEscrita("ABC-D") (0.4197ms)
+✔ formatearPlacaEscrita("ab1") (0.3355ms)
+✔ formatearPlacaEscrita("AB12") (0.265ms)
+✔ formatearPlacaEscrita("1abc") (0.2306ms)
+✔ formatearPlacaEscrita("ABC-12A") (0.2989ms)
+✔ formatearPlacaEscrita("ABC-1234X") (0.2947ms)
+✔ formatearPlacaPegada("  abc 1234  ") (0.43ms)
+✔ formatearPlacaPegada("abc-1234 placa extra") (0.2525ms)
+✔ resumenCupoGerente: «X de Y» y «Vigentes hasta», sin cupo, vencido o suspendida (10.5467ms)
+✔ frecuenciasParaPublicidad: solo las activas, por origen, destino y hora (21.6157ms)
+✔ destacadasSinViajes: las destacadas sin viaje a la venta en los próximos 14 días (1.1264ms)
+✔ mensajeDestacada: el mismo aviso en «Frecuencias» y en «Publicidad» (0.7155ms)
+✔ página «Publicidad» del gerente: cupo, vista previa, lista con estrella y aviso (2.0791ms)
+✔ la estrella de «Frecuencias» usa la misma lógica (estrellaDestacada.js) (1.0831ms)
+✔ menú: «Publicidad» del gerente debajo de «Mi cooperativa»; el oficinista no la tiene (3.5719ms)
+✔ sin banners: ni en la portada ni en la página del superadministrador (4.3793ms)
+✔ migración 20261209090000_quitar_banners.sql (1.1451ms)
+✔ migración 20261209100000_un_bus_por_usuario.sql: comprueba antes y crea el índice único parcial (1.2827ms)
+✔ si la base rechaza el chofer repetido: «Ese chofer ya es el chofer habitual de otro bus» (5.9716ms)
+✔ un registro válido no tiene errores (teléfono opcional) (13.8634ms)
+✔ registro mínimo (cambio 12): nombre, apellido, correo, contraseña y términos (1.6212ms)
+✔ datos del signUp del registro mínimo: cédula y fecha vacías como null (0.6526ms)
+✔ contraseña segura (regla de Supabase): 8 o más, con minúscula, mayúscula, número y símbolo (1.1838ms)
+✔ contraseña nueva (recuperar contraseña): misma regla y confirmación (0.9264ms)
+✔ edad con la fecha de Ecuador: mayor de 18 años (3.6155ms)
+✔ nombres: de 2 a 80 letras, con tildes, eñes, apóstrofo y guion (0.9471ms)
+✔ datos del signUp: limpios, teléfono vacío como null y origen (0.7092ms)
+✔ perfiles antiguos: qué deben corregir al entrar (3.0231ms)
+✔ código de verificación de 6 dígitos (1.399ms)
+✔ mensajes claros de Supabase Auth (2.0621ms)
+✔ errores de la base: mensajes propios en español y nada técnico (3.0936ms)
+✔ pantallas: registro, login, verificación, recuperación y perfil (4.3341ms)
+✔ migración 3.1: seguridad de perfiles y comprobantes (1.3807ms)
+✔ limpiarMotivo: quita espacios de más (7.9613ms)
+✔ errorMotivo: obligatorio y de 5 a 300 caracteres (sin contar espacios de más) (1.0337ms)
+✔ superadministrador: suspende a los activos y activa a los suspendidos (0.7457ms)
+✔ superadministrador: sin botón para sí mismo ni para otro superadministrador (0.5056ms)
+✔ gerente: solo oficinistas y usuarios bus de su cooperativa (0.901ms)
+✔ otros roles o datos incompletos: sin botón (0.3539ms)
+✔ accionEstadoCooperativa: suspender si está activa, activar si está suspendida (0.5042ms)
+✔ cooperativasSinGerenteAlSuspender: bloquea solo si es el único gerente activo (2.2749ms)
+✔ avisoViajesVendidos: singular, plural y ninguno (1.3567ms)
+✔ textoMotivo: motivo con fecha de Ecuador, o aviso si no hay motivo (41.5394ms)
+✔ panel: columna Acciones, ventana con motivo y cambiar_estado_cuenta (1.488ms)
+✔ el panel suspende o activa la cooperativa con la función compartida (2.6317ms)
+✔ Mi personal usa cambiar_estado_cuenta (ya no las funciones propias) (0.7682ms)
+✔ guardas: revisa la cuenta suspendida también en la siguiente acción (0.5449ms)
+✔ migración: transacción, reglas de la cuenta y cooperativas suspendidas fuera de la venta (0.7031ms)
+✔ cada viaje genera una tarjeta de una línea con cooperativa, ruta, hora, precio, asientos y enlace propio (46.9558ms)
+✔ «Ver más» abre el panel aparte y carga una sola vez el bus, las paradas y la plantilla (10.9713ms)
+✔ «Ver más» de un viaje que ya no está a la venta lo dice y deshabilita «Elegir asientos» (4.9332ms)
+✔ la carga limpia tarjetas y no anuncia prematuramente cero coincidencias (5.34ms)
+✔ un fallo retira los resultados previos y una búsqueda posterior se recupera (2.4326ms)
+✔ cambio 12: «Más filtros» (Cooperativa y Tipo de viaje) sobre los resultados, independientes y combinados (8.7563ms)
+✔ cambio 12: una búsqueda nueva conserva la cooperativa elegida si está en los resultados (6.726ms)
+✔ cambio 12: «Esta semana» deja solo los viajes hasta el domingo (3.3596ms)
+✔ la tarjeta usa la marca de la compra: tono legible, color secundario y logo de respaldo (3.6105ms)
+✔ paginación en la pantalla: 10 por página, cambiar de página y volver a la 1 al filtrar (15.7ms)
+✔ lista agrupada por fecha: un encabezado por día y se repite al empezar otra página (7.0392ms)
+✔ destacados: hasta 3 al inicio de la página, con «⭐ Destacado» y el día; los demás sin etiqueta (10.1505ms)
+✔ destacados: una vez por frecuencia, 3 por página y las páginas no repiten ni pierden viajes (4.5941ms)
+✔ destacados: respetan los filtros (el que no los cumple no aparece; la frecuencia sale con su siguiente viaje) (7.5691ms)
+✔ cambio 12: la tarjeta muestra «Directo» o «N paradas» junto a la ruta (sin el dato, nada) (2.387ms)
+✔ cambio 12: «Tipo de viaje» filtra los resultados (Todos, Directo, Con paradas) y vuelve a la página 1 (5.6514ms)
+✔ cambio 12: sin fecha y sin viajes, el mensaje habla de los próximos 14 días (1.4592ms)
+✔ cambio 12: «Elegir asientos» lleva los asientos del filtro (&asientos=) y se actualiza al pulsarlo (1.8666ms)
+✔ cambio 12: horas juntas «20:00 → 02:00» y «+1» si llega al día siguiente; sin duración, solo la salida (2.4758ms)
+✔ rutaDeRetorno acepta solo rutas del mismo sitio dentro de /pages/ (6.0973ms)
+✔ conRetorno pasa la vuelta al registro y a la verificación del correo (0.7871ms)
+✔ destinoFinal: con contraseña temporal primero se cambia; si no, vuelve al viaje (0.3378ms)
+✔ login, registro y verificación usan la misma vuelta (1.6072ms)
+✔ una sola versión de Bootstrap (5.3.3) en todas las páginas (12.8967ms)
+✔ pie común: las páginas públicas usan js/pie.js; los paneles con marco no llevan pie (16.948ms)
+✔ pie.js: derechos y enlaces a términos y privacidad (4.7602ms)
+✔ sin páginas de demostración (0.5211ms)
+✔ glosario: «Buscar viajes» y «chofer» (8.4572ms)
+✔ Netlify deja usar la cámara a MoviPass (escáner de QR del usuario bus) (0.5695ms)
+✔ migración: fuera la lectura abierta de cooperativas y buses; el oficinista lee los buses de su cooperativa (0.6978ms)
+✔ ninguna pantalla del cliente, pública ni del usuario bus lee cooperativas o buses directamente (4.1184ms)
+✔ 6 buses y 4 frecuencias: exactamente la tabla del diseño (18.1077ms)
+✔ el séptimo día vuelve al primero (ciclo de 6) (0.881ms)
+✔ cada día cada bus baja una fila y el del retén sube a la primera frecuencia (0.809ms)
+✔ sin huecos: cada día todas las frecuencias tienen bus y ningún bus repite (1.1699ms)
+✔ la rotación continúa desde el último día generado, no empieza de nuevo (1.187ms)
+✔ si entre el último día generado y el nuevo hay días sin generar, sigue la diagonal del calendario (0.5651ms)
+✔ flota mínima: frecuencias + 2 (1.1075ms)
+✔ con más buses que frecuencias + 2: varios descansan y uno queda de retén (0.8223ms)
+✔ orden inicial por número interno numérico (9 antes que 10) (0.6522ms)
+✔ si cambian los buses del grupo: los que salen se quitan y los nuevos entran al final (1.3865ms)
+✖ tabla de la pantalla: frecuencias en orden, paradas y días sin generar (4.735ms)
+✔ solo el cliente entra al flujo de compra: cada página exige ROLES_COMPRADORES = [cliente] (9.5963ms)
+✔ las cuentas de trabajo no tienen «Comprar boletos» ni «Mis compras» en menús ni paneles (2.8076ms)
+✔ enlace directo a una compra con cuenta de trabajo: el aviso y «Volver a mi panel» (1.2563ms)
+✔ login: una cuenta de trabajo no vuelve a una página de compra después de entrar (0.3853ms)
+✔ migración: puede_comprar_en_app() solo acepta el rol cliente (0.6308ms)
+✔ la compra en la app y el autocompletado de pasajeros usan puede_comprar_en_app() (0.8009ms)
+✔ la documentación ya no dice que el personal compra para sí mismo (0.727ms)
+✔ aviso de la hoja de ruta: texto, grupo y hora de Ecuador (23.0511ms)
+✔ grupos con aviso: solo los que tienen, por nombre (1.6349ms)
+✔ fecha y hora de Ecuador; días de la tarea nocturna (0.5406ms)
+✔ migración: una sola transacción y exige pg_cron (0.9116ms)
+✔ migración: tareas sin duplicar, cada 5 minutos y a las 02:00 de Ecuador (07:00 UTC) (0.505ms)
+✔ migración: aviso en grupos_bus, los dos campos juntos (0.3572ms)
+✔ migración: generar_hoja_ruta pública con permisos y la interna sin sesión (0.8984ms)
+✔ migración: la tarea nocturna genera hasta hoy + 6, solo días nuevos, y guarda el aviso (0.6137ms)
+✔ Hoja de ruta y panel del gerente muestran el aviso (1.9494ms)
+✔ corrección: una sola transacción y exige la versión aplicada (0.6234ms)
+✔ corrección: generados y conservados van dentro del objeto del grupo (0.6454ms)
+✔ pendiente de inicio: solo iniciar; validar y vender bloqueados (5.0408ms)
+✔ en curso: validar, vender y finalizar; finalizado: todo cerrado (1.6469ms)
+✔ mensaje claro cuando no hay viajes hoy (0.4213ms)
+✔ hora real en hora de Ecuador (UTC-5) (18.0416ms)
+✔ código del boleto: mayúsculas, sin espacios y con prefijo MP- (0.5951ms)
+✔ resultado de la validación y tarifa pagada en grande (0.4418ms)
+✔ manifiesto: filtros por estado, cédula o nombre, ordenado por asiento (0.4873ms)
+✔ manifiesto: el asiento de quien abordó sigue ocupado (0.4949ms)
+✔ parada donde sube: el origen y las paradas en orden (sin el destino) (1.6937ms)
+✔ precio en ruta (opción A): precio completo del viaje con el descuento de la tarifa (5.8944ms)
+✔ recaudación en ruta: total en efectivo y por tarifa, en centavos (0.5153ms)
+✔ rango de fechas de los reportes: obligatorio y de hasta 92 días, igual que la base (0.5602ms)
+✔ migración: una sola transacción, sin tablas nuevas (0.7104ms)
+✔ migración: "abordado" mantiene el asiento ocupado en el índice y en las funciones (0.5711ms)
+✔ migración: validar devuelve resultados claros y solo en los viajes asignados (0.5591ms)
+✔ migración: boletos en Realtime y lectura del usuario bus solo de sus viajes (0.4366ms)
+✔ el rol bus entra a su propia app, no a la gestión de buses (0.4312ms)
+✔ app del usuario bus: rol bus, cámara, código, cédula, manifiesto y Realtime (0.6795ms)
+✔ recaudación: PDF y visible para el usuario bus, el oficinista y el gerente (1.1199ms)
+✔ el cliente sigue viendo el QR de su boleto después de abordar (0.2591ms)
+✔ sin barra negra, tarjetas gruesas ni letra propia: el tema de los demás roles (1.9333ms)
+✔ las páginas del usuario bus usan los botones y el ancho de los demás paneles (3.0523ms)
+✔ panel: franja como la del oficinista, accesos con su motivo y estado vacío del tema (6.5041ms)
+✔ menú lateral: bajo el nombre, la función del usuario bus (como en la franja) (0.4496ms)
+✔ teléfono: la barra del menú no tapa las pestañas Validar, Vender y Manifiesto (0.6465ms)
+✔ flujo del viaje: iniciar, validar (cámara o código), vender con QR, finalizar y reporte (1.0724ms)
+✔ cliente: «Buscar viajes» sin la franja azul; la portada la conserva (1.2295ms)
+✔ viaje: centrado con ancho máximo (también historial y recaudación); a lo ancho en el teléfono (0.9992ms)
+✔ viaje: encabezado compacto con las cifras del tema; la recaudación es un dato; Finalizar aparte (0.4709ms)
+✔ validar: una tarjeta con «Escanear código QR» arriba y el selector código / cédula debajo (2.0658ms)
+✔ pestañas Validar / Vender / Manifiesto: arriba en pantallas grandes, barra inferior en el teléfono (0.9365ms)
+✔ seleccion-asientos.html carga la lógica como módulo (1.0002ms)
+✔ la pantalla usa los ayudantes que conservan el viaje (0.1845ms)
+✔ lee y conserva el contexto del viaje: 24148682-2712-467f-8872-283877f85652 (2.5826ms)
+✔ lee y conserva el contexto del viaje: acceso directo (0.2708ms)
+ℹ tests 646
+ℹ suites 0
+ℹ pass 638
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1561.8574
+
+✖ failing tests:
+
+test at tests\aceptarTerminos.test.cjs:117:1
+✖ migración: crear_compra_cliente rechaza sin términos (versión de registro_minimo + la revisión) (6.4934ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  ... Skipped lines
+  
+    'create or replace function public.crear_compra_cliente(p_viaje_id uuid, p_metodo text, p_pasajeros jsonb)\r\n' +
+      'returns jsonb\r\n' +
+      'language plpgsql\r\n' +
+      'security definer\r\n' +
+      "set search_path = ''\r\n" +
+  ...
+      '\r\n' +
+  +   '  -- Cambio 12: el comprador debe haber aceptado los Términos de uso.\r\n' +
+  +   '  if exists (\r\n' +
+  +   '    select 1\r\n' +
+  +   '    from public.perfiles as p\r\n' +
+  +   '    where p.id = v_usuario\r\n' +
+  +   '      and p.terminos_aceptados_en is null\r\n' +
+  +   '  ) then\r\n' +
+  +   "    raise exception 'Acepta los Términos de uso y la Política de privacidad para comprar.'\r\n" +
+  +   "      using errcode = '22023';\r\n" +
+  +   '  end if;\r\n' +
+  +   '\r\n' +
+      "  if p_metodo not in ('deposito', 'transferencia') then\r\n" +
+      "    raise exception 'El método de pago debe ser depósito o transferencia.';\r\n" +
+      '  end if;\r\n' +
+      '\r\n' +
+      '  perform public.expirar_compras_vencidas();\r\n' +
+  
+      at TestContext.<anonymous> (C:\Users\Katherine\Downloads\MoviPass\tests\aceptarTerminos.test.cjs:129:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "create or replace function public.crear_compra_cliente(p_viaje_id uuid, p_metodo text, p_pasajeros jsonb)\r\nreturns jsonb\r\nlanguage plpgsql\r\nsecurity definer\r\nset search_path = ''\r\nas $$\r\ndeclare\r\n  v_usuario uuid := auth.uid();\r\n  v_cooperativa uuid;\r\n  v_preparado jsonb;\r\n  v_compra uuid;\r\n  v_vence timestamptz := now() + interval '3 hours';\r\n  v_pasajero jsonb;\r\nbegin\r\n  if v_usuario is null or not public.puede_comprar_en_app() then\r\n    raise exception 'Tu cuenta no puede comprar desde la aplicación.'\r\n      using errcode = '42501';\r\n  end if;\r\n\r\n  -- Cambio 12: la cédula y la fecha de nacimiento se piden al comprar.\r\n  if exists (\r\n    select 1\r\n    from public.perfiles as p\r\n    where p.id = v_usuario\r\n      and (p.cedula is null or p.fecha_nacimiento is null)\r\n  ) then\r\n    raise exception 'Completa tu cédula y tu fecha de nacimiento para comprar.'\r\n      using errcode = '22023';\r\n  end if;\r\n\r\n  -- Cambio 12: el comprador debe haber aceptado los Términos de uso.\r\n  if exists (\r\n    select 1\r\n    from public.perfiles as p\r\n    where p.id = v_usuario\r\n      and p.terminos_aceptados_en is null\r\n  ) then\r\n    raise exception 'Acepta los Términos de uso y la Política de privacidad para comprar.'\r\n      using errcode = '22023';\r\n  end if;\r\n\r\n  if p_metodo not in ('deposito', 'transferencia') then\r\n    raise exception 'El método de pago debe ser depósito o transferencia.';\r\n  end if;\r\n\r\n  perform public.expirar_compras_vencidas();\r\n\r\n  v_cooperativa := public._viaje_para_venta(p_viaje_id);\r\n  v_preparado := public._preparar_pasajeros(p_viaje_id, p_pasajeros);\r\n\r\n  insert into public.compras (\r\n    viaje_id, cooperativa_id, comprador_id, metodo_pago, estado,\r\n    subtotal, descuento, total, vence_en\r\n  )\r\n  values (\r\n    p_viaje_id, v_cooperativa, v_usuario, p_metodo, 'pendiente_comprobante',\r\n    (v_preparado ->> 'subtotal')::numeric,\r\n    (v_preparado ->> 'subtotal')::numeric - (v_preparado ->> 'total')::numeric,\r\n    (v_preparado ->> 'total')::numeric,\r\n    v_vence\r\n  )\r\n  returning id into v_compra;\r\n\r\n  for v_pasajero in select * from jsonb_array_elements(v_preparado -> 'pasajeros')\r\n  loop\r\n    insert into public.boletos (\r\n      compra_id, viaje_id, numero_asiento, pasajero_cedula, pasajero_nombres,\r\n      pasajero_apellidos, tipo_pasajero, precio, estado\r\n    )\r\n    values (\r\n      v_compra, p_viaje_id,\r\n      (v_pasajero ->> 'numero_asiento')::smallint,\r\n      v_pasajero ->> 'cedula',\r\n      v_pasajero ->> 'nombres',\r\n      v_pasajero ->> 'apellidos',\r\n      v_pasajero ->> 'tipo',\r\n      (v_pasajero ->> 'precio')::numeric,\r\n      'reservado'\r\n    );\r\n  end loop;\r\n\r\n  return jsonb_build_object(\r\n    'compra_id', v_compra,\r\n    'total', (v_preparado ->> 'total')::numeric,\r\n    'vence_en', v_vence\r\n  );\r\nexception\r\n  when unique_violation then\r\n    raise exception 'Uno o más asientos acaban de ser ocupados. Actualiza el mapa e inténtalo de nuevo.';\r\nend;\r\n$$;",
+    expected: "create or replace function public.crear_compra_cliente(p_viaje_id uuid, p_metodo text, p_pasajeros jsonb)\r\nreturns jsonb\r\nlanguage plpgsql\r\nsecurity definer\r\nset search_path = ''\r\nas $$\r\ndeclare\r\n  v_usuario uuid := auth.uid();\r\n  v_cooperativa uuid;\r\n  v_preparado jsonb;\r\n  v_compra uuid;\r\n  v_vence timestamptz := now() + interval '3 hours';\r\n  v_pasajero jsonb;\r\nbegin\r\n  if v_usuario is null or not public.puede_comprar_en_app() then\r\n    raise exception 'Tu cuenta no puede comprar desde la aplicación.'\r\n      using errcode = '42501';\r\n  end if;\r\n\r\n  -- Cambio 12: la cédula y la fecha de nacimiento se piden al comprar.\r\n  if exists (\r\n    select 1\r\n    from public.perfiles as p\r\n    where p.id = v_usuario\r\n      and (p.cedula is null or p.fecha_nacimiento is null)\r\n  ) then\r\n    raise exception 'Completa tu cédula y tu fecha de nacimiento para comprar.'\r\n      using errcode = '22023';\r\n  end if;\r\n\r\n  if p_metodo not in ('deposito', 'transferencia') then\r\n    raise exception 'El método de pago debe ser depósito o transferencia.';\r\n  end if;\r\n\r\n  perform public.expirar_compras_vencidas();\r\n\r\n  v_cooperativa := public._viaje_para_venta(p_viaje_id);\r\n  v_preparado := public._preparar_pasajeros(p_viaje_id, p_pasajeros);\r\n\r\n  insert into public.compras (\r\n    viaje_id, cooperativa_id, comprador_id, metodo_pago, estado,\r\n    subtotal, descuento, total, vence_en\r\n  )\r\n  values (\r\n    p_viaje_id, v_cooperativa, v_usuario, p_metodo, 'pendiente_comprobante',\r\n    (v_preparado ->> 'subtotal')::numeric,\r\n    (v_preparado ->> 'subtotal')::numeric - (v_preparado ->> 'total')::numeric,\r\n    (v_preparado ->> 'total')::numeric,\r\n    v_vence\r\n  )\r\n  returning id into v_compra;\r\n\r\n  for v_pasajero in select * from jsonb_array_elements(v_preparado -> 'pasajeros')\r\n  loop\r\n    insert into public.boletos (\r\n      compra_id, viaje_id, numero_asiento, pasajero_cedula, pasajero_nombres,\r\n      pasajero_apellidos, tipo_pasajero, precio, estado\r\n    )\r\n    values (\r\n      v_compra, p_viaje_id,\r\n      (v_pasajero ->> 'numero_asiento')::smallint,\r\n      v_pasajero ->> 'cedula',\r\n      v_pasajero ->> 'nombres',\r\n      v_pasajero ->> 'apellidos',\r\n      v_pasajero ->> 'tipo',\r\n      (v_pasajero ->> 'precio')::numeric,\r\n      'reservado'\r\n    );\r\n  end loop;\r\n\r\n  return jsonb_build_object(\r\n    'compra_id', v_compra,\r\n    'total', (v_preparado ->> 'total')::numeric,\r\n    'vence_en', v_vence\r\n  );\r\nexception\r\n  when unique_violation then\r\n    raise exception 'Uno o más asientos acaban de ser ocupados. Actualiza el mapa e inténtalo de nuevo.';\r\nend;\r\n$$;",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\gruposBus.test.cjs:81:1
+✖ obtenerGruposBus trae los grupos de la cooperativa con su cantidad de buses (14.2424ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        'from',
+        'grupos_bus'
+      ],
+      [
+        'select',
+  +     'id, nombre, oficinista_id, buses(count)'
+  -     'id, nombre, buses(count)'
+      ],
+      [
+        'eq',
+        'cooperativa_id',
+        'coop-1'
+  
+      at TestContext.<anonymous> (C:\Users\Katherine\Downloads\MoviPass\tests\gruposBus.test.cjs:91:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'from', 'grupos_bus' ], [ 'select', 'id, nombre, oficinista_id, buses(count)' ], [ 'eq', 'cooperativa_id', 'coop-1' ], [ 'order', 'nombre' ] ],
+    expected: [ [ 'from', 'grupos_bus' ], [ 'select', 'id, nombre, buses(count)' ], [ 'eq', 'cooperativa_id', 'coop-1' ], [ 'order', 'nombre' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\mejorasBusquedaYPago.test.cjs:54:1
+✖ 1. crear_compra_cliente: desde su definición actual y rechaza la compra si la cooperativa no tiene cuenta (2.8175ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\n\n  -- Cambio 12: transferencia y depósito van a la cuenta de la cooperativa\.[\s\S]*?\n  end if;\n/. Input:
+  
+  'create or replace function public.crear_compra_cliente(p_viaje_id uuid, p_metodo text, p_pasajeros jsonb)\r\n' +
+    'returns jsonb\r\n' +
+    'language plpgsql\r\n' +
+    'security definer\r\n' +
+    "set search_path = ''\r\n" +
+    'as $$\r\n' +
+    'declare\r\n' +
+    '  v_usuario uuid := auth.uid();\r\n' +
+    '  v_cooperativa uuid;\r\n' +
+    '  v_preparado jsonb;\r\n' +
+    '  v_compra uuid;\r\n' +
+    "  v_vence timestamptz := now() + interval '3 hours';\r\n" +
+    '  v_pasajero jsonb;\r\n' +
+    'begin\r\n' +
+    '  if v_usuario is null or not public.puede_comprar_en_app() then\r\n' +
+    "    raise exception 'Tu cuenta no puede comprar desde la aplicación.'\r\n" +
+    "      using errcode = '42501';\r\n" +
+    '  end if;\r\n' +
+    '\r\n' +
+    '  -- Cambio 12: la cédula y la fecha de nacimiento se piden al comprar.\r\n' +
+    '  if exists (\r\n' +
+    '    select 1\r\n' +
+    '    from public.perfiles as p\r\n' +
+    '    where p.id = v_usuario\r\n' +
+    '      and (p.cedula is null or p.fecha_nacimiento is null)\r\n' +
+    '  ) then\r\n' +
+    "    raise exception 'Completa tu cédula y tu fecha de nacimiento para comprar.'\r\n" +
+    "      using errcode = '22023';\r\n" +
+    '  end if;\r\n' +
+    '\r\n' +
+    '  -- Cambio 12: el comprador debe haber aceptado los Términos de uso.\r\n' +
+    '  if exists (\r\n' +
+    '    select 1\r\n' +
+    '    from public.perfiles as p\r\n' +
+    '    where p.id = v_usuario\r\n' +
+    '      and p.terminos_aceptados_en is null\r\n' +
+    '  ) then\r\n' +
+    "    raise exception 'Acepta los Términos de uso y la Política de privacidad para comprar.'\r\n" +
+    "      using errcode = '22023';\r\n" +
+    '  end if;\r\n' +
+    '\r\n' +
+    "  if p_metodo not in ('deposito', 'transferencia') then\r\n" +
+    "    raise exception 'El método de pago debe ser depósito o transferencia.';\r\n" +
+    '  end if;\r\n' +
+    '\r\n' +
+    '  perform public.expirar_compras_vencidas();\r\n' +
+    '\r\n' +
+    '  v_cooperativa := public._viaje_para_venta(p_viaje_id);\r\n' +
+    '\r\n' +
+    '  -- Cambio 12: transferencia y depósito van a la cuenta de la cooperativa.\r\n' +
+    '  -- Sin cuenta registrada no se puede pagar desde la aplicación (antes la\r\n' +
+    '  -- compra quedaba esperando un comprobante que no se podía hacer).\r\n' +
+    '  if not public.cooperativa_tiene_cuenta_pago(v_cooperativa) then\r\n' +
+    "    raise exception 'Esta cooperativa todavía no recibe transferencias ni depósitos en la aplicación. Compra tu boleto en su ventanilla.'\r\n" +
+    "      using errcode = '22023';\r\n" +
+    '  end if;\r\n' +
+    '\r\n' +
+    '  v_preparado := public._preparar_pasajeros(p_viaje_id, p_pasajeros);\r\n' +
+    '\r\n' +
+    '  insert into public.compras (\r\n' +
+    '    viaje_id, cooperativa_id, comprador_id, metodo_pago, estado,\r\n' +
+    '    subtotal, descuento, total, vence_en\r\n' +
+    '  )\r\n' +
+    '  values (\r\n' +
+    "    p_viaje_id, v_cooperativa, v_usuario, p_metodo, 'pendiente_comprobante',\r\n" +
+    "    (v_preparado ->> 'subtotal')::numeric,\r\n" +
+    "    (v_preparado ->> 'subtotal')::numeric - (v_preparado ->> 'total')::numeric,\r\n" +
+    "    (v_preparado ->> 'total')::numeric,\r\n" +
+    '    v_vence\r\n' +
+    '  )\r\n' +
+    '  returning id into v_compra;\r\n' +
+    '\r\n' +
+    "  for v_pasajero in select * from jsonb_array_elements(v_preparado -> 'pasajeros')\r\n" +
+    '  loop\r\n' +
+    '    insert into public.boletos (\r\n' +
+    '      compra_id, viaje_id, numero_asiento, pasajero_cedula, pasajero_nombres,\r\n' +
+    '      pasajero_apellidos, tipo_pasajero, precio, estado\r\n' +
+    '    )\r\n' +
+    '    values (\r\n' +
+    '      v_compra, p_viaje_id,\r\n' +
+    "      (v_pasajero ->> 'numero_asiento')::smallint,\r\n" +
+    "      v_pasajero ->> 'cedula',\r\n" +
+    "      v_pasajero ->> 'nombres',\r\n" +
+    "      v_pasajero ->> 'apellidos',\r\n" +
+    "      v_pasajero ->> 'tipo',\r\n" +
+    "      (v_pasajero ->> 'precio')::numeric,\r\n" +
+    "      'reservado'\r\n" +
+    '    );\r\n' +
+    '  end loop;\r\n' +
+    '\r\n' +
+    '  return jsonb_build_object(\r\n' +
+    "    'compra_id', v_compra,\r\n" +
+    "    'total', (v_preparado ->> 'total')::numeric,\r\n" +
+    "    'vence_en', v_vence\r\n" +
+    '  );\r\n' +
+    'exception\r\n' +
+    '  when unique_violation then\r\n' +
+    "    raise exception 'Uno o más asientos acaban de ser ocupados. Actualiza el mapa e inténtalo de nuevo.';\r\n" +
+    'end;\r'
+  
+      at TestContext.<anonymous> (C:\Users\Katherine\Downloads\MoviPass\tests\mejorasBusquedaYPago.test.cjs:59:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "create or replace function public.crear_compra_cliente(p_viaje_id uuid, p_metodo text, p_pasajeros jsonb)\r\nreturns jsonb\r\nlanguage plpgsql\r\nsecurity definer\r\nset search_path = ''\r\nas $$\r\ndeclare\r\n  v_usuario uuid := auth.uid();\r\n  v_cooperativa uuid;\r\n  v_preparado jsonb;\r\n  v_compra uuid;\r\n  v_vence timestamptz := now() + interval '3 hours';\r\n  v_pasajero jsonb;\r\nbegin\r\n  if v_usuario is null or not public.puede_comprar_en_app() then\r\n    raise exception 'Tu cuenta no puede comprar desde la aplicación.'\r\n      using errcode = '42501';\r\n  end if;\r\n\r\n  -- Cambio 12: la cédula y la fecha de nacimiento se piden al comprar.\r\n  if exists (\r\n    select 1\r\n    from public.perfiles as p\r\n    where p.id = v_usuario\r\n      and (p.cedula is null or p.fecha_nacimiento is null)\r\n  ) then\r\n    raise exception 'Completa tu cédula y tu fecha de nacimiento para comprar.'\r\n      using errcode = '22023';\r\n  end if;\r\n\r\n  -- Cambio 12: el comprador debe haber aceptado los Términos de uso.\r\n  if exists (\r\n    select 1\r\n    from public.perfiles as p\r\n    where p.id = v_usuario\r\n      and p.terminos_aceptados_en is null\r\n  ) then\r\n    raise exception 'Acepta los Términos de uso y la Política de privacidad para comprar.'\r\n      using errcode = '22023';\r\n  end if;\r\n\r\n  if p_metodo not in ('deposito', 'transferencia') then\r\n    raise exception 'El método de pago debe ser depósito o transferencia.';\r\n  end if;\r\n\r\n  perform public.expirar_compras_vencidas();\r\n\r\n  v_cooperativa := public._viaje_para_venta(p_viaje_id);\r\n\r\n  -- Cambio 12: transferencia y depósito van a la cuenta de la cooperativa.\r\n  -- Sin cuenta registrada no se puede pagar desde la aplicación (antes la\r\n  -- compra quedaba esperando un comprobante que no se podía hacer).\r\n  if not public.cooperativa_tiene_cuenta_pago(v_cooperativa) then\r\n    raise exception 'Esta cooperativa todavía no recibe transferencias ni depósitos en la aplicación. Compra tu boleto en su ventanilla.'\r\n      using errcode = '22023';\r\n  end if;\r\n\r\n  v_preparado := public._preparar_pasajeros(p_viaje_id, p_pasajeros);\r\n\r\n  insert into public.compras (\r\n    viaje_id, cooperativa_id, comprador_id, metodo_pago, estado,\r\n    subtotal, descuento, total, vence_en\r\n  )\r\n  values (\r\n    p_viaje_id, v_cooperativa, v_usuario, p_metodo, 'pendiente_comprobante',\r\n    (v_preparado ->> 'subtotal')::numeric,\r\n    (v_preparado ->> 'subtotal')::numeric - (v_preparado ->> 'total')::numeric,\r\n    (v_preparado ->> 'total')::numeric,\r\n    v_vence\r\n  )\r\n  returning id into v_compra;\r\n\r\n  for v_pasajero in select * from jsonb_array_elements(v_preparado -> 'pasajeros')\r\n  loop\r\n    insert into public.boletos (\r\n      compra_id, viaje_id, numero_asiento, pasajero_cedula, pasajero_nombres,\r\n      pasajero_apellidos, tipo_pasajero, precio, estado\r\n    )\r\n    values (\r\n      v_compra, p_viaje_id,\r\n      (v_pasajero ->> 'numero_asiento')::smallint,\r\n      v_pasajero ->> 'cedula',\r\n      v_pasajero ->> 'nombres',\r\n      v_pasajero ->> 'apellidos',\r\n      v_pasajero ->> 'tipo',\r\n      (v_pasajero ->> 'precio')::numeric,\r\n      'reservado'\r\n    );\r\n  end loop;\r\n\r\n  return jsonb_build_object(\r\n    'compra_id', v_compra,\r\n    'total', (v_preparado ->> 'total')::numeric,\r\n    'vence_en', v_vence\r\n  );\r\nexception\r\n  when unique_violation then\r\n    raise exception 'Uno o más asientos acaban de ser ocupados. Actualiza el mapa e inténtalo de nuevo.';\r\nend;\r",
+    expected: /\n\n  -- Cambio 12: transferencia y depósito van a la cuenta de la cooperativa\.[\s\S]*?\n  end if;\n/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\mejorasBusquedaYPago.test.cjs:82:1
+✖ 1. resumen_panel_gerente: desde su definición actual y con pasos.cuenta_pago (1.5544ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /,\n            -- Cambio 12: cuenta para transferencias registrada \(paso obligatorio\)\.\n            'cuenta_pago', exists \([\s\S]*?\n            \)\n/. Input:
+  
+  'create or replace function public.resumen_panel_gerente(p_cooperativa_id uuid)\r\n' +
+    'returns jsonb\r\n' +
+    'language plpgsql\r\n' +
+    'stable\r\n' +
+    'security definer\r\n' +
+    "set search_path to ''\r\n" +
+    'as $function$\r\n' +
+    'declare\r\n' +
+    '    v_hoy date := public.fecha_hoy_ecuador();\r\n' +
+    'begin\r\n' +
+    '    if auth.uid() is null then\r\n' +
+    "        raise exception 'Inicia sesión.' using errcode = '42501';\r\n" +
+    '    end if;\r\n' +
+    '\r\n' +
+    "    if public.rol_actual() is distinct from 'cooperativa' or not public.es_de_mi_cooperativa(p_cooperativa_id) then\r\n" +
+    "        raise exception 'Solo el gerente de la cooperativa ve este resumen.' using errcode = '42501';\r\n" +
+    '    end if;\r\n' +
+    '\r\n' +
+    '    return jsonb_build_object(\r\n' +
+    "        'fecha', v_hoy,\r\n" +
+    '\r\n' +
+    "        'pasos', jsonb_build_object(\r\n" +
+    "            'grupos', (select count(*) from public.grupos_bus as g where g.cooperativa_id = p_cooperativa_id),\r\n" +
+    "            'plantillas', (select count(*) from public.plantillas_bus as pb where pb.cooperativa_id = p_cooperativa_id),\r\n" +
+    "            'buses', (select count(*) from public.buses as b where b.cooperativa_id = p_cooperativa_id),\r\n" +
+    "            'buses_sin_plantilla', coalesce((\r\n" +
+    '                select jsonb_agg(b.placa order by b.placa)\r\n' +
+    '                from public.buses as b\r\n' +
+    '                where b.cooperativa_id = p_cooperativa_id\r\n' +
+    '                  and b.plantilla_id is null\r\n' +
+    "            ), '[]'::jsonb),\r\n" +
+    "            'frecuencias', (select count(*) from public.frecuencias as f where f.cooperativa_id = p_cooperativa_id),\r\n" +
+    "            'hojas_desde_hoy', (\r\n" +
+    '                select count(*)\r\n' +
+    '                from public.hojas_ruta as h\r\n' +
+    '                join public.frecuencias as f on f.id = h.frecuencia_id\r\n' +
+    '                where f.cooperativa_id = p_cooperativa_id\r\n' +
+    '                  and h.fecha >= v_hoy\r\n' +
+    '            ),\r\n' +
+    '            -- Cambio 12: «Personal» = al menos 1 oficinista activo y 1 usuario bus activo.\r\n' +
+    "            'oficinistas_activos', (\r\n" +
+    '                select count(*)\r\n' +
+    '                from public.cooperativas_usuarios as cu\r\n' +
+    '                join public.perfiles as p on p.id = cu.perfil_id\r\n' +
+    '                where cu.cooperativa_id = p_cooperativa_id\r\n' +
+    "                  and p.rol = 'oficinista'\r\n" +
+    "                  and p.estado = 'activo'\r\n" +
+    '            ),\r\n' +
+    "            'usuarios_bus_activos', (\r\n" +
+    '                select count(*)\r\n' +
+    '                from public.cooperativas_usuarios as cu\r\n' +
+    '                join public.perfiles as p on p.id = cu.perfil_id\r\n' +
+    '                where cu.cooperativa_id = p_cooperativa_id\r\n' +
+    "                  and p.rol = 'bus'\r\n" +
+    "                  and p.estado = 'activo'\r\n" +
+    '            ),\r\n' +
+    '            -- Cambio 12: cuenta para transferencias registrada (paso obligatorio).\r\n' +
+    "            'cuenta_pago', exists (\r\n" +
+    '                select 1 from public.cooperativas_cuenta_pago as cp\r\n' +
+    '                where cp.cooperativa_id = p_cooperativa_id\r\n' +
+    '            )\r\n' +
+    '        ),\r\n' +
+    '\r\n' +
+    "        'hoy', jsonb_build_object(\r\n" +
+    "            'viajes', (\r\n" +
+    '                select count(*)\r\n' +
+    '                from public.viajes as v\r\n' +
+    '                join public.frecuencias as f on f.id = v.frecuencia_id\r\n' +
+    '                join public.buses as b on b.id = v.bus_id\r\n' +
+    '                where b.cooperativa_id = p_cooperativa_id\r\n' +
+    '                  and v.fecha = v_hoy\r\n' +
+    '                  and f.activa\r\n' +
+    '            ),\r\n' +
+    "            'boletos_vendidos', (\r\n" +
+    '                select count(*)\r\n' +
+    '                from public.boletos as bo\r\n' +
+    '                join public.compras as co on co.id = bo.compra_id\r\n' +
+    '                where co.cooperativa_id = p_cooperativa_id\r\n' +
+    "                  and co.estado = 'aprobada'\r\n" +
+    "                  and bo.estado in ('emitido', 'abordado')\r\n" +
+    "                  and (coalesce(co.validado_en, co.creado_en) at time zone 'America/Guayaquil')::date = v_hoy\r\n" +
+    '            ),\r\n' +
+    "            'ingresos', coalesce((\r\n" +
+    '                select sum(bo.precio)\r\n' +
+    '                from public.boletos as bo\r\n' +
+    '                join public.compras as co on co.id = bo.compra_id\r\n' +
+    '                where co.cooperativa_id = p_cooperativa_id\r\n' +
+    "                  and co.estado = 'aprobada'\r\n" +
+    "                  and bo.estado in ('emitido', 'abordado')\r\n" +
+    "                  and (coalesce(co.validado_en, co.creado_en) at time zone 'America/Guayaquil')::date = v_hoy\r\n" +
+    '            ), 0),\r\n' +
+    "            'comprobantes_por_aprobar', (\r\n" +
+    '                select count(*)\r\n' +
+    '                from public.compras as co\r\n' +
+    '                where co.cooperativa_id = p_cooperativa_id\r\n' +
+    "                  and co.estado = 'pendiente_validacion'\r\n" +
+    '                  and co.comprador_id is distinct from auth.uid()\r\n' +
+    '            ),\r\n' +
+    "            'hoja_ruta_hasta', (\r\n" +
+    '                select max(v.fecha)\r\n' +
+    '                from public.viajes as v\r\n' +
+    '                join public.buses as b on b.id = v.bus_id\r\n' +
+    '                where b.cooperativa_id = p_cooperativa_id\r\n' +
+    '                  and v.fecha >= v_hoy\r\n' +
+    '            )\r\n' +
+    '        ),\r\n' +
+    '\r\n' +
+    "        'avisos_hoja_ruta', coalesce((\r\n" +
+    '            select jsonb_agg(jsonb_build_object(\r\n' +
+    "                'nombre', g.nombre,\r\n" +
+    "                'aviso_hoja_ruta', g.aviso_hoja_ruta,\r\n" +
+    "                'aviso_hoja_ruta_en', g.aviso_hoja_ruta_en\r\n" +
+    '            ) order by g.nombre)\r\n' +
+    '            from public.grupos_bus as g\r\n' +
+    '            where g.cooperativa_id = p_cooperativa_id\r\n' +
+    "              and nullif(btrim(coalesce(g.aviso_hoja_ruta, '')), '') is not null\r\n" +
+    "        ), '[]'::jsonb)\r\n" +
+    '    );\r\n' +
+    'end;\r'
+  
+      at TestContext.<anonymous> (C:\Users\Katherine\Downloads\MoviPass\tests\mejorasBusquedaYPago.test.cjs:86:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "create or replace function public.resumen_panel_gerente(p_cooperativa_id uuid)\r\nreturns jsonb\r\nlanguage plpgsql\r\nstable\r\nsecurity definer\r\nset search_path to ''\r\nas $function$\r\ndeclare\r\n    v_hoy date := public.fecha_hoy_ecuador();\r\nbegin\r\n    if auth.uid() is null then\r\n        raise exception 'Inicia sesión.' using errcode = '42501';\r\n    end if;\r\n\r\n    if public.rol_actual() is distinct from 'cooperativa' or not public.es_de_mi_cooperativa(p_cooperativa_id) then\r\n        raise exception 'Solo el gerente de la cooperativa ve este resumen.' using errcode = '42501';\r\n    end if;\r\n\r\n    return jsonb_build_object(\r\n        'fecha', v_hoy,\r\n\r\n        'pasos', jsonb_build_object(\r\n            'grupos', (select count(*) from public.grupos_bus as g where g.cooperativa_id = p_cooperativa_id),\r\n            'plantillas', (select count(*) from public.plantillas_bus as pb where pb.cooperativa_id = p_cooperativa_id),\r\n            'buses', (select count(*) from public.buses as b where b.cooperativa_id = p_cooperativa_id),\r\n            'buses_sin_plantilla', coalesce((\r\n                select jsonb_agg(b.placa order by b.placa)\r\n                from public.buses as b\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and b.plantilla_id is null\r\n            ), '[]'::jsonb),\r\n            'frecuencias', (select count(*) from public.frecuencias as f where f.cooperativa_id = p_cooperativa_id),\r\n            'hojas_desde_hoy', (\r\n                select count(*)\r\n                from public.hojas_ruta as h\r\n                join public.frecuencias as f on f.id = h.frecuencia_id\r\n                where f.cooperativa_id = p_cooperativa_id\r\n                  and h.fecha >= v_hoy\r\n            ),\r\n            -- Cambio 12: «Personal» = al menos 1 oficinista activo y 1 usuario bus activo.\r\n            'oficinistas_activos', (\r\n                select count(*)\r\n                from public.cooperativas_usuarios as cu\r\n                join public.perfiles as p on p.id = cu.perfil_id\r\n                where cu.cooperativa_id = p_cooperativa_id\r\n                  and p.rol = 'oficinista'\r\n                  and p.estado = 'activo'\r\n            ),\r\n            'usuarios_bus_activos', (\r\n                select count(*)\r\n                from public.cooperativas_usuarios as cu\r\n                join public.perfiles as p on p.id = cu.perfil_id\r\n                where cu.cooperativa_id = p_cooperativa_id\r\n                  and p.rol = 'bus'\r\n                  and p.estado = 'activo'\r\n            ),\r\n            -- Cambio 12: cuenta para transferencias registrada (paso obligatorio).\r\n            'cuenta_pago', exists (\r\n                select 1 from public.cooperativas_cuenta_pago as cp\r\n                where cp.cooperativa_id = p_cooperativa_id\r\n            )\r\n        ),\r\n\r\n        'hoy', jsonb_build_object(\r\n            'viajes', (\r\n                select count(*)\r\n                from public.viajes as v\r\n                join public.frecuencias as f on f.id = v.frecuencia_id\r\n                join public.buses as b on b.id = v.bus_id\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and v.fecha = v_hoy\r\n                  and f.activa\r\n            ),\r\n            'boletos_vendidos', (\r\n                select count(*)\r\n                from public.boletos as bo\r\n                join public.compras as co on co.id = bo.compra_id\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'aprobada'\r\n                  and bo.estado in ('emitido', 'abordado')\r\n                  and (coalesce(co.validado_en, co.creado_en) at time zone 'America/Guayaquil')::date = v_hoy\r\n            ),\r\n            'ingresos', coalesce((\r\n                select sum(bo.precio)\r\n                from public.boletos as bo\r\n                join public.compras as co on co.id = bo.compra_id\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'aprobada'\r\n                  and bo.estado in ('emitido', 'abordado')\r\n                  and (coalesce(co.validado_en, co.creado_en) at time zone 'America/Guayaquil')::date = v_hoy\r\n            ), 0),\r\n            'comprobantes_por_aprobar', (\r\n                select count(*)\r\n                from public.compras as co\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'pendiente_validacion'\r\n                  and co.comprador_id is distinct from auth.uid()\r\n            ),\r\n            'hoja_ruta_hasta', (\r\n                select max(v.fecha)\r\n                from public.viajes as v\r\n                join public.buses as b on b.id = v.bus_id\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and v.fecha >= v_hoy\r\n            )\r\n        ),\r\n\r\n        'avisos_hoja_ruta', coalesce((\r\n            select jsonb_agg(jsonb_build_object(\r\n                'nombre', g.nombre,\r\n                'aviso_hoja_ruta', g.aviso_hoja_ruta,\r\n                'aviso_hoja_ruta_en', g.aviso_hoja_ruta_en\r\n            ) order by g.nombre)\r\n            from public.grupos_bus as g\r\n            where g.cooperativa_id = p_cooperativa_id\r\n              and nullif(btrim(coalesce(g.aviso_hoja_ruta, '')), '') is not null\r\n        ), '[]'::jsonb)\r\n    );\r\nend;\r",
+    expected: /,\n            -- Cambio 12: cuenta para transferencias registrada \(paso obligatorio\)\.\n            'cuenta_pago', exists \([\s\S]*?\n            \)\n/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\mejorasBusquedaYPago.test.cjs:117:1
+✖ 1. «Mi cooperativa»: el panel, el asistente y la campana llevan al formulario, y al guardar sale «Siguiente paso» (3.9089ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const rol = await exigirRoles\(\['cooperativa'\]\);\nvoid prepararSiguientePaso\(rol\);/. Input:
+  
+  '// frontend/js/miCooperativa.js\r\n' +
+    '// «Mi cooperativa» del gerente (cambio 1, parte D): logo y colores.\r\n' +
+    '//  - El logo se sube al bucket público logos-cooperativas (carpeta de la\r\n' +
+    '//    cooperativa) y se guarda con actualizar_marca_cooperativa(), que solo\r\n' +
+    '//    cambia el logo y los colores de SU cooperativa (las políticas de UPDATE\r\n' +
+    '//    de cooperativas son solo del administrador). El nombre no se edita.\r\n' +
+    '//  - Vista previa en vivo (cambio 12): la tarjeta de viaje tal como la ven\r\n' +
+    '//    los clientes (tarjetaViaje.js), con el logo y los colores elegidos.\r\n' +
+    '//    Son para los clientes: el panel del personal usa los colores de MoviPass.\r\n' +
+    '//  - Cuenta para transferencias (cambio 12, revisión final): se guarda con\r\n' +
+    '//    actualizar_cuenta_pago() y se lee con mi_cuenta_pago() (tabla privada\r\n' +
+    '//    cooperativas_cuenta_pago). El cliente la ve solo al pagar su compra.\r\n' +
+    '//    Es un paso obligatorio de «Configura tu cooperativa» (panelGerente.js):\r\n' +
+    '//    el panel y el asistente llevan aquí con #formCuenta y, al guardarla la\r\n' +
+    '//    primera vez, sale el aviso «¡Listo! Siguiente…» (siguientePaso.js).\r\n' +
+    '\r\n' +
+    "import { supabase } from './supabaseClient.js';\r\n" +
+    "import { exigirRoles } from './guardas.js';\r\n" +
+    "import { mostrarAlerta } from './alertas.js';\r\n" +
+    "import { mensajeErrorBase } from './erroresBase.js';\r\n" +
+    "import { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos, validarEnVivo } from './formularios.js';\r\n" +
+    "import { obtenerSesion } from './auth.js';\r\n" +
+    "import { aplicarMarcaEnMarco } from './diseno.js';\r\n" +
+    'import {\r\n' +
+    '    COLORES_MOVIPASS, LOGO, avisoContraste, iniciales, normalizarColor, revisarMarca, rutaDesdeUrlLogo, rutaLogo,\r\n' +
+    '    validarImagen\r\n' +
+    "} from './marcaCooperativa.js';\r\n" +
+    "import { crearTarjeta, marcaDeViaje } from './tarjetaViaje.js';\r\n" +
+    "import { ponerVariablesMarca } from './marcaViaje.js';\r\n" +
+    "import { fechaHoyEcuador } from './combos.js';\r\n" +
+    "import { BANCOS_SUGERIDOS, normalizarCuentaPago, revisarCuentaPago } from './reglasCuentaPago.js';\r\n" +
+    "import { prepararSiguientePaso, revisarSiguientePaso } from './siguientePaso.js';\r\n" +
+    '\r\n' +
+    'const $ = id => document.getElementById(id);\r\n' +
+    "const form = $('formMarca');\r\n" +
+    "const logoInput = $('logoInput');\r\n" +
+    "const colorPrimario = $('colorPrimario');\r\n" +
+    "const colorSecundario = $('colorSecundario');\r\n" +
+    "const btnGuardar = $('btnGuardarMarca');\r\n" +
+    '\r\n' +
+    'let cooperativa = null;     // { id, nombre, logo_url, color_primario, color_secundario }\r\n' +
+    'let usuarioId = null;\r\n' +
+    'let quitarLogo = false;\r\n' +
+    "let urlTemporal = '';\r\n" +
+    'let ocupado = false;\r\n' +
+    '\r\n' +
+    '/* ---------- Vista previa ---------- */\r\n' +
+    '\r\n' +
+    'function pintarLogo(caja, url) {\r\n' +
+    '    if (url) {\r\n' +
+    "        const img = document.createElement('img');\r\n" +
+    '        img.src = url;\r\n' +
+    "        img.alt = '';\r\n" +
+    '        caja.replaceChildren(img);\r\n' +
+    '    } else {\r\n' +
+    '        caja.textContent = iniciales(cooperativa?.nombre);\r\n' +
+    '    }\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function urlLogoActual() {\r\n' +
+    '    if (urlTemporal) return urlTemporal;\r\n' +
+    "    if (quitarLogo) return '';\r\n" +
+    "    return cooperativa?.logo_url ?? '';\r\n" +
+    '}\r\n' +
+    '\r\n' +
+    '/** Viaje de ejemplo con el logo y los colores elegidos (aún sin guardar). */\r\n' +
+    'function viajeDeEjemplo() {\r\n' +
+    '    return {\r\n' +
+    "        id: 'ejemplo',\r\n" +
+    "        origen: 'Ambato',\r\n" +
+    "        destino: 'Quito',\r\n" +
+    '        fecha: fechaHoyEcuador(),\r\n' +
+    "        hora: '08:30:00',\r\n" +
+    '        precio: 8.5,\r\n' +
+    "        cooperativaId: cooperativa?.id ?? '',\r\n" +
+    "        cooperativaNombre: cooperativa?.nombre ?? 'Tu cooperativa',\r\n" +
+    '        logoUrl: urlLogoActual(),\r\n' +
+    '        colorPrimario: colorPrimario.value,\r\n' +
+    '        colorSecundario: colorSecundario.value,\r\n' +
+    "        grupoNombre: 'Grupo A',\r\n" +
+    "        tipoBusNombre: 'Interprovincial',\r\n" +
+    '        asientosTotal: 40,\r\n' +
+    '        asientosLibres: 23\r\n' +
+    '    };\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function pintarVista() {\r\n' +
+    '    // La misma tarjeta que ven los clientes en los resultados de búsqueda.\r\n' +
+    '    const tarjeta = crearTarjeta(viajeDeEjemplo());\r\n' +
+    "    tarjeta.className = 'col-12';\r\n" +
+    "    $('vistaTarjeta').replaceChildren(tarjeta);\r\n" +
+    '\r\n' +
+    "    $('textoPrimario').textContent = colorPrimario.value;\r\n" +
+    "    $('textoSecundario').textContent = colorSecundario.value;\r\n" +
+    "    $('avisoContraste').textContent = avisoContraste(colorPrimario.value);\r\n" +
+    '\r\n' +
+    "    const muestra = $('muestraLogo');\r\n" +
+    '    ponerVariablesMarca(muestra, marcaDeViaje(viajeDeEjemplo()));\r\n' +
+    '    pintarLogo(muestra, urlLogoActual());\r\n' +
+    "    $('btnQuitarLogo').hidden = !urlLogoActual();\r\n" +
+    '}\r\n' +
+    '\r\n' +
+    'function ponerValores() {\r\n' +
+    '    colorPrimario.value = normalizarColor(cooperativa.color_primario) || COLORES_MOVIPASS.primario;\r\n' +
+    '    colorSecundario.value = normalizarColor(cooperativa.color_secundario) || COLORES_MOVIPASS.secundario;\r\n' +
+    '    quitarLogo = false;\r\n' +
+    '    limpiarArchivo();\r\n' +
+    '    pintarVista();\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function limpiarArchivo() {\r\n' +
+    '    if (urlTemporal) URL.revokeObjectURL(urlTemporal);\r\n' +
+    "    urlTemporal = '';\r\n" +
+    "    logoInput.value = '';\r\n" +
+    '}\r\n' +
+    '\r\n' +
+    '/* ---------- Eventos ---------- */\r\n' +
+    '\r\n' +
+    "logoInput.addEventListener('change', () => {\r\n" +
+    '    const archivo = logoInput.files[0];\r\n' +
+    '    if (urlTemporal) URL.revokeObjectURL(urlTemporal);\r\n' +
+    "    urlTemporal = '';\r\n" +
+    '\r\n' +
+    "    const problema = archivo ? validarImagen(archivo, LOGO, 'El logo') : '';\r\n" +
+    '    mostrarErrores(form, { logo: problema });\r\n' +
+    '    if (archivo && !problema) {\r\n' +
+    '        urlTemporal = URL.createObjectURL(archivo);\r\n' +
+    '        quitarLogo = false;\r\n' +
+    '    } else if (problema) {\r\n' +
+    "        logoInput.value = '';\r\n" +
+    '    }\r\n' +
+    '    pintarVista();\r\n' +
+    '});\r\n' +
+    '\r\n' +
+    "$('btnQuitarLogo').addEventListener('click', () => {\r\n" +
+    '    limpiarArchivo();\r\n' +
+    '    quitarLogo = true;\r\n' +
+    '    pintarVista();\r\n' +
+    '});\r\n' +
+    '\r\n' +
+    "$('btnColoresMoviPass').addEventListener('click', () => {\r\n" +
+    '    colorPrimario.value = COLORES_MOVIPASS.primario;\r\n' +
+    '    colorSecundario.value = COLORES_MOVIPASS.secundario;\r\n' +
+    '    pintarVista();\r\n' +
+    '});\r\n' +
+    '\r\n' +
+    "colorPrimario.addEventListener('input', pintarVista);\r\n" +
+    "colorSecundario.addEventListener('input', pintarVista);\r\n" +
+    '\r\n' +
+    '/* ---------- Guardar ---------- */\r\n' +
+    '\r\n' +
+    "form.addEventListener('submit', async (evento) => {\r\n" +
+    '    evento.preventDefault();\r\n' +
+    '    if (ocupado || !cooperativa) return;\r\n' +
+    '\r\n' +
+    '    const archivo = logoInput.files[0] ?? null;\r\n' +
+    '    const errores = {\r\n' +
+    '        ...revisarMarca({ colorPrimario: colorPrimario.value, colorSecundario: colorSecundario.value }),\r\n' +
+    "        logo: archivo ? validarImagen(archivo, LOGO, 'El logo') : ''\r\n" +
+    '    };\r\n' +
+    '    if (!mostrarErrores(form, errores)) return;\r\n' +
+    '\r\n' +
+    '    ocupado = true;\r\n' +
+    '    btnGuardar.disabled = true;\r\n' +
+    "    btnGuardar.textContent = 'Guardando...';\r\n" +
+    "    let rutaNueva = '';\r\n" +
+    '\r\n' +
+    '    try {\r\n' +
+    '        let logoUrl = quitarLogo ? null : cooperativa.logo_url ?? null;\r\n' +
+    '\r\n' +
+    '        if (archivo) {\r\n' +
+    '            rutaNueva = rutaLogo(cooperativa.id, crypto.randomUUID(), archivo.type);\r\n' +
+    '            const { error } = await supabase.storage.from(LOGO.bucket)\r\n' +
+    '                .upload(rutaNueva, archivo, { contentType: archivo.type, upsert: false });\r\n' +
+    '            if (error) throw error;\r\n' +
+    '            logoUrl = supabase.storage.from(LOGO.bucket).getPublicUrl(rutaNueva).data.publicUrl;\r\n' +
+    '        }\r\n' +
+    '\r\n' +
+    '        // Los colores de MoviPass se guardan vacíos (así siguen a MoviPass si cambia).\r\n' +
+    '        const primario = normalizarColor(colorPrimario.value);\r\n' +
+    '        const secundario = normalizarColor(colorSecundario.value);\r\n' +
+    "        const { data, error } = await supabase.rpc('actualizar_marca_cooperativa', {\r\n" +
+    '            p_cooperativa_id: cooperativa.id,\r\n' +
+    '            p_logo_url: logoUrl,\r\n' +
+    '            p_color_primario: primario === COLORES_MOVIPASS.primario ? null : primario,\r\n' +
+    '            p_color_secundario: secundario === COLORES_MOVIPASS.secundario ? null : secundario\r\n' +
+    '        });\r\n' +
+    '        if (error) throw error;\r\n' +
+    "        rutaNueva = '';\r\n" +
+    '\r\n' +
+    '        // El logo anterior ya no se usa.\r\n' +
+    '        const anterior = rutaDesdeUrlLogo(cooperativa.logo_url);\r\n' +
+    '        if (anterior && cooperativa.logo_url !== data.logo_url) {\r\n' +
+    '            const { error: errorBorrar } = await supabase.storage.from(LOGO.bucket).remove([anterior]);\r\n' +
+    "            if (errorBorrar) console.warn('No se pudo borrar el logo anterior:', errorBorrar);\r\n" +
+    '        }\r\n' +
+    '\r\n' +
+    '        cooperativa = { ...cooperativa, ...data };\r\n' +
+    '        aplicarMarcaEnMarco(cooperativa, usuarioId);\r\n' +
+    '        ponerValores();\r\n' +
+    "        mostrarAlerta('Guardamos el logo y los colores de tu cooperativa.', 'success');\r\n" +
+    '    } catch (error) {\r\n' +
+    "        console.error('No se pudo guardar la marca:', error);\r\n" +
+    '        if (rutaNueva) await supabase.storage.from(LOGO.bucket).remove([rutaNueva]);\r\n' +
+    "        mostrarAlerta(mensajeErrorBase(error, 'guardar el logo y los colores'), 'danger');\r\n" +
+    '    } finally {\r\n' +
+    '        ocupado = false;\r\n' +
+    '        btnGuardar.disabled = false;\r\n' +
+    "        btnGuardar.textContent = 'Guardar cambios';\r\n" +
+    '    }\r\n' +
+    '});\r\n' +
+    '\r\n' +
+    '/* ---------- Cuenta para transferencias ---------- */\r\n' +
+    '\r\n' +
+    "const formCuenta = $('formCuenta');\r\n" +
+    'const CAMPOS_CUENTA = {\r\n' +
+    "    banco: $('cuentaBanco'),\r\n" +
+    "    tipo_cuenta: $('cuentaTipo'),\r\n" +
+    "    numero_cuenta: $('cuentaNumero'),\r\n" +
+    "    titular: $('cuentaTitular'),\r\n" +
+    "    identificacion_titular: $('cuentaIdentificacion')\r\n" +
+    '};\r\n' +
+    '\r\n' +
+    "$('listaBancos').replaceChildren(...BANCOS_SUGERIDOS.map(banco => Object.assign(document.createElement('option'), { value: banco })));\r\n" +
+    'soloDigitos(CAMPOS_CUENTA.numero_cuenta);\r\n' +
+    'soloDigitos(CAMPOS_CUENTA.identificacion_titular);\r\n' +
+    'limpiarAlEscribir(formCuenta);\r\n' +
+    'validarEnVivo(formCuenta, () => revisarCuentaPago(valoresCuenta()));\r\n' +
+    '\r\n' +
+    'function valoresCuenta() {\r\n' +
+    '    return Object.fromEntries(Object.entries(CAMPOS_CUENTA).map(([clave, campo]) => [clave, campo.value]));\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'function pintarEstadoCuenta(registrada) {\r\n' +
+    "    const estado = $('estadoCuenta');\r\n" +
+    "    estado.className = `badge ${registrada ? 'text-bg-success' : 'text-bg-warning'}`;\r\n" +
+    "    estado.textContent = registrada ? 'Registrada' : 'Sin registrar';\r\n" +
+    '}\r\n' +
+    '\r\n' +
+    'function ponerCuenta(cuenta) {\r\n' +
+    '    for (const [clave, campo] of Object.entries(CAMPOS_CUENTA)) {\r\n' +
+    "        campo.value = cuenta?.[clave] ?? (clave === 'tipo_cuenta' ? 'ahorros' : '');\r\n" +
+    '    }\r\n' +
+    '    pintarEstadoCuenta(Boolean(cuenta));\r\n' +
+    '}\r\n' +
+    '\r\n' +
+    'async function cargarCuenta() {\r\n' +
+    "    const { data, error } = await supabase.rpc('mi_cuenta_pago', { p_cooperativa_id: cooperativa.id });\r\n" +
+    '    if (error) throw error;\r\n' +
+    '    ponerCuenta(data ?? null);\r\n' +
+    "    $('btnGuardarCuenta').disabled = false;\r\n" +
+    '}\r\n' +
+    '\r\n' +
+    'formCuen'... 2946 more characters
+  
+      at TestContext.<anonymous> (C:\Users\Katherine\Downloads\MoviPass\tests\mejorasBusquedaYPago.test.cjs:124:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "// frontend/js/miCooperativa.js\r\n// «Mi cooperativa» del gerente (cambio 1, parte D): logo y colores.\r\n//  - El logo se sube al bucket público logos-cooperativas (carpeta de la\r\n//    cooperativa) y se guarda con actualizar_marca_cooperativa(), que solo\r\n//    cambia el logo y los colores de SU cooperativa (las políticas de UPDATE\r\n//    de cooperativas son solo del administrador). El nombre no se edita.\r\n//  - Vista previa en vivo (cambio 12): la tarjeta de viaje tal como la ven\r\n//    los clientes (tarjetaViaje.js), con el logo y los colores elegidos.\r\n//    Son para los clientes: el panel del personal usa los colores de MoviPass.\r\n//  - Cuenta para transferencias (cambio 12, revisión final): se guarda con\r\n//    actualizar_cuenta_pago() y se lee con mi_cuenta_pago() (tabla privada\r\n//    cooperativas_cuenta_pago). El cliente la ve solo al pagar su compra.\r\n//    Es un paso obligatorio de «Configura tu cooperativa» (panelGerente.js):\r\n//    el panel y el asistente llevan aquí con #formCuenta y, al guardarla la\r\n//    primera vez, sale el aviso «¡Listo! Siguiente…» (siguientePaso.js).\r\n\r\nimport { supabase } from './supabaseClient.js';\r\nimport { exigirRoles } from './guardas.js';\r\nimport { mostrarAlerta } from './alertas.js';\r\nimport { mensajeErrorBase } from './erroresBase.js';\r\nimport { conBotonOcupado, limpiarAlEscribir, mostrarErrores, soloDigitos, validarEnVivo } from './formularios.js';\r\nimport { obtenerSesion } from './auth.js';\r\nimport { aplicarMarcaEnMarco } from './diseno.js';\r\nimport {\r\n    COLORES_MOVIPASS, LOGO, avisoContraste, iniciales, normalizarColor, revisarMarca, rutaDesdeUrlLogo, rutaLogo,\r\n    validarImagen\r\n} from './marcaCooperativa.js';\r\nimport { crearTarjeta, marcaDeViaje } from './tarjetaViaje.js';\r\nimport { ponerVariablesMarca } from './marcaViaje.js';\r\nimport { fechaHoyEcuador } from './combos.js';\r\nimport { BANCOS_SUGERIDOS, normalizarCuentaPago, revisarCuentaPago } from './reglasCuentaPago.js';\r\nimport { prepararSiguientePaso, revisarSiguientePaso } from './siguientePaso.js';\r\n\r\nconst $ = id => document.getElementById(id);\r\nconst form = $('formMarca');\r\nconst logoInput = $('logoInput');\r\nconst colorPrimario = $('colorPrimario');\r\nconst colorSecundario = $('colorSecundario');\r\nconst btnGuardar = $('btnGuardarMarca');\r\n\r\nlet cooperativa = null;     // { id, nombre, logo_url, color_primario, color_secundario }\r\nlet usuarioId = null;\r\nlet quitarLogo = false;\r\nlet urlTemporal = '';\r\nlet ocupado = false;\r\n\r\n/* ---------- Vista previa ---------- */\r\n\r\nfunction pintarLogo(caja, url) {\r\n    if (url) {\r\n        const img = document.createElement('img');\r\n        img.src = url;\r\n        img.alt = '';\r\n        caja.replaceChildren(img);\r\n    } else {\r\n        caja.textContent = iniciales(cooperativa?.nombre);\r\n    }\r\n}\r\n\r\nfunction urlLogoActual() {\r\n    if (urlTemporal) return urlTemporal;\r\n    if (quitarLogo) return '';\r\n    return cooperativa?.logo_url ?? '';\r\n}\r\n\r\n/** Viaje de ejemplo con el logo y los colores elegidos (aún sin guardar). */\r\nfunction viajeDeEjemplo() {\r\n    return {\r\n        id: 'ejemplo',\r\n        origen: 'Ambato',\r\n        destino: 'Quito',\r\n        fecha: fechaHoyEcuador(),\r\n        hora: '08:30:00',\r\n        precio: 8.5,\r\n        cooperativaId: cooperativa?.id ?? '',\r\n        cooperativaNombre: cooperativa?.nombre ?? 'Tu cooperativa',\r\n        logoUrl: urlLogoActual(),\r\n        colorPrimario: colorPrimario.value,\r\n        colorSecundario: colorSecundario.value,\r\n        grupoNombre: 'Grupo A',\r\n        tipoBusNombre: 'Interprovincial',\r\n        asientosTotal: 40,\r\n        asientosLibres: 23\r\n    };\r\n}\r\n\r\nfunction pintarVista() {\r\n    // La misma tarjeta que ven los clientes en los resultados de búsqueda.\r\n    const tarjeta = crearTarjeta(viajeDeEjemplo());\r\n    tarjeta.className = 'col-12';\r\n    $('vistaTarjeta').replaceChildren(tarjeta);\r\n\r\n    $('textoPrimario').textContent = colorPrimario.value;\r\n    $('textoSecundario').textContent = colorSecundario.value;\r\n    $('avisoContraste').textContent = avisoContraste(colorPrimario.value);\r\n\r\n    const muestra = $('muestraLogo');\r\n    ponerVariablesMarca(muestra, marcaDeViaje(viajeDeEjemplo()));\r\n    pintarLogo(muestra, urlLogoActual());\r\n    $('btnQuitarLogo').hidden = !urlLogoActual();\r\n}\r\n\r\nfunction ponerValores() {\r\n    colorPrimario.value = normalizarColor(cooperativa.color_primario) || COLORES_MOVIPASS.primario;\r\n    colorSecundario.value = normalizarColor(cooperativa.color_secundario) || COLORES_MOVIPASS.secundario;\r\n    quitarLogo = false;\r\n    limpiarArchivo();\r\n    pintarVista();\r\n}\r\n\r\nfunction limpiarArchivo() {\r\n    if (urlTemporal) URL.revokeObjectURL(urlTemporal);\r\n    urlTemporal = '';\r\n    logoInput.value = '';\r\n}\r\n\r\n/* ---------- Eventos ---------- */\r\n\r\nlogoInput.addEventListener('change', () => {\r\n    const archivo = logoInput.files[0];\r\n    if (urlTemporal) URL.revokeObjectURL(urlTemporal);\r\n    urlTemporal = '';\r\n\r\n    const problema = archivo ? validarImagen(archivo, LOGO, 'El logo') : '';\r\n    mostrarErrores(form, { logo: problema });\r\n    if (archivo && !problema) {\r\n        urlTemporal = URL.createObjectURL(archivo);\r\n        quitarLogo = false;\r\n    } else if (problema) {\r\n        logoInput.value = '';\r\n    }\r\n    pintarVista();\r\n});\r\n\r\n$('btnQuitarLogo').addEventListener('click', () => {\r\n    limpiarArchivo();\r\n    quitarLogo = true;\r\n    pintarVista();\r\n});\r\n\r\n$('btnColoresMoviPass').addEventListener('click', () => {\r\n    colorPrimario.value = COLORES_MOVIPASS.primario;\r\n    colorSecundario.value = COLORES_MOVIPASS.secundario;\r\n    pintarVista();\r\n});\r\n\r\ncolorPrimario.addEventListener('input', pintarVista);\r\ncolorSecundario.addEventListener('input', pintarVista);\r\n\r\n/* ---------- Guardar ---------- */\r\n\r\nform.addEventListener('submit', async (evento) => {\r\n    evento.preventDefault();\r\n    if (ocupado || !cooperativa) return;\r\n\r\n    const archivo = logoInput.files[0] ?? null;\r\n    const errores = {\r\n        ...revisarMarca({ colorPrimario: colorPrimario.value, colorSecundario: colorSecundario.value }),\r\n        logo: archivo ? validarImagen(archivo, LOGO, 'El logo') : ''\r\n    };\r\n    if (!mostrarErrores(form, errores)) return;\r\n\r\n    ocupado = true;\r\n    btnGuardar.disabled = true;\r\n    btnGuardar.textContent = 'Guardando...';\r\n    let rutaNueva = '';\r\n\r\n    try {\r\n        let logoUrl = quitarLogo ? null : cooperativa.logo_url ?? null;\r\n\r\n        if (archivo) {\r\n            rutaNueva = rutaLogo(cooperativa.id, crypto.randomUUID(), archivo.type);\r\n            const { error } = await supabase.storage.from(LOGO.bucket)\r\n                .upload(rutaNueva, archivo, { contentType: archivo.type, upsert: false });\r\n            if (error) throw error;\r\n            logoUrl = supabase.storage.from(LOGO.bucket).getPublicUrl(rutaNueva).data.publicUrl;\r\n        }\r\n\r\n        // Los colores de MoviPass se guardan vacíos (así siguen a MoviPass si cambia).\r\n        const primario = normalizarColor(colorPrimario.value);\r\n        const secundario = normalizarColor(colorSecundario.value);\r\n        const { data, error } = await supabase.rpc('actualizar_marca_cooperativa', {\r\n            p_cooperativa_id: cooperativa.id,\r\n            p_logo_url: logoUrl,\r\n            p_color_primario: primario === COLORES_MOVIPASS.primario ? null : primario,\r\n            p_color_secundario: secundario === COLORES_MOVIPASS.secundario ? null : secundario\r\n        });\r\n        if (error) throw error;\r\n        rutaNueva = '';\r\n\r\n        // El logo anterior ya no se usa.\r\n        const anterior = rutaDesdeUrlLogo(cooperativa.logo_url);\r\n        if (anterior && cooperativa.logo_url !== data.logo_url) {\r\n            const { error: errorBorrar } = await supabase.storage.from(LOGO.bucket).remove([anterior]);\r\n            if (errorBorrar) console.warn('No se pudo borrar el logo anterior:', errorBorrar);\r\n        }\r\n\r\n        cooperativa = { ...cooperativa, ...data };\r\n        aplicarMarcaEnMarco(cooperativa, usuarioId);\r\n        ponerValores();\r\n        mostrarAlerta('Guardamos el logo y los colores de tu cooperativa.', 'success');\r\n    } catch (error) {\r\n        console.error('No se pudo guardar la marca:', error);\r\n        if (rutaNueva) await supabase.storage.from(LOGO.bucket).remove([rutaNueva]);\r\n        mostrarAlerta(mensajeErrorBase(error, 'guardar el logo y los colores'), 'danger');\r\n    } finally {\r\n        ocupado = false;\r\n        btnGuardar.disabled = false;\r\n        btnGuardar.textContent = 'Guardar cambios';\r\n    }\r\n});\r\n\r\n/* ---------- Cuenta para transferencias ---------- */\r\n\r\nconst formCuenta = $('formCuenta');\r\nconst CAMPOS_CUENTA = {\r\n    banco: $('cuentaBanco'),\r\n    tipo_cuenta: $('cuentaTipo'),\r\n    numero_cuenta: $('cuentaNumero'),\r\n    titular: $('cuentaTitular'),\r\n    identificacion_titular: $('cuentaIdentificacion')\r\n};\r\n\r\n$('listaBancos').replaceChildren(...BANCOS_SUGERIDOS.map(banco => Object.assign(document.createElement('option'), { value: banco })));\r\nsoloDigitos(CAMPOS_CUENTA.numero_cuenta);\r\nsoloDigitos(CAMPOS_CUENTA.identificacion_titular);\r\nlimpiarAlEscribir(formCuenta);\r\nvalidarEnVivo(formCuenta, () => revisarCuentaPago(valoresCuenta()));\r\n\r\nfunction valoresCuenta() {\r\n    return Object.fromEntries(Object.entries(CAMPOS_CUENTA).map(([clave, campo]) => [clave, campo.value]));\r\n}\r\n\r\nfunction pintarEstadoCuenta(registrada) {\r\n    const estado = $('estadoCuenta');\r\n    estado.className = `badge ${registrada ? 'text-bg-success' : 'text-bg-warning'}`;\r\n    estado.textContent = registrada ? 'Registrada' : 'Sin registrar';\r\n}\r\n\r\nfunction ponerCuenta(cuenta) {\r\n    for (const [clave, campo] of Object.entries(CAMPOS_CUENTA)) {\r\n        campo.value = cuenta?.[clave] ?? (clave === 'tipo_cuenta' ? 'ahorros' : '');\r\n    }\r\n    pintarEstadoCuenta(Boolean(cuenta));\r\n}\r\n\r\nasync function cargarCuenta() {\r\n    const { data, error } = await supabase.rpc('mi_cuenta_pago', { p_cooperativa_id: cooperativa.id });\r\n    if (error) throw error;\r\n    ponerCuenta(data ?? null);\r\n    $('btnGuardarCuenta').disabled = false;\r\n}\r\n\r\nformCuen"... 2946 more characters,
+    expected: /const rol = await exigirRoles\(\['cooperativa'\]\);\nvoid prepararSiguientePaso\(rol\);/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\mejorasBusquedaYPago.test.cjs:228:1
+✖ 3. «Viajes disponibles»: la base filtra por tipo antes de armar destacados y páginas (1.6553ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /paradas integer\n\)/. Input:
+  
+  'create function public.buscar_viajes(\r\n' +
+    '    p_origen_canton_id smallint,\r\n' +
+    '    p_destino_canton_id smallint,\r\n' +
+    '    p_fecha date default null,\r\n' +
+    '    p_asientos integer default 1,\r\n' +
+    '    p_cooperativa_id uuid default null\r\n' +
+    ')\r\n' +
+    'returns table (\r\n' +
+    '    viaje_id uuid, fecha date, hora time, origen text, destino text, tipo text, precio numeric,\r\n' +
+    '    cooperativa_id uuid, cooperativa text, logo_url text, color_primario text, color_secundario text,\r\n' +
+    '    grupo_id uuid, grupo text, tipo_bus text, asientos_total integer, asientos_libres integer,\r\n' +
+    '    tiene_foto boolean,\r\n' +
+    '    frecuencia_id bigint,\r\n' +
+    '    destacada boolean,\r\n' +
+    '    paradas integer\r\n' +
+    ')\r\n' +
+    'language sql\r\n' +
+    'stable\r\n' +
+    'security definer\r\n' +
+    "set search_path = ''\r\n" +
+    'as $$\r\n' +
+    '    with hoy as (\r\n' +
+    '        select public.fecha_hoy_ecuador() as d\r\n' +
+    '    ),\r\n' +
+    '    datos as (\r\n' +
+    '        select v.id, v.fecha, f.hora, f.origen, f.destino, f.tipo, v.precio,\r\n' +
+    '               c.id as cooperativa_id, c.nombre as cooperativa, c.logo_url, c.color_primario, c.color_secundario,\r\n' +
+    '               g.id as grupo_id, g.nombre as grupo, b.tipo_bus, b.foto_ruta,\r\n' +
+    '               f.id as frecuencia_id,\r\n' +
+    '               (f.destacada\r\n' +
+    '                and f.activa\r\n' +
+    '                and (c.destacadas_hasta is null or c.destacadas_hasta >= hoy.d)) as destacada,\r\n' +
+    '               (select count(*) from public.asientos as a\r\n' +
+    "                 where a.bus_id = b.id and coalesce(a.tipo, '') <> 'bloqueado')::int as total,\r\n" +
+    '               (select count(*) from public.boletos as bo\r\n' +
+    '                 join public.compras as co on co.id = bo.compra_id\r\n' +
+    '                 where bo.viaje_id = v.id\r\n' +
+    '                   and public._boleto_ocupa_asiento(bo.estado, co.estado, co.vence_en))::int as ocupados,\r\n' +
+    '               -- Cambio 12: paradas intermedias de la frecuencia (0 = directo).\r\n' +
+    '               (select count(*) from public.paradas as pa where pa.frecuencia_id = f.id)::int as paradas\r\n' +
+    '        from public.viajes as v\r\n' +
+    '        cross join hoy\r\n' +
+    '        join public.frecuencias as f on f.id = v.frecuencia_id\r\n' +
+    '        join public.buses as b on b.id = v.bus_id\r\n' +
+    '        join public.cooperativas as c on c.id = b.cooperativa_id\r\n' +
+    '        left join public.grupos_bus as g on g.id = f.grupo_id\r\n' +
+    '        where f.origen_canton_id = p_origen_canton_id\r\n' +
+    '          and f.destino_canton_id = p_destino_canton_id\r\n' +
+    '          -- Cambio 12: la fecha es opcional. Sin fecha, los próximos viajes desde\r\n' +
+    '          -- hoy (los mismos 14 días de proximos_viajes); con fecha, solo ese día.\r\n' +
+    '          and (case when p_fecha is null then v.fecha between hoy.d and hoy.d + 14\r\n' +
+    '                    else v.fecha = p_fecha and p_fecha >= hoy.d end)\r\n' +
+    "          and c.estado = 'activa'\r\n" +
+    '          and (p_cooperativa_id is null or c.id = p_cooperativa_id)\r\n' +
+    '          and public.viaje_a_la_venta(v.id)\r\n' +
+    '    )\r\n' +
+    '    select d.id, d.fecha, d.hora, d.origen::text, d.destino::text, d.tipo::text, d.precio,\r\n' +
+    '           d.cooperativa_id, d.cooperativa::text, d.logo_url, d.color_primario::text, d.color_secundario::text,\r\n' +
+    '           d.grupo_id, d.grupo::text, d.tipo_bus::text,\r\n' +
+    '           d.total, greatest(d.total - d.ocupados, 0), d.foto_ruta is not null,\r\n' +
+    '           d.frecuencia_id,\r\n' +
+    '           coalesce(d.destacada, false),\r\n' +
+    '           d.paradas\r\n' +
+    '    from datos as d\r\n' +
+    '    where greatest(d.total - d.ocupados, 0) >= greatest(coalesce(p_asientos, 1), 1)\r\n' +
+    '    order by d.fecha, d.hora, d.cooperativa;\r'
+  
+      at TestContext.<anonymous> (C:\Users\Katherine\Downloads\MoviPass\tests\mejorasBusquedaYPago.test.cjs:241:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "create function public.buscar_viajes(\r\n    p_origen_canton_id smallint,\r\n    p_destino_canton_id smallint,\r\n    p_fecha date default null,\r\n    p_asientos integer default 1,\r\n    p_cooperativa_id uuid default null\r\n)\r\nreturns table (\r\n    viaje_id uuid, fecha date, hora time, origen text, destino text, tipo text, precio numeric,\r\n    cooperativa_id uuid, cooperativa text, logo_url text, color_primario text, color_secundario text,\r\n    grupo_id uuid, grupo text, tipo_bus text, asientos_total integer, asientos_libres integer,\r\n    tiene_foto boolean,\r\n    frecuencia_id bigint,\r\n    destacada boolean,\r\n    paradas integer\r\n)\r\nlanguage sql\r\nstable\r\nsecurity definer\r\nset search_path = ''\r\nas $$\r\n    with hoy as (\r\n        select public.fecha_hoy_ecuador() as d\r\n    ),\r\n    datos as (\r\n        select v.id, v.fecha, f.hora, f.origen, f.destino, f.tipo, v.precio,\r\n               c.id as cooperativa_id, c.nombre as cooperativa, c.logo_url, c.color_primario, c.color_secundario,\r\n               g.id as grupo_id, g.nombre as grupo, b.tipo_bus, b.foto_ruta,\r\n               f.id as frecuencia_id,\r\n               (f.destacada\r\n                and f.activa\r\n                and (c.destacadas_hasta is null or c.destacadas_hasta >= hoy.d)) as destacada,\r\n               (select count(*) from public.asientos as a\r\n                 where a.bus_id = b.id and coalesce(a.tipo, '') <> 'bloqueado')::int as total,\r\n               (select count(*) from public.boletos as bo\r\n                 join public.compras as co on co.id = bo.compra_id\r\n                 where bo.viaje_id = v.id\r\n                   and public._boleto_ocupa_asiento(bo.estado, co.estado, co.vence_en))::int as ocupados,\r\n               -- Cambio 12: paradas intermedias de la frecuencia (0 = directo).\r\n               (select count(*) from public.paradas as pa where pa.frecuencia_id = f.id)::int as paradas\r\n        from public.viajes as v\r\n        cross join hoy\r\n        join public.frecuencias as f on f.id = v.frecuencia_id\r\n        join public.buses as b on b.id = v.bus_id\r\n        join public.cooperativas as c on c.id = b.cooperativa_id\r\n        left join public.grupos_bus as g on g.id = f.grupo_id\r\n        where f.origen_canton_id = p_origen_canton_id\r\n          and f.destino_canton_id = p_destino_canton_id\r\n          -- Cambio 12: la fecha es opcional. Sin fecha, los próximos viajes desde\r\n          -- hoy (los mismos 14 días de proximos_viajes); con fecha, solo ese día.\r\n          and (case when p_fecha is null then v.fecha between hoy.d and hoy.d + 14\r\n                    else v.fecha = p_fecha and p_fecha >= hoy.d end)\r\n          and c.estado = 'activa'\r\n          and (p_cooperativa_id is null or c.id = p_cooperativa_id)\r\n          and public.viaje_a_la_venta(v.id)\r\n    )\r\n    select d.id, d.fecha, d.hora, d.origen::text, d.destino::text, d.tipo::text, d.precio,\r\n           d.cooperativa_id, d.cooperativa::text, d.logo_url, d.color_primario::text, d.color_secundario::text,\r\n           d.grupo_id, d.grupo::text, d.tipo_bus::text,\r\n           d.total, greatest(d.total - d.ocupados, 0), d.foto_ruta is not null,\r\n           d.frecuencia_id,\r\n           coalesce(d.destacada, false),\r\n           d.paradas\r\n    from datos as d\r\n    where greatest(d.total - d.ocupados, 0) >= greatest(coalesce(p_asientos, 1), 1)\r\n    order by d.fecha, d.hora, d.cooperativa;\r",
+    expected: /paradas integer\n\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panelGerente.test.cjs:489:1
+✖ migración resumen_panel_personal: desde la definición actual, solo agrega los activos (6.4476ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  ... Skipped lines
+  
+    'create or replace function public.resumen_panel_gerente(p_cooperativa_id uuid)\r\n' +
+      'returns jsonb\r\n' +
+      'language plpgsql\r\n' +
+      'stable\r\n' +
+      'security definer\r\n' +
+  ...
+      '                  and h.fecha >= v_hoy\r\n' +
+  +   '            ),\r\n' +
+  +   '            -- Cambio 12: «Personal» = al menos 1 oficinista activo y 1 usuario bus activo.\r\n' +
+  +   "            'oficinistas_activos', (\r\n" +
+  +   '                select count(*)\r\n' +
+  +   '                from public.cooperativas_usuarios as cu\r\n' +
+  +   '                join public.perfiles as p on p.id = cu.perfil_id\r\n' +
+  +   '                where cu.cooperativa_id = p_cooperativa_id\r\n' +
+  +   "                  and p.rol = 'oficinista'\r\n" +
+  +   "                  and p.estado = 'activo'\r\n" +
+  +   '            ),\r\n' +
+  +   "            'usuarios_bus_activos', (\r\n" +
+  +   '                select count(*)\r\n' +
+  +   '                from public.cooperativas_usuarios as cu\r\n' +
+  +   '                join public.perfiles as p on p.id = cu.perfil_id\r\n' +
+  +   '                where cu.cooperativa_id = p_cooperativa_id\r\n' +
+  +   "                  and p.rol = 'bus'\r\n" +
+  +   "                  and p.estado = 'activo'\r\n" +
+      '            )\r\n' +
+      '        ),\r\n' +
+      '\r\n' +
+      "        'hoy', jsonb_build_object(\r\n" +
+      "            'viajes', (\r\n" +
+  
+      at TestContext.<anonymous> (C:\Users\Katherine\Downloads\MoviPass\tests\panelGerente.test.cjs:504:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "create or replace function public.resumen_panel_gerente(p_cooperativa_id uuid)\r\nreturns jsonb\r\nlanguage plpgsql\r\nstable\r\nsecurity definer\r\nset search_path to ''\r\nas $function$\r\ndeclare\r\n    v_hoy date := public.fecha_hoy_ecuador();\r\nbegin\r\n    if auth.uid() is null then\r\n        raise exception 'Inicia sesión.' using errcode = '42501';\r\n    end if;\r\n\r\n    if public.rol_actual() is distinct from 'cooperativa' or not public.es_de_mi_cooperativa(p_cooperativa_id) then\r\n        raise exception 'Solo el gerente de la cooperativa ve este resumen.' using errcode = '42501';\r\n    end if;\r\n\r\n    return jsonb_build_object(\r\n        'fecha', v_hoy,\r\n\r\n        'pasos', jsonb_build_object(\r\n            'grupos', (select count(*) from public.grupos_bus as g where g.cooperativa_id = p_cooperativa_id),\r\n            'plantillas', (select count(*) from public.plantillas_bus as pb where pb.cooperativa_id = p_cooperativa_id),\r\n            'buses', (select count(*) from public.buses as b where b.cooperativa_id = p_cooperativa_id),\r\n            'buses_sin_plantilla', coalesce((\r\n                select jsonb_agg(b.placa order by b.placa)\r\n                from public.buses as b\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and b.plantilla_id is null\r\n            ), '[]'::jsonb),\r\n            'frecuencias', (select count(*) from public.frecuencias as f where f.cooperativa_id = p_cooperativa_id),\r\n            'hojas_desde_hoy', (\r\n                select count(*)\r\n                from public.hojas_ruta as h\r\n                join public.frecuencias as f on f.id = h.frecuencia_id\r\n                where f.cooperativa_id = p_cooperativa_id\r\n                  and h.fecha >= v_hoy\r\n            ),\r\n            -- Cambio 12: «Personal» = al menos 1 oficinista activo y 1 usuario bus activo.\r\n            'oficinistas_activos', (\r\n                select count(*)\r\n                from public.cooperativas_usuarios as cu\r\n                join public.perfiles as p on p.id = cu.perfil_id\r\n                where cu.cooperativa_id = p_cooperativa_id\r\n                  and p.rol = 'oficinista'\r\n                  and p.estado = 'activo'\r\n            ),\r\n            'usuarios_bus_activos', (\r\n                select count(*)\r\n                from public.cooperativas_usuarios as cu\r\n                join public.perfiles as p on p.id = cu.perfil_id\r\n                where cu.cooperativa_id = p_cooperativa_id\r\n                  and p.rol = 'bus'\r\n                  and p.estado = 'activo'\r\n            )\r\n        ),\r\n\r\n        'hoy', jsonb_build_object(\r\n            'viajes', (\r\n                select count(*)\r\n                from public.viajes as v\r\n                join public.frecuencias as f on f.id = v.frecuencia_id\r\n                join public.buses as b on b.id = v.bus_id\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and v.fecha = v_hoy\r\n                  and f.activa\r\n            ),\r\n            'boletos_vendidos', (\r\n                select count(*)\r\n                from public.boletos as bo\r\n                join public.compras as co on co.id = bo.compra_id\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'aprobada'\r\n                  and bo.estado in ('emitido', 'abordado')\r\n                  and (coalesce(co.validado_en, co.creado_en) at time zone 'America/Guayaquil')::date = v_hoy\r\n            ),\r\n            'ingresos', coalesce((\r\n                select sum(bo.precio)\r\n                from public.boletos as bo\r\n                join public.compras as co on co.id = bo.compra_id\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'aprobada'\r\n                  and bo.estado in ('emitido', 'abordado')\r\n                  and (coalesce(co.validado_en, co.creado_en) at time zone 'America/Guayaquil')::date = v_hoy\r\n            ), 0),\r\n            'comprobantes_por_aprobar', (\r\n                select count(*)\r\n                from public.compras as co\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'pendiente_validacion'\r\n                  and co.comprador_id is distinct from auth.uid()\r\n            ),\r\n            'hoja_ruta_hasta', (\r\n                select max(v.fecha)\r\n                from public.viajes as v\r\n                join public.buses as b on b.id = v.bus_id\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and v.fecha >= v_hoy\r\n            )\r\n        ),\r\n\r\n        'avisos_hoja_ruta', coalesce((\r\n            select jsonb_agg(jsonb_build_object(\r\n                'nombre', g.nombre,\r\n                'aviso_hoja_ruta', g.aviso_hoja_ruta,\r\n                'aviso_hoja_ruta_en', g.aviso_hoja_ruta_en\r\n            ) order by g.nombre)\r\n            from public.grupos_bus as g\r\n            where g.cooperativa_id = p_cooperativa_id\r\n              and nullif(btrim(coalesce(g.aviso_hoja_ruta, '')), '') is not null\r\n        ), '[]'::jsonb)\r\n    );\r\nend;\r\n$function$;",
+    expected: "create or replace function public.resumen_panel_gerente(p_cooperativa_id uuid)\r\nreturns jsonb\r\nlanguage plpgsql\r\nstable\r\nsecurity definer\r\nset search_path to ''\r\nas $function$\r\ndeclare\r\n    v_hoy date := public.fecha_hoy_ecuador();\r\nbegin\r\n    if auth.uid() is null then\r\n        raise exception 'Inicia sesión.' using errcode = '42501';\r\n    end if;\r\n\r\n    if public.rol_actual() is distinct from 'cooperativa' or not public.es_de_mi_cooperativa(p_cooperativa_id) then\r\n        raise exception 'Solo el gerente de la cooperativa ve este resumen.' using errcode = '42501';\r\n    end if;\r\n\r\n    return jsonb_build_object(\r\n        'fecha', v_hoy,\r\n\r\n        'pasos', jsonb_build_object(\r\n            'grupos', (select count(*) from public.grupos_bus as g where g.cooperativa_id = p_cooperativa_id),\r\n            'plantillas', (select count(*) from public.plantillas_bus as pb where pb.cooperativa_id = p_cooperativa_id),\r\n            'buses', (select count(*) from public.buses as b where b.cooperativa_id = p_cooperativa_id),\r\n            'buses_sin_plantilla', coalesce((\r\n                select jsonb_agg(b.placa order by b.placa)\r\n                from public.buses as b\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and b.plantilla_id is null\r\n            ), '[]'::jsonb),\r\n            'frecuencias', (select count(*) from public.frecuencias as f where f.cooperativa_id = p_cooperativa_id),\r\n            'hojas_desde_hoy', (\r\n                select count(*)\r\n                from public.hojas_ruta as h\r\n                join public.frecuencias as f on f.id = h.frecuencia_id\r\n                where f.cooperativa_id = p_cooperativa_id\r\n                  and h.fecha >= v_hoy\r\n            )\r\n        ),\r\n\r\n        'hoy', jsonb_build_object(\r\n            'viajes', (\r\n                select count(*)\r\n                from public.viajes as v\r\n                join public.frecuencias as f on f.id = v.frecuencia_id\r\n                join public.buses as b on b.id = v.bus_id\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and v.fecha = v_hoy\r\n                  and f.activa\r\n            ),\r\n            'boletos_vendidos', (\r\n                select count(*)\r\n                from public.boletos as bo\r\n                join public.compras as co on co.id = bo.compra_id\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'aprobada'\r\n                  and bo.estado in ('emitido', 'abordado')\r\n                  and (coalesce(co.validado_en, co.creado_en) at time zone 'America/Guayaquil')::date = v_hoy\r\n            ),\r\n            'ingresos', coalesce((\r\n                select sum(bo.precio)\r\n                from public.boletos as bo\r\n                join public.compras as co on co.id = bo.compra_id\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'aprobada'\r\n                  and bo.estado in ('emitido', 'abordado')\r\n                  and (coalesce(co.validado_en, co.creado_en) at time zone 'America/Guayaquil')::date = v_hoy\r\n            ), 0),\r\n            'comprobantes_por_aprobar', (\r\n                select count(*)\r\n                from public.compras as co\r\n                where co.cooperativa_id = p_cooperativa_id\r\n                  and co.estado = 'pendiente_validacion'\r\n                  and co.comprador_id is distinct from auth.uid()\r\n            ),\r\n            'hoja_ruta_hasta', (\r\n                select max(v.fecha)\r\n                from public.viajes as v\r\n                join public.buses as b on b.id = v.bus_id\r\n                where b.cooperativa_id = p_cooperativa_id\r\n                  and v.fecha >= v_hoy\r\n            )\r\n        ),\r\n\r\n        'avisos_hoja_ruta', coalesce((\r\n            select jsonb_agg(jsonb_build_object(\r\n                'nombre', g.nombre,\r\n                'aviso_hoja_ruta', g.aviso_hoja_ruta,\r\n                'aviso_hoja_ruta_en', g.aviso_hoja_ruta_en\r\n            ) order by g.nombre)\r\n            from public.grupos_bus as g\r\n            where g.cooperativa_id = p_cooperativa_id\r\n              and nullif(btrim(coalesce(g.aviso_hoja_ruta, '')), '') is not null\r\n        ), '[]'::jsonb)\r\n    );\r\nend;\r\n$function$;",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\rotacion.test.cjs:116:1
+✖ tabla de la pantalla: frecuencias en orden, paradas y días sin generar (4.735ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      boletos: 2,
+      buses: [
+        {
+  +       boletos: 2,
+  +       hoja_ruta_id: 10,
+          id: 'b40',
+          numero_interno: '40',
+          placa: undefined,
+  +       posicion: null
+        }
+      ],
+      fecha: '2026-11-16',
+      hoja_ruta_id: 10
+    }
+  
+      at TestContext.<anonymous> (C:\Users\Katherine\Downloads\MoviPass\tests\rotacion.test.cjs:136:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { fecha: '2026-11-16', buses: [ [Object] ], hoja_ruta_id: 10, boletos: 2 },
+    expected: { fecha: '2026-11-16', buses: [ [Object] ], hoja_ruta_id: 10, boletos: 2 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

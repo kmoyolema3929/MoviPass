@@ -3,59 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="MoviPass: busca, reserva y compra tus pasajes de bus en Ecuador. Elige tu asiento y recibe tu boleto digital.">
+    <meta name="description" content="MoviPass: busca, reserva y compra tus boletos de bus en Ecuador. Elige tu asiento y recibe tu boleto digital.">
+    <link rel="icon" href="img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="img/movipass.png" type="image/png" sizes="256x256">
     <title>MoviPass | Tu viaje, sin complicaciones</title>
 
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Estilos personalizados -->
-    <link rel="stylesheet" href="css/styles.css">
-    <style>
-        /* Se usan las variables de styles.css (con respaldo) para que el color sea igual en todas las páginas */
-        .hero-section {
-            background: linear-gradient(135deg, var(--primary-color, #0d6efd) 0%, #0a58ca 100%);
-            color: white;
-            padding: 80px 0 100px;
-            border-radius: 0 0 50px 50px;
-        }
-        .feature-icon {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
-        }
-        .paso-numero {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: var(--primary-color, #0d6efd);
-            color: #fff;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: .75rem;
-        }
-    </style>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Estilos de MoviPass (cambio 1). La distribución de la portada (cambio 12)
+         está en la sección «Portada» de movipass.css. -->
+    <link rel="stylesheet" href="css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="mp-publica mp-portada d-flex flex-column min-vh-100">
 
-    <!-- Barra de navegación -->
-    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--primary-color, #0d6efd);">
+    <!-- Barra de navegación: logo a la izquierda; sesión a la derecha -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--mp-marca);">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="index.html">MoviPass</a>
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="index.html"><img src="img/movipass.svg" alt="" class="mp-logo-movipass" width="32" height="32">MoviPass</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                     aria-controls="navbarNav" aria-expanded="false" aria-label="Mostrar menú">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto align-items-lg-center">
-                    <li class="nav-item"><a class="nav-link active" aria-current="page" href="index.html">Inicio</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#como-funciona">Cómo funciona</a></li>
-                    <li class="nav-item"><a class="nav-link" href="pages/login.html">Iniciar sesión</a></li>
-                </ul>
-
                 <!-- Esta zona la rellena js/navSesion.js según haya sesión o no.
                      Por defecto (sin sesión) muestra Iniciar sesión y Registrarse. -->
-                <div id="navSesion" class="d-flex align-items-lg-center gap-2 ms-lg-3 mt-2 mt-lg-0">
+                <div id="navSesion" class="d-flex align-items-lg-center gap-2 ms-auto mt-2 mt-lg-0">
                     <a class="btn btn-outline-light" href="pages/login.html">Iniciar sesión</a>
                     <a class="btn btn-light text-primary fw-bold" href="pages/registro.html">Registrarse</a>
                 </div>
@@ -63,122 +36,251 @@
         </div>
     </nav>
 
-    <main class="flex-grow-1">
+    <main class="flex-grow-1 pb-5">
 
-        <!-- Hero -->
-        <header class="hero-section text-center">
-            <div class="container">
-                <h1 class="display-4 fw-bold mb-3">Viaja por Ecuador sin complicaciones</h1>
-                <p class="lead mb-4">Reserva y compra tus pasajes de bus. Elige tu asiento y recibe tu boleto digital.</p>
-                <div id="ctaHero" class="d-flex flex-column flex-sm-row justify-content-center gap-3">
-                    <a href="pages/registro.html" class="btn btn-warning btn-lg px-5 fw-bold text-dark">Crear cuenta</a>
-                    <a href="pages/login.html" class="btn btn-outline-light btn-lg px-5">Iniciar sesión</a>
-                </div>
-            </div>
-        </header>
+        <!-- Encabezado compacto -->
+        <div class="container mt-3 mt-lg-4">
+            <header class="mp-portada__encabezado">
+                <p class="mp-portada__marca mb-1">MoviPass</p>
+                <h1 class="mp-portada__titulo mb-1">Buscar viajes</h1>
+                <p class="mp-portada__subtitulo mb-0">Encuentra tu viaje por Ecuador sin crear una cuenta. Solo te pedimos iniciar sesión al reservar.</p>
+                <div id="ctaHero" class="d-none"></div>
+            </header>
+        </div>
 
-        <!-- Características -->
-        <section class="container my-5 py-4">
-            <div class="row text-center g-4">
-                <div class="col-md-4">
-                    <div class="feature-icon" aria-hidden="true">🔍</div>
-                    <h2 class="h4">Horarios claros</h2>
-                    <p class="text-muted">Compara los horarios de todas las cooperativas por origen, destino y fecha.</p>
-                </div>
-                <div class="col-md-4">
-                    <div class="feature-icon" aria-hidden="true">💳</div>
-                    <h2 class="h4">Paga como prefieras</h2>
-                    <p class="text-muted">Transferencia o depósito subiendo tu comprobante, o en efectivo en la oficina de la cooperativa.</p>
-                </div>
-                <div class="col-md-4">
-                    <div class="feature-icon" aria-hidden="true">📱</div>
-                    <h2 class="h4">Boleto digital</h2>
-                    <p class="text-muted">Recibe tu boleto con código QR y muéstralo al chofer el día del viaje.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Cómo funciona (pasos de la compra) -->
-        <section id="como-funciona" class="bg-light py-5">
-            <div class="container text-center">
-                <h2 class="mb-4">¿Cómo funciona?</h2>
-                <div class="row g-4">
-                    <div class="col-6 col-md-3">
-                        <div class="paso-numero">1</div>
-                        <h3 class="h6">Crea tu cuenta y busca</h3>
-                        <p class="small text-muted">Regístrate e indica origen, destino y fecha.</p>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="paso-numero">2</div>
-                        <h3 class="h6">Elige tus asientos</h3>
-                        <p class="small text-muted">Selecciona tu puesto en el bus.</p>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="paso-numero">3</div>
-                        <h3 class="h6">Realiza el pago</h3>
-                        <p class="small text-muted">Sube tu comprobante; un oficinista lo valida.</p>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="paso-numero">4</div>
-                        <h3 class="h6">Viaja con tu boleto</h3>
-                        <p class="small text-muted">Preséntalo al subir al bus.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Para cada tipo de usuario -->
-        <section class="container my-5 py-4">
-            <h2 class="text-center mb-4">Una plataforma para cada rol</h2>
+        <!-- buscador:inicio — mismo HTML en index.html y en pages/cliente/buscar.html (js/buscador.js) -->
+        <div class="container mt-3 mt-lg-4">
             <div class="row g-4">
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h3 class="h5 card-title">Cliente</h3>
-                            <p class="card-text small text-muted">Busca viajes, selecciona asientos y compra tus boletos.</p>
+
+                <!-- Columna izquierda: filtros (en el teléfono, en el panel «Filtros»; los viajes salen primero) -->
+                <aside id="buscar" class="col-12 col-lg-3 mp-portada__col-filtros" aria-label="Buscador de viajes">
+
+                    <!-- Solo en el teléfono: botón «Filtros» y resumen de lo elegido -->
+                    <div class="mp-filtros-movil d-lg-none">
+                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="offcanvas"
+                                data-bs-target="#panelFiltros" aria-controls="panelFiltros">
+                            <i class="bi bi-funnel me-1" aria-hidden="true"></i>Filtros
+                        </button>
+                        <p id="resumen-filtros" class="mp-filtros-movil__resumen mb-0" aria-live="polite">Todos los viajes</p>
+                    </div>
+
+                    <div id="panelFiltros" class="offcanvas-lg offcanvas-start mp-filtros" tabindex="-1"
+                         aria-labelledby="tituloFiltrosMovil">
+                        <div class="offcanvas-header border-bottom">
+                            <h2 id="tituloFiltrosMovil" class="offcanvas-title h5 fw-bold mb-0">
+                                <i class="bi bi-sliders me-2" aria-hidden="true"></i>Filtros
+                            </h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#panelFiltros"
+                                    aria-label="Cerrar filtros"></button>
+                        </div>
+                        <div class="offcanvas-body">
+                            <!-- Cambio 12: filtro simple. Nada es obligatorio: sin origen o destino se ven los
+                                 próximos viajes; con los dos, la ruta. «Buscar» siempre visible al final. -->
+                            <form id="form-busqueda" class="card mp-filtros__tarjeta w-100" novalidate aria-labelledby="tituloBuscar">
+                                <div class="mp-filtros__campos">
+                                    <h2 id="tituloBuscar" class="h6 fw-bold mb-0 d-none d-lg-block">
+                                        <i class="bi bi-sliders me-2" aria-hidden="true"></i>Filtros
+                                    </h2>
+                                    <div id="errores-busqueda" class="alert alert-danger small py-2 mb-0" role="alert" tabindex="-1" hidden></div>
+
+                                    <!-- 1. Origen y destino: lista con buscador (combobox, js/comboCiudad.js) con
+                                         las ciudades con viajes, agrupadas por provincia. El <select> oculto guarda
+                                         el cantón elegido (lo llena js/busqueda.js). -->
+                                    <div class="mp-filtros__ruta">
+                                        <div class="mp-combo">
+                                            <span id="origen-etiqueta" class="mp-etiqueta">Origen</span>
+                                            <select id="origen" class="visually-hidden" tabindex="-1" aria-hidden="true">
+                                                <option value="" selected>Cualquier ciudad</option>
+                                            </select>
+                                            <button id="origen-boton" type="button" class="form-select form-select-sm mp-combo__boton"
+                                                    aria-haspopup="listbox" aria-expanded="false" aria-controls="origen-panel"
+                                                    aria-labelledby="origen-etiqueta origen-boton" aria-describedby="origen-error origen-nota">Cualquier ciudad</button>
+                                            <div id="origen-panel" class="mp-combo__panel" hidden>
+                                                <input id="origen-buscar" type="text" class="form-control form-control-sm mp-combo__buscar"
+                                                       role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="origen-lista"
+                                                       aria-label="Buscar la ciudad de origen" placeholder="Escribe para buscar…"
+                                                       autocomplete="off" autocapitalize="off" spellcheck="false">
+                                                <div id="origen-lista" class="mp-combo__lista" role="listbox" aria-label="Ciudades de origen"></div>
+                                                <p id="origen-vacio" class="mp-combo__vacio" role="status" hidden>No hay viajes desde esa ciudad</p>
+                                            </div>
+                                            <div id="origen-error" class="small text-danger mt-1" aria-live="polite"></div>
+                                            <p id="origen-nota" class="mp-filtros__nota mb-0" aria-live="polite" hidden></p>
+                                        </div>
+                                        <button id="intercambiar-ciudades" type="button" class="btn btn-sm mp-filtros__intercambiar"
+                                                title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino">
+                                            <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
+                                        </button>
+                                        <div class="mp-combo">
+                                            <span id="destino-etiqueta" class="mp-etiqueta">Destino</span>
+                                            <select id="destino" class="visually-hidden" tabindex="-1" aria-hidden="true">
+                                                <option value="" selected>Cualquier ciudad</option>
+                                            </select>
+                                            <button id="destino-boton" type="button" class="form-select form-select-sm mp-combo__boton"
+                                                    aria-haspopup="listbox" aria-expanded="false" aria-controls="destino-panel"
+                                                    aria-labelledby="destino-etiqueta destino-boton" aria-describedby="destino-error destino-nota">Cualquier ciudad</button>
+                                            <div id="destino-panel" class="mp-combo__panel" hidden>
+                                                <input id="destino-buscar" type="text" class="form-control form-control-sm mp-combo__buscar"
+                                                       role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="destino-lista"
+                                                       aria-label="Buscar la ciudad de destino" placeholder="Escribe para buscar…"
+                                                       autocomplete="off" autocapitalize="off" spellcheck="false">
+                                                <div id="destino-lista" class="mp-combo__lista" role="listbox" aria-label="Ciudades de destino"></div>
+                                                <p id="destino-vacio" class="mp-combo__vacio" role="status" hidden>No hay viajes hacia esa ciudad</p>
+                                            </div>
+                                            <div id="destino-error" class="small text-danger mt-1" aria-live="polite"></div>
+                                            <p id="destino-nota" class="mp-filtros__nota mb-0" aria-live="polite" hidden></p>
+                                        </div>
+                                        <p id="aviso-ruta" class="mp-filtros__nota mb-0" hidden>
+                                            Elige origen y destino para buscar una ruta. Mientras, ves todos los próximos viajes.
+                                        </p>
+                                    </div>
+
+                                    <!-- 2. Cuándo (se aplica al tocarlo) -->
+                                    <div>
+                                        <p id="etiqueta-cuando" class="mp-etiqueta">Cuándo</p>
+                                        <input id="cuando" type="hidden" value="todos">
+                                        <div id="filtros-cuando" class="mp-filtros__cuando" role="group" aria-labelledby="etiqueta-cuando">
+                                            <button type="button" class="btn btn-sm btn-primary" data-cuando="todos" aria-pressed="true">Todos</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-cuando="hoy" aria-pressed="false">Hoy</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-cuando="manana" aria-pressed="false">Mañana</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-cuando="semana" aria-pressed="false">Esta semana</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary mp-filtros__elegir-fecha" data-cuando="fecha" aria-pressed="false">
+                                                <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>Elegir fecha
+                                            </button>
+                                        </div>
+                                        <div id="zona-fecha" class="mt-2" hidden>
+                                            <label for="fecha" class="visually-hidden">Fecha del viaje</label>
+                                            <input id="fecha" type="date" class="form-control form-control-sm" aria-describedby="fecha-error">
+                                        </div>
+                                        <div id="fecha-error" class="small text-danger mt-1" aria-live="polite"></div>
+                                    </div>
+
+                                    <!-- Horario de salida (opcional; se combina con Cuándo y se aplica al tocarlo) -->
+                                    <div>
+                                        <p id="etiqueta-horario" class="mp-etiqueta">Horario de salida</p>
+                                        <input id="horario" type="hidden" value="">
+                                        <div id="filtros-horario" class="mp-filtros__cuando" role="group" aria-labelledby="etiqueta-horario">
+                                            <button type="button" class="btn btn-sm btn-primary" data-horario="" aria-pressed="true">Cualquiera</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-horario="madrugada" aria-pressed="false" title="De 00:00 a 05:59">Madrugada</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-horario="manana" aria-pressed="false" title="De 06:00 a 11:59">Por la mañana</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-horario="tarde" aria-pressed="false" title="De 12:00 a 17:59">Por la tarde</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-horario="noche" aria-pressed="false" title="De 18:00 a 23:59">Por la noche</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. Asientos: de 1 a 10 -->
+                                    <div>
+                                        <label for="asientos" class="mp-etiqueta">Asientos</label>
+                                        <div class="input-group input-group-sm mp-filtros__asientos">
+                                            <button id="menos-asientos" type="button" class="btn btn-outline-secondary" aria-label="Un asiento menos" aria-controls="asientos">
+                                                <i class="bi bi-dash-lg" aria-hidden="true"></i>
+                                            </button>
+                                            <input id="asientos" type="number" class="form-control text-center" min="1" max="10" step="1" value="1"
+                                                   inputmode="numeric" aria-describedby="asientos-error">
+                                            <button id="mas-asientos" type="button" class="btn btn-outline-secondary" aria-label="Un asiento más" aria-controls="asientos">
+                                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <div id="asientos-error" class="small text-danger mt-1" aria-live="polite"></div>
+                                    </div>
+
+                                    <!-- 4. Más filtros (plegado): Tipo de viaje y Cooperativa (se aplican al cambiarlos) -->
+                                    <div class="mp-filtros__mas">
+                                        <button id="boton-mas-filtros" type="button" class="btn btn-sm mp-filtros__mas-boton collapsed"
+                                                data-bs-toggle="collapse" data-bs-target="#mas-filtros" aria-expanded="false" aria-controls="mas-filtros">
+                                            <span id="texto-mas-filtros">Más filtros</span>
+                                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                                        </button>
+                                        <div id="mas-filtros" class="collapse">
+                                            <div class="d-flex flex-column gap-2 pt-2">
+                                                <div>
+                                                    <label for="tipo-viaje" class="mp-etiqueta">Tipo de viaje</label>
+                                                    <select id="tipo-viaje" class="form-select form-select-sm">
+                                                        <option value="" selected>Todos</option>
+                                                        <option value="directo">Directo</option>
+                                                        <option value="paradas">Con paradas</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label for="filtro-cooperativa" class="mp-etiqueta">Cooperativa</label>
+                                                    <select id="filtro-cooperativa" class="form-select form-select-sm">
+                                                        <option value="">Todas las cooperativas</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 5. Buscar (siempre visible al final) y «Limpiar» -->
+                                <div class="mp-filtros__acciones">
+                                    <button id="buscar-viajes" type="submit" class="btn btn-primary">
+                                        <i class="bi bi-search me-2" aria-hidden="true"></i>Buscar
+                                    </button>
+                                    <button id="limpiar-busqueda" type="button" class="btn btn-link btn-sm mp-filtros__limpiar">Limpiar</button>
+                                </div>
+                            </form>
                         </div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h3 class="h5 card-title">Cooperativa</h3>
-                            <p class="card-text small text-muted">Gestiona buses, frecuencias, paradas y hojas de ruta.</p>
+                </aside>
+
+                <!-- Columna derecha: viajes (los destacados salen dentro de la lista, cambio 12) -->
+                <div class="col-12 col-lg-9 mp-portada__col-lista d-flex flex-column gap-4">
+
+                    <!-- Cambio 12: viajes disponibles sin buscar. Lo llena js/proximosViajes.js;
+                         al buscar una ruta, los resultados ocupan su lugar. -->
+                    <section id="proximos-viajes" class="card mp-panel-viajes" aria-labelledby="titulo-proximos">
+                        <div class="mp-panel-viajes__cabecera">
+                            <h2 id="titulo-proximos" class="h5 fw-bold mb-0" tabindex="-1">
+                                <i class="bi bi-bus-front me-2 text-primary" aria-hidden="true"></i>Viajes disponibles
+                            </h2>
+                            <span id="contador-proximos" class="mp-contador-viajes"></span>
                         </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h3 class="h5 card-title">Oficinista</h3>
-                            <p class="card-text small text-muted">Vende boletos en oficina y valida los comprobantes de pago.</p>
+                        <div class="card-body">
+                            <p id="estado-proximos" role="status" aria-live="polite" class="mp-estado text-muted fw-semibold">Cargando viajes…</p>
+                            <div id="tarjetas-proximos" class="row g-2 mp-lista-viajes"></div>
+                            <div class="mp-spinner-viajes" aria-hidden="true"><span class="spinner-border text-primary"></span></div>
+                            <!-- Paginación numerada (js/paginacion.js); sin varias páginas no se muestra. -->
+                            <div id="paginacion-proximos" class="mp-paginacion" hidden></div>
                         </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center">
-                            <h3 class="h5 card-title">Administrador</h3>
-                            <p class="card-text small text-muted">Administra las cooperativas y los usuarios del sistema.</p>
+                    </section>
+
+                    <!-- Resultados de la búsqueda -->
+                    <section id="resultados-busqueda" class="card mp-panel-viajes" aria-labelledby="titulo-resultados" hidden>
+                        <div class="mp-panel-viajes__cabecera">
+                            <h2 class="h5 fw-bold mb-0" tabindex="-1">
+                                <i class="bi bi-bus-front me-2 text-primary" aria-hidden="true"></i><span id="titulo-resultados">Viajes disponibles</span>
+                            </h2>
+                            <span id="contador-resultados" class="mp-contador-viajes"></span>
                         </div>
-                    </div>
+                        <div class="card-body">
+                            <button id="ver-todos-viajes" type="button" class="btn btn-link px-0 mb-2" hidden>
+                                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Ver todos los viajes
+                            </button>
+                            <p id="estado-resultados" role="status" aria-live="polite" class="mp-estado text-muted fw-semibold"></p>
+                            <div id="tarjetas-viajes" class="row g-2 mp-lista-viajes"></div>
+                            <div class="mp-spinner-viajes" aria-hidden="true"><span class="spinner-border text-primary"></span></div>
+                            <div id="paginacion-resultados" class="mp-paginacion" hidden></div>
+                        </div>
+                    </section>
                 </div>
             </div>
-        </section>
+        </div>
+        <!-- buscador:fin -->
 
     </main>
 
     <!-- Pie de página -->
-    <footer class="bg-dark text-white text-center py-4">
-        <div class="container">
-            <p class="mb-0">&copy; 2026 MoviPass. Todos los derechos reservados.</p>
-        </div>
-    </footer>
+    <!-- Pie común (js/pie.js) -->
+    <footer class="mp-pie mt-auto" data-mp-pie><div class="container"><p class="mb-0">© 2026 MoviPass</p></div></footer>
+    <script type="module" src="js/pie.js"></script>
 
-    <!-- Bootstrap 5 JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Bootstrap 5 JS (panel de filtros en el teléfono) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Muestra "Hola, nombre / Cerrar sesión" si hay una sesión activa -->
+    <!-- Muestra "Hola, nombre / Mi panel / Cerrar sesión" si hay una sesión activa -->
     <script type="module" src="js/navSesion.js"></script>
+    <!-- Búsqueda de viajes: la misma de «Buscar viajes» del cliente (formulario,
+         «Viajes disponibles», resultados, destacados y páginas) -->
+    <script type="module" src="js/buscador.js"></script>
 </body>
 </html>

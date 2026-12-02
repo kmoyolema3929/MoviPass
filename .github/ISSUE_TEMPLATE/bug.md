@@ -8,7 +8,7 @@ labels: bug
 ## Descripción del error
 
 ## Módulo afectado
-Base técnica / Autenticación / Cooperativas y buses / Frecuencias y rutas / Búsqueda / Compra y pago / Oficinista y configuración / Otro
+Base técnica / Autenticación / Cooperativas y buses / Frecuencias y hoja de ruta / Búsqueda / Compra y pago / Oficinista y configuración / Otro
 
 ## Pasos para reproducirlo
 1.

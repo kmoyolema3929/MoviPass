@@ -2,33 +2,39 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <!-- Oculta la página hasta que guardas.js compruebe la sesión -->
+    <script src="../../js/ocultarPagina.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../../img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="../../img/movipass.png" type="image/png" sizes="256x256">
     <title>Historial de ventas - MoviPass</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../../css/styles.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="index.html">MoviPass - Oficinista</a>
-            <div class="d-flex gap-2">
-                <a href="index.html" class="btn btn-outline-light btn-sm">&larr; Volver al panel</a>
-                <button id="btnCerrarSesion" type="button" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
-            </div>
-        </div>
-    </nav>
 
     <main class="container my-4 my-md-5 flex-grow-1">
-        <h1 class="h3 mb-1">Historial de ventas y pagos</h1>
-        <p class="text-muted">Ventas de ventanilla y compras de clientes de tu cooperativa.</p>
+        <h1 class="h3 mb-1">Historial de ventas</h1>
+        <!-- Cambio 12 (corrección 4): todas las ventas de la cooperativa, por canal -->
+        <p class="text-muted">Todas las ventas de tu cooperativa: en ventanilla, en la aplicación (pagos que aprobaste en «Validar pagos») y en ruta.</p>
 
         <div id="alertContainer" role="alert" aria-live="polite"></div>
 
-        <div class="card shadow-sm mb-3">
+        <form id="formFiltros" class="card shadow-sm mb-3 no-imprimir" novalidate>
             <div class="card-body">
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-3">
-                        <label for="filtroEstado" class="form-label">Estado</label>
+                    <div class="col-6 col-lg-2">
+                        <label for="filtroCanal" class="form-label">Canal (opcional)</label>
+                        <select id="filtroCanal" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="OFICINA">Ventanilla</option>
+                            <option value="APP">Aplicación</option>
+                            <option value="EN_RUTA">En ruta</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <label for="filtroEstado" class="form-label">Estado (opcional)</label>
                         <select id="filtroEstado" class="form-select">
                             <option value="">Todos</option>
                             <option value="aprobada">Aprobada</option>
@@ -38,55 +44,41 @@
                             <option value="vencida">Vencida</option>
                         </select>
                     </div>
-                    <div class="col-md-3">
-                        <label for="filtroDesde" class="form-label">Desde</label>
+                    <div class="col-6 col-lg-2">
+                        <label for="filtroDesde" class="form-label">Desde (opcional)</label>
                         <input type="date" id="filtroDesde" class="form-control">
                     </div>
-                    <div class="col-md-3">
-                        <label for="filtroHasta" class="form-label">Hasta</label>
-                        <input type="date" id="filtroHasta" class="form-control">
+                    <div class="col-6 col-lg-2">
+                        <label for="filtroHasta" class="form-label">Hasta (opcional)</label>
+                        <input type="date" id="filtroHasta" class="form-control" aria-describedby="errorFiltroHasta">
+                        <div class="invalid-feedback" id="errorFiltroHasta"></div>
                     </div>
-                    <div class="col-md-3 d-grid">
-                        <button id="btnBuscar" type="button" class="btn btn-primary">Buscar</button>
+                    <div class="col-12 col-lg-3 d-flex gap-2">
+                        <button id="btnBuscar" type="submit" class="btn btn-primary flex-grow-1">Buscar</button>
+                        <button id="btnHoy" type="button" class="btn btn-outline-primary">Hoy</button>
                     </div>
                 </div>
+                <p class="form-text mb-0 mt-2">La fecha es la de la venta: cuando se aprobó el pago, se vendió en ventanilla o se cobró en ruta.</p>
             </div>
-        </div>
+        </form>
 
-        <div class="card shadow-sm">
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Viaje</th>
-                                <th>Método</th>
-                                <th>Estado</th>
-                                <th class="text-end">Total</th>
-                                <th class="text-center">Boletos</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tablaHistorial">
-                            <tr><td colspan="6" class="text-center py-3 text-muted">Cargando...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+        <!-- Resumen de lo aprobado por canal (con los filtros) -->
+        <div id="resumenCanales" class="mp-historial__resumen mb-3 no-imprimir" aria-live="polite"></div>
+
+        <section aria-labelledby="tituloLista" class="no-imprimir">
+            <h2 id="tituloLista" class="visually-hidden">Ventas</h2>
+            <div id="listaVentas" class="mp-historial__lista">
+                <p class="text-muted">Cargando...</p>
             </div>
-            <div class="card-footer bg-white d-flex justify-content-between flex-wrap gap-2">
-                <span class="text-muted small" id="resumenLista"></span>
-                <strong id="totalAprobado"></strong>
-            </div>
-        </div>
+            <p class="text-muted small mt-2" id="resumenLista"></p>
+        </section>
+
+        <!-- Boletos para imprimir (solo se ven al imprimir) -->
+        <section id="zonaImpresion" class="zona-impresion mp-solo-impresion d-none" aria-hidden="true"></section>
     </main>
 
-    <footer class="bg-secondary text-white text-center py-3 mt-auto">
-        <div class="container">
-            <p class="mb-0">&copy; 2026 MoviPass. Todos los derechos reservados.</p>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script type="module" src="historial.js"></script>
 </body>
 </html>

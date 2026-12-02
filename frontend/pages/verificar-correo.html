@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="../img/movipass.png" type="image/png" sizes="256x256">
+    <title>Verificar correo - MoviPass</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="mp-publica mp-cuenta-fondo d-flex flex-column min-vh-100">
+
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--primary-color);">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="../index.html"><img src="../img/movipass.svg" alt="" class="mp-logo-movipass" width="32" height="32">MoviPass</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Mostrar menú">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="../index.html">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="login.html">Iniciar sesión</a></li>
+                    <li class="nav-item"><a class="nav-link" href="registro.html">Registrarse</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow-1 d-flex align-items-start align-items-md-center justify-content-center py-4 py-md-5 px-2 px-sm-3">
+        <div class="card mp-cuenta mp-cuenta--angosta">
+
+            <!-- Encabezado con los 3 pasos (el mismo de registro.html, con el paso 2 activo) -->
+            <header class="mp-cuenta__encabezado">
+                <p class="mp-cuenta__marca"><i class="bi bi-bus-front-fill" aria-hidden="true"></i> MoviPass</p>
+                <h1 class="mp-cuenta__titulo" id="tituloVerificar">Verifica tu correo</h1>
+                <p class="mp-cuenta__subtitulo" id="subtituloVerificar">Un último paso para activar tu cuenta.</p>
+                <ol class="mp-pasos-cuenta" aria-label="Pasos para crear tu cuenta">
+                    <li class="mp-pasos-cuenta__paso is-hecho">
+                        <span class="mp-pasos-cuenta__numero" aria-hidden="true">✓</span>
+                        <span class="mp-pasos-cuenta__texto">Tus datos<span class="visually-hidden mp-pasos-cuenta__estado"> (completado)</span></span>
+                    </li>
+                    <li class="mp-pasos-cuenta__paso is-actual" aria-current="step">
+                        <span class="mp-pasos-cuenta__numero" aria-hidden="true">2</span>
+                        <span class="mp-pasos-cuenta__texto">Verificar correo<span class="visually-hidden mp-pasos-cuenta__estado"> (paso actual)</span></span>
+                    </li>
+                    <li class="mp-pasos-cuenta__paso">
+                        <span class="mp-pasos-cuenta__numero" aria-hidden="true">3</span>
+                        <span class="mp-pasos-cuenta__texto">Listo<span class="visually-hidden mp-pasos-cuenta__estado"></span></span>
+                    </li>
+                </ol>
+            </header>
+
+            <div class="card-body mp-cuenta__cuerpo">
+                <form id="formVerificar" novalidate>
+                    <div class="text-center mb-3">
+                        <span class="mp-cuenta__escudo" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+                        <p class="mb-0" id="textoIntro">
+                            Enviamos un código de 6 dígitos a <strong id="correoMostrado">tu correo</strong>.
+                        </p>
+                        <button type="button" class="btn btn-link btn-sm p-0" id="btnCambiarCorreo" hidden>Cambiar correo</button>
+                    </div>
+
+                    <div id="alertContainer" class="mb-3" role="alert" aria-live="polite"></div>
+                    <p class="small text-muted mb-2">* Campo obligatorio</p>
+
+                    <!-- Correo: oculto si ya se conoce («Cambiar correo» lo muestra) -->
+                    <div class="mb-3" id="grupoCorreo">
+                        <label for="correoInput" class="mp-etiqueta">Correo electrónico *</label>
+                        <div class="mp-campo">
+                            <i class="bi bi-envelope mp-campo__icono" aria-hidden="true"></i>
+                            <input type="email" class="form-control" id="correoInput" data-campo="correo"
+                                   autocomplete="email" maxlength="254" required aria-describedby="error-correo">
+                        </div>
+                        <div class="invalid-feedback" id="error-correo" data-error="correo" aria-live="polite"></div>
+                    </div>
+
+                    <!-- Código: una casilla por dígito (js/verificarCorreo.js). El código
+                         armado va en #codigoInput, que es el que se envía. -->
+                    <fieldset class="mb-3">
+                        <legend class="mp-etiqueta text-center w-100">Código de verificación *</legend>
+                        <div class="mp-codigo" id="casillasCodigo"></div>
+                        <input type="hidden" id="codigoInput" data-campo="codigo">
+                        <div class="mp-codigo__error" id="error-codigo" data-error="codigo" aria-live="assertive"></div>
+                    </fieldset>
+
+                    <div class="alert alert-warning d-flex gap-2 align-items-start small py-2" role="note">
+                        <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+                        <span>¿No llegó el correo? Revisa tu carpeta de spam o correo no deseado.</span>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" id="btnVerificar" class="btn btn-primary btn-lg" disabled>
+                            Verificar código
+                        </button>
+                    </div>
+
+                    <div class="text-center mt-2">
+                        <button type="button" id="btnReenviar" class="btn btn-link">Reenviar código</button>
+                    </div>
+                </form>
+
+                <!-- Éxito -->
+                <div class="mp-cuenta__exito" id="exitoVerificar" role="status" aria-live="polite" hidden>
+                    <span class="mp-cuenta__exito-icono" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                    <h2 class="h4 fw-bold mb-1" tabindex="-1" id="tituloExito">¡Tu cuenta está lista!</h2>
+                    <p class="text-muted mb-0" id="textoExito">Te llevamos a tu viaje…</p>
+                </div>
+            </div>
+
+            <div class="mp-cuenta__pie">
+                <a href="login.html">&larr; Volver a iniciar sesión</a>
+            </div>
+        </div>
+    </main>
+
+    <!-- Pie común (js/pie.js) -->
+    <footer class="mp-pie mt-auto" data-mp-pie><div class="container"><p class="mb-0">© 2026 MoviPass</p></div></footer>
+    <script type="module" src="../js/pie.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="../js/verificarCorreo.js"></script>
+</body>
+</html>

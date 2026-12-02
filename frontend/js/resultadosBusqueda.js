@@ -1,131 +1,145 @@
+// frontend/js/resultadosBusqueda.js
+// Resultados del buscador (cambio 1, parte B): una tarjeta por viaje
+// (tarjetaViaje.js: logo y colores de la cooperativa, ruta, hora, precio,
+// asientos libres y «Ver más»). Cambio 12 (filtro simple): «Cooperativa» y
+// «Tipo de viaje» de «Más filtros» se aplican sobre los resultados (las
+// mismas listas que usa proximosViajes.js cuando no hay ruta) y «Esta semana»
+// deja solo hasta el domingo. Todo con createElement y textContent (sin innerHTML).
+// Cambio 12: paginación numerada (paginacion.js), 10 por página. buscar_viajes()
+// trae todos los viajes de esa ruta y fecha (suelen ser pocos): se paginan en
+// la pantalla. Una búsqueda nueva o un filtro nuevo vuelven a la página 1.
+// Cambio 12: cada frecuencia destacada que cumple los filtros sale una vez
+// como destacada (su próximo viaje, con «⭐ Destacado»), hasta 3 al inicio de
+// cada página, intercalados por cooperativa y rotando cada día
+// (ordenarConDestacados). Los demás viajes, sin etiqueta. Cada viaje una vez.
+
+import { crearListaPorFecha } from './tarjetaViaje.js';
+import { fechaEcuador, filtrarViajes, opcionesFiltro, ordenarConDestacados, textoContador, textoEstado } from './filtrosBusqueda.js';
+import { VIAJES_POR_PAGINA, elementosPagina, irAlTitulo, pintarPaginacion } from './paginacion.js';
+
 const formulario = document.getElementById('form-busqueda');
 const seccion = document.getElementById('resultados-busqueda');
+const titulo = document.getElementById('titulo-resultados');
 const estado = document.getElementById('estado-resultados');
 const tarjetas = document.getElementById('tarjetas-viajes');
-const filtros = document.getElementById('filtros-resultados');
-const cooperativa = document.getElementById('filtro-cooperativa');
-const tipoBus = document.getElementById('filtro-tipo-bus');
+const paginacion = document.getElementById('paginacion-resultados');
+// Cambio 12: la «Cooperativa» de «Más filtros» (la misma de «Viajes disponibles»).
+const filtroCooperativa = document.getElementById('filtro-cooperativa');
+// Cambio 12: «Tipo de viaje» (del formulario: vale para estos resultados y para «Viajes disponibles»).
+const filtroTipo = document.getElementById('tipo-viaje');
+// Contador de la cabecera (cambio 12; portada y cliente/buscar.html).
+const contador = document.getElementById('contador-resultados');
 let viajesEncontrados = [];
+let pagina = 1;
+// ¿La búsqueda tenía fecha? Sin fecha (cambio 12) son los próximos viajes desde hoy.
+let conFecha = true;
+// Cambio 12: «Esta semana» (hasta el domingo); '' = sin límite.
+let hasta = '';
+// Cooperativa elegida antes de llegar los resultados (se conserva si está en ellos).
+let cooperativaDeseada = '';
 
-function llenarSelector(selector, opciones, titulo) {
-    const todas = crearElemento('option', '', titulo);
-    todas.value = '';
-    const elementos = [...opciones].sort((a, b) => a[1].localeCompare(b[1], 'es'))
-        .map(([valor, nombre]) => {
-            const opcion = crearElemento('option', '', nombre);
-            opcion.value = valor;
-            return opcion;
-        });
-    selector.replaceChildren(todas, ...elementos);
-    selector.value = '';
+function ponerContador(texto) {
+    if (contador) contador.textContent = texto;
+}
+
+function ocultarPaginacion() {
+    if (!paginacion) return;
+    paginacion.replaceChildren();
+    paginacion.hidden = true;
+}
+
+function crearOpcion(texto, valor) {
+    const opcion = document.createElement('option');
+    opcion.textContent = texto;
+    opcion.value = valor;
+    return opcion;
+}
+
+/* ---------- Filtros ---------- */
+
+function llenarSelector(selector, opciones, titulo, valor = '') {
+    if (!selector) return;
+    selector.replaceChildren(crearOpcion(titulo, ''), ...opciones.map(([v, nombre]) => crearOpcion(nombre, v)));
+    selector.value = opciones.some(([v]) => v === valor) ? valor : '';
+    if (selector.value && selector.dataset) delete selector.dataset.elegida;
 }
 
 function reiniciarFiltros() {
     viajesEncontrados = [];
-    llenarSelector(cooperativa, new Map(), 'Todas las cooperativas');
-    llenarSelector(tipoBus, new Map(), 'Todos los tipos de bus');
-    filtros.hidden = true;
+    pagina = 1;
 }
 
+/** Dibuja la página actual de los viajes que cumplen los filtros. */
 function mostrarFiltrados() {
-    const visibles = viajesEncontrados.filter(viaje =>
-        (!cooperativa.value || viaje.cooperativaId === cooperativa.value) &&
-        (!tipoBus.value || viaje.tipoBusNombre === tipoBus.value)
-    );
-    tarjetas.replaceChildren(...visibles.map(crearTarjeta));
-    estado.textContent = viajesEncontrados.length === 0
-        ? 'No se encontraron viajes para el origen, destino y fecha seleccionados.'
-        : visibles.length === 0
-            ? 'No hay viajes que coincidan con los filtros seleccionados.'
-            : `${visibles.length} ${visibles.length === 1 ? 'viaje encontrado' : 'viajes encontrados'}.`;
+    // Primero se filtra y después se arman las páginas con sus destacados:
+    // un destacado que no cumple los filtros no sale.
+    const visibles = ordenarConDestacados(filtrarViajes(viajesEncontrados, {
+        cooperativa: filtroCooperativa?.value ?? '',
+        tipo: filtroTipo?.value ?? '',
+        hasta
+    }), { hoy: fechaEcuador(), porPagina: VIAJES_POR_PAGINA });
+    tarjetas.replaceChildren(...crearListaPorFecha(elementosPagina(visibles, pagina)));
+    estado.textContent = textoEstado(viajesEncontrados.length, visibles.length, { conFecha, semana: Boolean(hasta) });
+    ponerContador(viajesEncontrados.length ? textoContador(visibles.length) : '');
+    pintarPaginacion(paginacion, {
+        pagina,
+        total: visibles.length,
+        alCambiar: (destino) => {
+            pagina = destino;
+            mostrarFiltrados();
+            // El título del panel (en la portada es un <span> dentro del <h2>).
+            irAlTitulo(titulo?.closest?.('h2') ?? titulo);
+        }
+    });
 }
 
-cooperativa.addEventListener('change', mostrarFiltrados);
-tipoBus.addEventListener('change', mostrarFiltrados);
+// Cambiar un filtro vuelve a la página 1 (solo con los resultados a la vista).
+const alFiltrar = () => {
+    if (seccion.hidden) return;
+    pagina = 1;
+    mostrarFiltrados();
+};
+filtroCooperativa?.addEventListener('change', alFiltrar);
+filtroTipo?.addEventListener('change', alFiltrar);
 
-function crearElemento(etiqueta, clases, texto) {
-    const elemento = document.createElement(etiqueta);
-    elemento.className = clases;
-    if (texto !== undefined) elemento.textContent = texto;
-    return elemento;
-}
+/* ---------- Eventos del formulario ---------- */
 
-/**
- * Ruta de la selección de asientos. Se calcula desde la página actual:
- *  - index raíz (/index.html)          -> pages/seleccion-asientos.html
- *  - cualquier página dentro de /pages -> ../seleccion-asientos.html
- * Así el mismo script sirve para el index público y para el panel del cliente.
- */
-function rutaSeleccionAsientos() {
-    const base = document.baseURI;
-    if (!base) return 'seleccion-asientos.html'; // respaldo para pruebas/entornos sin URL
-
-    const url = new URL(base);
-    const relativa = /\/pages\//.test(url.pathname)
-        ? '../seleccion-asientos.html'
-        : 'pages/seleccion-asientos.html';
-
-    return new URL(relativa, url).href;
-}
-
-function crearTarjeta(viaje) {
-    const columna = crearElemento('div', 'col-12 col-md-6 col-xl-4');
-    const tarjeta = crearElemento('article', 'card h-100 shadow-sm');
-    const cuerpo = crearElemento('div', 'card-body d-flex flex-column');
-    cuerpo.appendChild(crearElemento('h3', 'h5 card-title text-break', viaje.cooperativaNombre));
-    cuerpo.appendChild(crearElemento('p', 'card-text fw-semibold', `${viaje.origen} → ${viaje.destino}`));
-
-    const datos = crearElemento('dl', 'row mb-3');
-    const [anio, mes, dia] = viaje.fecha.split('-');
-    for (const [nombre, valor] of [
-        ['Fecha', `${dia}/${mes}/${anio}`],
-        ['Hora de salida', viaje.hora.slice(0, 5)],
-        ['Tipo de bus', viaje.tipoBusNombre],
-        ['Precio por pasajero', `$${Number(viaje.precio).toFixed(2)} USD`],
-    ]) {
-        datos.appendChild(crearElemento('dt', 'col-6', nombre));
-        datos.appendChild(crearElemento('dd', 'col-6 text-break', valor));
-    }
-    cuerpo.appendChild(datos);
-
-    const enlace = crearElemento('a', 'btn btn-primary mt-auto', 'Seleccionar asientos');
-
-    // La ruta se calcula desde la página actual, así funciona tanto en el
-    // index raíz como en pages/cliente/buscar.html.
-    enlace.href = `${rutaSeleccionAsientos()}?viaje_id=${encodeURIComponent(viaje.id)}`;
-
-    enlace.setAttribute('aria-label', `Seleccionar asientos: ${viaje.cooperativaNombre}, ${viaje.origen} a ${viaje.destino}, ${viaje.hora.slice(0, 5)}`);
-    cuerpo.appendChild(enlace);
-    tarjeta.appendChild(cuerpo);
-    columna.appendChild(tarjeta);
-    return columna;
-}
+formulario.addEventListener('busqueda:validada', (evento) => {
+    conFecha = Boolean(evento.detail?.fecha);
+    hasta = evento.detail?.hasta ?? '';
+});
 
 formulario.addEventListener('busqueda:cargando', () => {
+    cooperativaDeseada = filtroCooperativa?.value || filtroCooperativa?.dataset?.elegida || '';
     reiniciarFiltros();
     seccion.hidden = false;
     seccion.setAttribute('aria-busy', 'true');
     tarjetas.replaceChildren();
+    ocultarPaginacion();
     estado.textContent = 'Buscando viajes…';
+    ponerContador('');
 });
 
 formulario.addEventListener('busqueda:resultados', (evento) => {
     reiniciarFiltros();
     viajesEncontrados = evento.detail;
-    llenarSelector(cooperativa, new Map(viajesEncontrados.map(viaje =>
-        [viaje.cooperativaId, viaje.cooperativaNombre])), 'Todas las cooperativas');
-    llenarSelector(tipoBus, new Map(viajesEncontrados.map(viaje =>
-        [viaje.tipoBusNombre, viaje.tipoBusNombre])), 'Todos los tipos de bus');
-    filtros.hidden = viajesEncontrados.length === 0;
+    llenarSelector(filtroCooperativa, opcionesFiltro(viajesEncontrados, 'cooperativa'), 'Todas las cooperativas', cooperativaDeseada);
     seccion.hidden = false;
     seccion.removeAttribute('aria-busy');
     mostrarFiltrados();
 });
 
-formulario.addEventListener('busqueda:error', () => {
+function ocultarResultados() {
     reiniciarFiltros();
     tarjetas.replaceChildren();
+    ocultarPaginacion();
     estado.textContent = '';
+    ponerContador('');
     seccion.removeAttribute('aria-busy');
     seccion.hidden = true;
-});
+}
+
+formulario.addEventListener('busqueda:error', ocultarResultados);
+
+// «Limpiar» de la portada (cambio 12): se vuelve a la lista inicial.
+formulario.addEventListener('busqueda:limpiar', ocultarResultados);

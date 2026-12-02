@@ -3,13 +3,21 @@ import { exigirRoles } from '../../js/guardas.js';
 import { obtenerContextoGestion, textoError } from '../../js/contextoUsuario.js';
 import { mostrarAlerta } from '../../js/alertas.js';
 import {
-    cedulaValida, fechaLocalISO, sumarDias, formatearFecha, formatearHora, dinero
+    cedulaValida, sumarDias, formatearFecha, formatearHora, dinero
 } from '../../js/validaciones.js'; // <-- Ruta corregida
 import { obtenerCeldasEspecialesDeBus } from '../../js/asientosService.js';
-import { crearCeldaEspecial } from '../../js/celdasEspeciales.js';
+import { claseTipoAsiento, columnasDelMapa, crearAsientoBloqueado, crearCeldaEspecial } from '../../js/celdasEspeciales.js';
+import { fechaHoyEcuador, ponerOpciones } from '../../js/combos.js';
+import {
+    LIMITES_COMPRA, MAX_ASIENTOS_COMPRA, pasajeroParaEnviar, precioConDescuento, resumenCobro as calcularResumen, revisarPasajero
+} from '../../js/reglasCompra.js';
+import { horaEcuador, textoBus, viajesVendibles } from '../../js/reglasOperacion.js';
+import { crearBoletoImpreso, datosBoleto } from '../../js/boletoImpreso.js';
+import { marcaDelMarco } from '../../js/diseno.js';
+import { llegadasDeViajes } from '../../js/consultaBusqueda.js';
 
-const MAX_ASIENTOS = 10;
-const DIAS_VISIBLES = 15;
+const MAX_ASIENTOS = MAX_ASIENTOS_COMPRA;
+const DIAS_VISIBLES = 14; // igual que la hoja de ruta: hoy y hasta 14 días
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,6 +34,8 @@ let cooperativas = [];
 let tipos = [];
 let viajes = [];
 let viaje = null;
+// Cambio 12: llegada aproximada del viaje elegido ({hora, diaSiguiente}) o null.
+let llegadaViaje = null;
 let asientos = [];
 let especiales = new Map(); // baño por piso: se muestra bloqueado
 let ocupados = new Set();
@@ -55,33 +65,28 @@ function celda(texto) {
 }
 
 async function cargarViajes() {
-    const hoy = fechaLocalISO();
+    const hoy = fechaHoyEcuador();
 
     const { data, error } = await supabase
         .from('viajes')
         .select(`
-            id, fecha, precio, bus_id,
+            id, fecha, precio, bus_id, estado_operativo,
             frecuencias!inner ( origen, destino, hora, activa ),
-            buses!inner ( placa, tipo_bus, cooperativa_id ),
+            buses!inner ( placa, numero_interno, tipo_bus, cooperativa_id ),
             hojas_ruta ( estado )
         `)
         .in('buses.cooperativa_id', cooperativas.map((c) => c.id))
         .eq('frecuencias.activa', true)
         .gte('fecha', hoy)
         .lte('fecha', sumarDias(hoy, DIAS_VISIBLES))
+        // Solo viajes a la venta (columna calculada public.a_la_venta, hora de Ecuador).
+        .eq('a_la_venta', true)
         .order('fecha', { ascending: true });
 
     if (error) throw error;
 
-    const ahora = new Date();
-    const horaActual = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
-
-    viajes = (data ?? [])
-        .filter((v) => !v.hojas_ruta || v.hojas_ruta.estado === 'Programado')
-        .filter((v) => v.fecha !== hoy || formatearHora(v.frecuencias.hora) > horaActual)
-        .sort((a, b) =>
-            a.fecha.localeCompare(b.fecha) ||
-            String(a.frecuencias.hora).localeCompare(String(b.frecuencias.hora)));
+    // Fecha y hora de Ecuador: no se venden viajes que ya salieron, en curso ni finalizados.
+    viajes = viajesVendibles(data ?? [], hoy, horaEcuador());
 
     dibujarViajes();
 }
@@ -97,7 +102,9 @@ function dibujarViajes() {
         (!fecha || v.fecha === fecha));
 
     if (filtrados.length === 0) {
-        filaInformativa('No hay viajes disponibles con esos filtros.');
+        filaInformativa(fecha === fechaHoyEcuador()
+            ? 'Ya no quedan viajes para hoy con esos filtros. Prueba con la fecha de mañana.'
+            : 'No hay viajes disponibles con esos filtros.');
         return;
     }
 
@@ -120,7 +127,7 @@ function dibujarViajes() {
             celda(formatearFecha(v.fecha)),
             celda(formatearHora(v.frecuencias.hora)),
             celda(`${v.frecuencias.origen} → ${v.frecuencias.destino}`),
-            celda(`${v.buses.placa} · ${v.buses.tipo_bus}`),
+            celda(`${textoBus(v.buses)} · ${v.buses.tipo_bus}`),
             celda(dinero(v.precio)),
             tdAccion
         );
@@ -134,7 +141,7 @@ function dibujarViajes() {
 $('btnLimpiar').addEventListener('click', () => {
     $('filtroOrigen').value = '';
     $('filtroDestino').value = '';
-    $('filtroFecha').value = '';
+    $('filtroFecha').value = fechaHoyEcuador(); // punto de venta: los viajes del día
     dibujarViajes();
 });
 
@@ -144,12 +151,14 @@ $('btnLimpiar').addEventListener('click', () => {
 
 async function elegirViaje(v) {
     viaje = v;
+    llegadaViaje = null;
+    llegadasDeViajes([v.id]).then((m) => { if (viaje === v) llegadaViaje = m.get(v.id) ?? null; });
     seleccionados = [];
     datos.clear();
 
     $('infoViaje').textContent =
         `${v.frecuencias.origen} → ${v.frecuencias.destino} · ${formatearFecha(v.fecha)} a las ` +
-        `${formatearHora(v.frecuencias.hora)} · Bus ${v.buses.placa} · Precio base ${dinero(v.precio)}`;
+        `${formatearHora(v.frecuencias.hora)} · Bus ${textoBus(v.buses)} · Tarifa normal ${dinero(v.precio)}`;
 
     paso1.classList.add('d-none');
     paso2.classList.remove('d-none');
@@ -203,9 +212,12 @@ async function actualizarOcupados() {
 }
 
 function crearBotonAsiento(asiento) {
+    // Bloqueado: se ve, pero nunca se puede elegir.
+    if (asiento.tipo === 'bloqueado') return crearAsientoBloqueado(asiento, 'asiento bloqueado');
+
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'asiento' + (asiento.tipo === 'vip' ? ' vip' : '');
+    b.className = 'asiento' + claseTipoAsiento(asiento.tipo);
     b.textContent = asiento.numero;
     b.dataset.numero = asiento.numero;
     b.setAttribute('aria-label', `Asiento ${asiento.numero}`);
@@ -250,7 +262,6 @@ function dibujarMapa() {
             ...delPiso.map((a) => a.columna),
             ...especialesPiso.map((c) => c.columna)
         );
-        const conPasillo = maxColumna === 4;
         const porPosicion = new Map(delPiso.map((a) => [`${a.fila}-${a.columna}`, a]));
         const especialPorPosicion = new Map(especialesPiso.map((c) => [`${c.fila}-${c.columna}`, c]));
         const filas = [...new Set([
@@ -260,13 +271,11 @@ function dibujarMapa() {
 
         const grid = document.createElement('div');
         grid.className = 'asientos-grid';
-        grid.style.gridTemplateColumns = conPasillo ? '44px 44px 20px 44px 44px' : `repeat(${maxColumna}, 44px)`;
+        // El pasillo viene en la plantilla (cambio 6): las columnas de solo pasillo son angostas.
+        grid.style.gridTemplateColumns = columnasDelMapa(maxColumna, filas, especialesPiso, '44px', '20px');
 
         filas.forEach((fila) => {
             for (let col = 1; col <= maxColumna; col++) {
-                if (conPasillo && col === 3) {
-                    grid.appendChild(document.createElement('div'));
-                }
                 const asiento = porPosicion.get(`${fila}-${col}`);
                 const especial = especialPorPosicion.get(`${fila}-${col}`);
                 grid.appendChild(
@@ -342,12 +351,28 @@ function crearCampo(etiqueta, id, valor, atributos = {}) {
     input.id = id;
     input.value = valor;
     input.type = 'text';
-    if (atributos.maxLength) input.maxLength = atributos.maxLength;
+    input.required = true;
+    input.maxLength = atributos.maxLength ?? LIMITES_COMPRA.nombre;
     if (atributos.inputMode) input.inputMode = atributos.inputMode;
     if (atributos.autocomplete) input.autocomplete = atributos.autocomplete;
 
-    col.append(label, input);
+    // Mensaje junto al campo.
+    const aviso = document.createElement('div');
+    aviso.className = 'invalid-feedback';
+    aviso.id = `${id}-error`;
+    input.setAttribute('aria-describedby', aviso.id);
+
+    col.append(label, input, aviso);
     return { col, input };
+}
+
+/** Marca un campo con su problema ('' lo limpia). */
+function marcarCampo(id, problema) {
+    const campo = $(id);
+    if (!campo) return;
+    campo.classList.toggle('is-invalid', Boolean(problema));
+    const aviso = $(`${id}-error`);
+    if (aviso) aviso.textContent = problema;
 }
 
 function dibujarPasajeros() {
@@ -371,33 +396,29 @@ function dibujarPasajeros() {
         const fila = document.createElement('div');
         fila.className = 'row g-2';
 
-        const cedula = crearCampo('Cédula', `cedula-${numero}`, d.cedula,
+        const cedula = crearCampo('Cédula *', `cedula-${numero}`, d.cedula,
             { maxLength: 10, inputMode: 'numeric', autocomplete: 'off' });
-        const nombres = crearCampo('Nombres', `nombres-${numero}`, d.nombres, { autocomplete: 'off' });
-        const apellidos = crearCampo('Apellidos', `apellidos-${numero}`, d.apellidos, { autocomplete: 'off' });
+        const nombres = crearCampo('Nombres *', `nombres-${numero}`, d.nombres, { autocomplete: 'off' });
+        const apellidos = crearCampo('Apellidos *', `apellidos-${numero}`, d.apellidos, { autocomplete: 'off' });
 
         const colTipo = document.createElement('div');
         colTipo.className = 'col-md-6';
         const labelTipo = document.createElement('label');
         labelTipo.className = 'form-label small mb-1';
         labelTipo.htmlFor = `tipo-${numero}`;
-        labelTipo.textContent = 'Tipo de pasajero';
+        labelTipo.textContent = 'Tipo de pasajero *';
         const selectTipo = document.createElement('select');
         selectTipo.className = 'form-select form-select-sm';
         selectTipo.id = `tipo-${numero}`;
-        tipos.forEach((t) => {
-            const op = document.createElement('option');
-            op.value = t.codigo;
-            op.textContent = t.descuento > 0 ? `${t.nombre} (${Number(t.descuento)}% desc.)` : t.nombre;
-            selectTipo.appendChild(op);
+        // "Adulto" (normal) por defecto: no lleva opción "Selecciona...".
+        ponerOpciones(selectTipo, tipos, {
+            valor: (t) => t.codigo,
+            texto: (t) => (t.descuento > 0 ? `${t.nombre} (${Number(t.descuento)}% desc.)` : t.nombre),
+            inicial: null,
+            porDefecto: d.tipo || 'normal',
+            vacio: 'No hay tipos de pasajero'
         });
-        selectTipo.value = d.tipo;
         colTipo.append(labelTipo, selectTipo);
-
-        const ayuda = document.createElement('div');
-        ayuda.className = 'invalid-feedback';
-        ayuda.textContent = 'Cédula no válida (10 dígitos).';
-        cedula.col.appendChild(ayuda);
 
         cedula.input.addEventListener('input', () => {
             cedula.input.value = cedula.input.value.replace(/\D/g, '');
@@ -416,7 +437,7 @@ function dibujarPasajeros() {
 
     const nota = document.createElement('p');
     nota.className = 'small text-muted mb-0';
-    nota.textContent = 'Si un niño no tiene cédula, usa la de su representante.';
+    nota.textContent = '* Campo obligatorio. Si un niño no tiene cédula, usa la de su representante.';
     listaPasajeros.appendChild(nota);
 }
 
@@ -426,7 +447,7 @@ async function buscarPasajero(numero) {
 
     const cedula = d.cedula.trim();
     if (!cedulaValida(cedula)) {
-        if (cedula !== '') $(`cedula-${numero}`)?.classList.add('is-invalid');
+        if (cedula !== '') marcarCampo(`cedula-${numero}`, 'La cédula ingresada no es válida.');
         return;
     }
     if (d.nombres.trim() || d.apellidos.trim()) return;
@@ -448,10 +469,21 @@ async function buscarPasajero(numero) {
 
 /* ---------- Resumen del cobro ---------- */
 
-function precioConDescuento(tipoCodigo) {
-    const tipo = tipos.find((t) => t.codigo === tipoCodigo);
-    const descuento = tipo ? Number(tipo.descuento) : 0;
-    return Math.round(Number(viaje.precio) * (100 - descuento)) / 100;
+function resumenActual() {
+    return calcularResumen(
+        viaje.precio,
+        seleccionados.map((numero) => ({ numero_asiento: numero, tipo: datos.get(numero).tipo })),
+        tipos
+    );
+}
+
+function filaResumen(texto, valor, clase = '') {
+    const tr = document.createElement('tr');
+    if (clase) tr.className = clase;
+    const tdValor = celda(valor);
+    tdValor.className = 'text-end';
+    tr.append(celda(texto), tdValor);
+    return tr;
 }
 
 function actualizarResumen() {
@@ -466,27 +498,17 @@ function actualizarResumen() {
         return;
     }
 
-    let total = 0;
+    const resumen = resumenActual();
 
-    seleccionados.forEach((numero) => {
-        const d = datos.get(numero);
-        const precio = precioConDescuento(d.tipo);
-        total += precio;
-
-        const tipo = tipos.find((t) => t.codigo === d.tipo);
-        const tr = document.createElement('tr');
-        const tdPrecio = celda(dinero(precio));
-        tdPrecio.className = 'text-end';
-        tr.append(celda(`Asiento ${numero} · ${tipo ? tipo.nombre : d.tipo}`), tdPrecio);
-        resumenCobro.appendChild(tr);
+    resumen.lineas.forEach((l) => {
+        const detalle = l.descuento > 0 ? ` (−${l.descuento}%)` : '';
+        resumenCobro.appendChild(filaResumen(`Asiento ${l.numero_asiento} · ${l.tarifa}${detalle}`, dinero(l.precio)));
     });
 
-    const trTotal = document.createElement('tr');
-    trTotal.className = 'table-light fw-bold';
-    const tdTotal = celda(dinero(total));
-    tdTotal.className = 'text-end';
-    trTotal.append(celda('Total a cobrar'), tdTotal);
-    resumenCobro.appendChild(trTotal);
+    resumenCobro.appendChild(filaResumen(`Subtotal (tarifa normal ${dinero(precioConDescuento(viaje.precio))} c/u)`,
+        dinero(resumen.subtotal), 'border-top'));
+    resumenCobro.appendChild(filaResumen('Descuentos', resumen.descuento > 0 ? `−${dinero(resumen.descuento)}` : dinero(0)));
+    resumenCobro.appendChild(filaResumen('Total a cobrar en efectivo', dinero(resumen.total), 'table-light fw-bold'));
 }
 
 /* ---------- Confirmar la venta ---------- */
@@ -495,47 +517,34 @@ function validarPasajeros() {
     let primerError = null;
 
     seleccionados.forEach((numero) => {
-        const d = datos.get(numero);
-        const revisar = (ok, id) => {
-            const campo = $(id);
-            campo.classList.toggle('is-invalid', !ok);
-            if (!ok && !primerError) primerError = campo;
-        };
+        const errores = revisarPasajero(datos.get(numero));
 
-        revisar(cedulaValida(d.cedula.trim()), `cedula-${numero}`);
-        revisar(d.nombres.trim().length >= 2, `nombres-${numero}`);
-        revisar(d.apellidos.trim().length >= 2, `apellidos-${numero}`);
+        ['cedula', 'nombres', 'apellidos'].forEach((campo) => {
+            const id = `${campo}-${numero}`;
+            marcarCampo(id, errores[campo] ?? '');
+            if (errores[campo] && !primerError) primerError = $(id);
+        });
     });
 
-    if (primerError) {
-        primerError.focus();
-        mostrarAlerta('Revisa los datos marcados en rojo.', 'warning');
-        return false;
-    }
-    return true;
+    primerError?.focus();
+    return !primerError;
 }
 
-btnConfirmar.addEventListener('click', async () => {
-    if (seleccionados.length === 0 || !validarPasajeros()) return;
+let vendiendo = false;
 
-    const total = seleccionados.reduce((suma, n) => suma + precioConDescuento(datos.get(n).tipo), 0);
-    if (!confirm(`¿Cobrar ${dinero(total)} en efectivo y emitir ${seleccionados.length} boleto(s)?`)) return;
+btnConfirmar.addEventListener('click', async () => {
+    if (vendiendo || seleccionados.length === 0 || !validarPasajeros()) return;
+
+    const { total } = resumenActual();
+    if (!confirm(`¿Cobrar ${dinero(total)} en efectivo y emitir los boletos? Boletos: ${seleccionados.length}.`)) return;
 
     const textoOriginal = btnConfirmar.textContent;
+    vendiendo = true;
     btnConfirmar.disabled = true;
     btnConfirmar.textContent = 'Procesando...';
 
     try {
-        const pasajeros = seleccionados.map((numero) => {
-            const d = datos.get(numero);
-            return {
-                numero_asiento: numero,
-                cedula: d.cedula.trim(),
-                nombres: d.nombres.trim(),
-                apellidos: d.apellidos.trim(),
-                tipo: d.tipo
-            };
-        });
+        const pasajeros = seleccionados.map((numero) => pasajeroParaEnviar(numero, datos.get(numero)));
 
         const { data, error } = await supabase.rpc('vender_en_oficina', {
             p_viaje_id: viaje.id,
@@ -555,6 +564,7 @@ btnConfirmar.addEventListener('click', async () => {
             actualizarResumen();
         } catch (_) { }
     } finally {
+        vendiendo = false;
         btnConfirmar.textContent = textoOriginal;
         btnConfirmar.disabled = seleccionados.length === 0;
     }
@@ -572,49 +582,24 @@ function mostrarResultado(venta) {
     const contenedor = $('boletos');
     contenedor.replaceChildren();
 
-    const tipoNombre = (codigo) => tipos.find((t) => t.codigo === codigo)?.nombre ?? codigo;
+    const datosViaje = {
+        origen: viaje.frecuencias.origen,
+        destino: viaje.frecuencias.destino,
+        fecha: viaje.fecha,
+        hora: viaje.frecuencias.hora,
+        bus: textoBus(viaje.buses),
+        precio: viaje.precio, // tarifa normal: el boleto muestra el descuento (cambio 12)
+        cooperativa: cooperativas.find((c) => c.id === viaje.buses.cooperativa_id)?.nombre ?? '',
+        llegada: llegadaViaje,
+        // Cambio 12: el boleto lo recibe el pasajero, con el logo y los colores de la cooperativa.
+        marca: marcaDelMarco()
+    };
 
     venta.boletos.forEach((b) => {
-        const caja = document.createElement('div');
-        caja.className = 'boleto';
-
-        const fila1 = document.createElement('div');
-        fila1.className = 'd-flex justify-content-between align-items-start flex-wrap gap-2';
-
-        const info = document.createElement('div');
-        const ruta = document.createElement('div');
-        ruta.className = 'h5 mb-1';
-        ruta.textContent = `${viaje.frecuencias.origen} → ${viaje.frecuencias.destino}`;
-        const detalle = document.createElement('div');
-        detalle.className = 'text-muted';
-        detalle.textContent =
-            `${formatearFecha(viaje.fecha)} · ${formatearHora(viaje.frecuencias.hora)} · Bus ${viaje.buses.placa}`;
-        info.append(ruta, detalle);
-
-        const asiento = document.createElement('div');
-        asiento.className = 'text-end';
-        const etiqueta = document.createElement('div');
-        etiqueta.className = 'small text-muted';
-        etiqueta.textContent = 'Asiento';
-        const numero = document.createElement('div');
-        numero.className = 'display-6 fw-bold';
-        numero.textContent = b.numero_asiento;
-        asiento.append(etiqueta, numero);
-
-        fila1.append(info, asiento);
-
-        const pasajero = document.createElement('div');
-        pasajero.className = 'mt-2';
-        pasajero.textContent =
-            `${b.pasajero} · C.I. ${b.cedula} · ${tipoNombre(b.tipo)} · ${dinero(b.precio)}`;
-
-        const codigo = document.createElement('div');
-        codigo.className = 'codigo mt-2';
-        codigo.textContent = b.codigo;
-
-        caja.append(fila1, pasajero, codigo);
-        contenedor.appendChild(caja);
+        contenedor.appendChild(crearBoletoImpreso(datosBoleto(b, datosViaje, { tipos, origen: 'OFICINA' })));
     });
+
+    resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 $('btnImprimir').addEventListener('click', () => window.print());
@@ -645,24 +630,28 @@ async function iniciar() {
     const rol = await exigirRoles(['oficinista']);
     if (!rol) return;
 
-    $('filtroFecha').min = fechaLocalISO();
+    const hoy = fechaHoyEcuador();
+    $('filtroFecha').min = hoy;
+    $('filtroFecha').max = sumarDias(hoy, DIAS_VISIBLES);
+    $('filtroFecha').value = hoy; // punto de venta: los viajes del día
 
     try {
         const contexto = await obtenerContextoGestion();
         cooperativas = contexto.cooperativas;
 
         if (cooperativas.length === 0) {
-            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al administrador.', 'text-danger');
+            filaInformativa('Tu cuenta aún no está asignada a una cooperativa. Contacta al superadministrador de MoviPass.', 'text-danger');
             return;
         }
 
         const { data, error } = await supabase
             .from('tipos_pasajero')
-            .select('codigo, nombre, descuento')
+            .select('codigo, nombre, descuento, activo')
             .order('descuento', { ascending: true });
 
         if (error) throw error;
-        tipos = data ?? [];
+        // Solo las tarifas activas (la base rechaza las demás).
+        tipos = (data ?? []).filter((t) => t.activo !== false);
 
         await cargarViajes();
     } catch (error) {

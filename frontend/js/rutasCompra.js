@@ -23,3 +23,14 @@ export function urlResumenCompra(viajeId) {
 
     return `${base}?viaje_id=${encodeURIComponent(viajeId)}`;
 }
+
+/**
+ * Cambio 12: cuántos asientos se pidieron en el buscador (?asientos=), tal
+ * como llegaron. La selección de asientos los revisa con
+ * reglasCompra.cantidadInicial().
+ * @param {string} search Cadena de consulta (por ejemplo: "?viaje_id=abc&asientos=2").
+ * @returns {string | null} el valor o null si no se indicó.
+ */
+export function leerAsientosPedidos(search) {
+    return new URLSearchParams(search ?? '').get('asientos');
+}

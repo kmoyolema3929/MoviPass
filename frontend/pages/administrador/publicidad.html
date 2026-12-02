@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Oculta la página hasta que guardas.js compruebe la sesión -->
+    <script src="../../js/ocultarPagina.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../../img/movipass.svg" type="image/svg+xml">
+    <link rel="icon" href="../../img/movipass.png" type="image/png" sizes="256x256">
+    <title>Publicidad - MoviPass</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/movipass.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .campo-cupo { max-width: 6rem; }
+        .campo-vigencia { max-width: 11rem; }
+    </style>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+    <main class="container my-4 flex-grow-1">
+        <div class="mp-cabecera">
+            <div>
+                <h1>Publicidad</h1>
+                <p>Cupo y vigencia de las frecuencias destacadas de cada cooperativa: cada una sale con «⭐ Destacado» (su próximo viaje) al inicio de una página de la lista de la portada y del buscador.</p>
+            </div>
+        </div>
+
+        <div id="alertContainer" role="alert" aria-live="polite"></div>
+
+        <section class="bg-white border rounded p-3" aria-label="Frecuencias destacadas">
+            <p class="small text-muted">
+                El <strong>cupo</strong> es cuántas frecuencias puede destacar el gerente. La <strong>vigencia</strong> es el último día
+                del periodo pagado (vacía = sin fecha de fin). No se puede bajar el cupo por debajo de las ya marcadas.
+            </p>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Cooperativa</th>
+                            <th>Estado</th>
+                            <th>Cupo *</th>
+                            <th>Usadas</th>
+                            <th>Vigente hasta</th>
+                            <th>Situación</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCupos">
+                        <tr><td colspan="7" class="text-center py-3 text-muted">Cargando cooperativas...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="../../js/publicidad.js"></script>
+</body>
+</html>

@@ -36,6 +36,79 @@ export async function obtenerRol() {
   return data?.rol ?? null;
 }
 
+/** Panel de cada rol (rutas absolutas, válidas desde cualquier página). */
+export const PANEL_POR_ROL = {
+  administrador: new URL('../pages/administrador/index.html', import.meta.url).href,
+  cooperativa: new URL('../pages/cooperativa/index.html', import.meta.url).href,
+  oficinista: new URL('../pages/oficinista/index.html', import.meta.url).href,
+  cliente: new URL('../pages/cliente/index.html', import.meta.url).href,
+  // Cambio 4: el usuario bus entra a su app (pages/bus/buses.html es del gerente).
+  bus: new URL('../pages/usuario-bus/index.html', import.meta.url).href
+};
+
+export const RUTA_PERFIL = new URL('../pages/perfil.html', import.meta.url).href;
+
+// Primer ingreso con contraseña temporal (cambio 1, parte F).
+export const RUTA_PRIMERA_CONTRASENA = new URL('../pages/nueva-contrasena.html?primera=1', import.meta.url).href;
+
+// Cambio 1: foto de perfil y marca de contraseña temporal.
+// Cambio 12: terminos_aceptados_en (quien no los aceptó, los acepta en su primer ingreso).
+const COLUMNAS_PERFIL = 'id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento, foto_ruta, debe_cambiar_contrasena, terminos_aceptados_en';
+
+/**
+ * Perfil del usuario con sesión (solo su propia fila), o null si no hay sesión.
+ * Si la base todavía no tiene alguna columna nueva (migración sin aplicar),
+ * se lee sin ellas para no dejar a nadie fuera.
+ * @returns {Promise<{id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento?, foto_ruta?, debe_cambiar_contrasena?, terminos_aceptados_en?} | null>}
+ */
+export async function obtenerPerfilPropio() {
+  const sesion = await obtenerSesion();
+  if (!sesion) return null;
+
+  const leer = columnas => supabase
+    .from('perfiles')
+    .select(columnas)
+    .eq('id', sesion.user.id)
+    .maybeSingle();
+
+  let { data, error } = await leer(COLUMNAS_PERFIL);
+
+  if (error && (error.code === '42703' || /fecha_nacimiento|foto_ruta|debe_cambiar_contrasena|terminos_aceptados_en/.test(error.message ?? ''))) {
+    ({ data, error } = await leer('id, rol, estado, cedula, nombres, apellidos, telefono, fecha_nacimiento'));
+    if (error && (error.code === '42703' || /fecha_nacimiento/.test(error.message ?? ''))) {
+      ({ data, error } = await leer('id, rol, estado, cedula, nombres, apellidos, telefono'));
+    }
+  }
+
+  if (error) throw error;
+  return data ? { ...data, correo: sesion.user.email ?? '' } : null;
+}
+
+/**
+ * A dónde ir después de iniciar sesión o verificar el correo.
+ * @param {object|null} perfil  Resultado de obtenerPerfilPropio().
+ * @returns {{destino: string|null, problema: 'sin-perfil'|'suspendida'|'sin-rol'|null}}
+ */
+export function destinoDelPerfil(perfil) {
+  if (!perfil) return { destino: null, problema: 'sin-perfil' };
+  if (perfil.estado === 'suspendido') return { destino: null, problema: 'suspendida' };
+  if (!PANEL_POR_ROL[perfil.rol]) return { destino: null, problema: 'sin-rol' };
+
+  // Contraseña temporal: primero se cambia.
+  if (perfil.debe_cambiar_contrasena) return { destino: RUTA_PRIMERA_CONTRASENA, problema: null };
+
+  // Cambio 1: con datos pendientes se entra igual al panel (franja fija para
+  // completarlos); solo comprar exige el perfil completo.
+  return { destino: PANEL_POR_ROL[perfil.rol], problema: null };
+}
+
+/** Mensajes para los problemas de destinoDelPerfil(). */
+export const MENSAJES_ACCESO = {
+  'sin-perfil': 'No se encontró el perfil de tu cuenta. Contacta al superadministrador de MoviPass.',
+  suspendida: 'Tu cuenta está suspendida. Comunícate con tu cooperativa o con el superadministrador de MoviPass.',
+  'sin-rol': 'Tu cuenta no tiene un rol asignado. Contacta al superadministrador de MoviPass.'
+};
+
 /**
  * Cierra la sesión del usuario actual y redirige.
  *

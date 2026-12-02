@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="titulo">
+  <title id="titulo">MoviPass</title>
+  <!-- Logo de MoviPass (cambio 12): un bus con las letras MP, en el azul de MoviPass (#0d6efd). -->
+  <rect width="64" height="64" rx="14" fill="#0d6efd"/>
+  <!-- Carrocería -->
+  <rect x="8" y="14" width="48" height="30" rx="7" fill="#ffffff"/>
+  <!-- Ventanas -->
+  <rect x="12" y="18" width="40" height="9" rx="2.5" fill="#cfe2ff"/>
+  <path d="M22 18v9M32 18v9M42 18v9" stroke="#ffffff" stroke-width="2"/>
+  <!-- MP en el costado -->
+  <text x="32" y="40.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" letter-spacing=".5" fill="#0d6efd">MP</text>
+  <!-- Ruedas -->
+  <circle cx="19" cy="45" r="5.5" fill="#0a3d91" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="45" cy="45" r="5.5" fill="#0a3d91" stroke="#ffffff" stroke-width="2"/>
+  <!-- Camino -->
+  <rect x="8" y="53" width="48" height="2.5" rx="1.25" fill="#ffffff" fill-opacity=".55"/>
+</svg>

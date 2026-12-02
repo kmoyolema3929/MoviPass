@@ -1,0 +1,2116 @@
+/* =====================================================================
+   frontend/css/movipass.css
+   Único archivo de estilos de MoviPass (cambio 1, parte A). Se usa con
+   Bootstrap 5.3 y Bootstrap Icons. Reemplaza a styles.css, boleto.css,
+   plantilla-asientos.css y usuario-bus.css.
+
+   1. Variables (colores, tipografía, espaciados, bordes, sombras)
+   2. Base y ajustes de Bootstrap
+   3. Marco de cada rol: menú lateral, barra superior, barra inferior, franja
+   4. Componentes: tarjetas, tablas, formularios, pasos, estados vacíos, carga
+   5. Páginas públicas
+   6. Búsqueda (antes styles.css)
+   7. Boleto con QR (antes boleto.css)
+   8. Plantillas de asientos (antes plantilla-asientos.css)
+   9. App del usuario bus (antes usuario-bus.css, ahora dentro de .app-bus)
+  10. Impresión
+
+   Colores de la cooperativa: son para lo que ven los clientes. Las tarjetas
+   de viaje, la compra y el boleto los ponen en su propio contenedor
+   (marcaCooperativa.js → marcaDeCooperativa, marcaViaje.js). El panel del
+   personal usa los de MoviPass; diseno.js solo pone el logo en el menú.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Variables
+   --------------------------------------------------------------------- */
+:root {
+    color-scheme: light;
+
+    /* Marca (MoviPass por defecto; la cooperativa los reemplaza) */
+    --mp-marca: #0d6efd;
+    --mp-marca-texto: #ffffff;
+    --mp-marca-suave: #e7f0ff;
+    --mp-marca-2: #6c757d;
+    --mp-marca-2-texto: #ffffff;
+
+    /* Neutros */
+    --mp-fondo: #f4f6fa;
+    --mp-superficie: #ffffff;
+    --mp-superficie-2: #f8f9fb;
+    --mp-borde: #e1e5ec;
+    --mp-texto: #1d2433;
+    --mp-texto-suave: #5b6475;
+
+    /* Destacados (cambio 12): ámbar. Texto #451a03 sobre #f59e0b: 6,9:1 (AA). */
+    --mp-destacado: #f59e0b;
+    --mp-destacado-texto: #451a03;
+    --mp-destacado-fondo: #fffbeb;
+
+    /* Estados */
+    --mp-exito: #198754;
+    --mp-aviso: #b58105;
+    --mp-peligro: #dc3545;
+    --mp-info: #0b7285;
+
+    /* Tipografía */
+    --mp-fuente: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    --mp-fuente-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --mp-texto-base: 1rem;
+    --mp-texto-pequeno: .875rem;
+
+    /* Espaciados */
+    --mp-esp-1: .25rem;
+    --mp-esp-2: .5rem;
+    --mp-esp-3: 1rem;
+    --mp-esp-4: 1.5rem;
+    --mp-esp-5: 2.5rem;
+
+    /* Bordes y sombras */
+    --mp-radio: .75rem;
+    --mp-radio-sm: .5rem;
+    --mp-radio-lg: 1.25rem;
+    --mp-sombra-sm: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+    --mp-sombra: 0 4px 12px rgba(16, 24, 40, .08);
+    --mp-sombra-lg: 0 12px 32px rgba(16, 24, 40, .14);
+
+    /* Marco */
+    --mp-ancho-lateral: 264px;
+    --mp-alto-barra: 60px;
+    --mp-alto-inferior: 64px;
+
+    /* Compatibilidad con estilos antiguos */
+    --primary-color: var(--mp-marca);
+    --secondary-color: var(--mp-marca-2);
+    --bg-light: var(--mp-fondo);
+    --text-dark: var(--mp-texto);
+}
+
+/* ---------------------------------------------------------------------
+   2. Base y ajustes de Bootstrap
+   --------------------------------------------------------------------- */
+body {
+    font-family: var(--mp-fuente);
+    background-color: var(--mp-fondo);
+    color: var(--mp-texto);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+}
+
+main { flex: 1; }
+
+h1, h2, h3, .h1, .h2, .h3 { font-weight: 700; letter-spacing: -.01em; }
+
+a { color: var(--mp-marca); }
+
+:focus-visible { outline: 3px solid var(--mp-marca); outline-offset: 2px; }
+
+.text-muted { color: var(--mp-texto-suave) !important; }
+
+/* Botón principal y enlaces con el color de la marca (o de la cooperativa) */
+.btn-primary {
+    --bs-btn-bg: var(--mp-marca);
+    --bs-btn-border-color: var(--mp-marca);
+    --bs-btn-color: var(--mp-marca-texto);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--mp-marca) 85%, #000);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--mp-marca) 85%, #000);
+    --bs-btn-hover-color: var(--mp-marca-texto);
+    --bs-btn-active-bg: color-mix(in srgb, var(--mp-marca) 75%, #000);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--mp-marca) 75%, #000);
+    --bs-btn-active-color: var(--mp-marca-texto);
+    --bs-btn-disabled-bg: var(--mp-marca);
+    --bs-btn-disabled-border-color: var(--mp-marca);
+    --bs-btn-disabled-color: var(--mp-marca-texto);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--mp-marca);
+    --bs-btn-border-color: var(--mp-marca);
+    --bs-btn-hover-bg: var(--mp-marca);
+    --bs-btn-hover-border-color: var(--mp-marca);
+    --bs-btn-hover-color: var(--mp-marca-texto);
+    --bs-btn-active-bg: var(--mp-marca);
+    --bs-btn-active-border-color: var(--mp-marca);
+    --bs-btn-active-color: var(--mp-marca-texto);
+}
+
+.btn { border-radius: var(--mp-radio-sm); font-weight: 500; }
+.btn-lg { border-radius: var(--mp-radio); }
+
+.bg-primary { background-color: var(--mp-marca) !important; }
+.text-primary { color: var(--mp-marca) !important; }
+.border-primary { border-color: var(--mp-marca) !important; }
+
+.card {
+    border: 1px solid var(--mp-borde);
+    border-radius: var(--mp-radio);
+    box-shadow: var(--mp-sombra-sm);
+}
+.card.border-0 { border: 0; }
+
+.form-control, .form-select { border-radius: var(--mp-radio-sm); border-color: #ccd2dc; }
+.form-control:focus, .form-select:focus {
+    border-color: var(--mp-marca);
+    box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--mp-marca) 25%, transparent);
+}
+.form-label { font-weight: 500; }
+
+.modal-content { border-radius: var(--mp-radio-lg); border: 0; box-shadow: var(--mp-sombra-lg); }
+
+/* Modales desplazables cuyo <form> envuelve encabezado, cuerpo y pie: sin esto
+   el cuerpo no se desplaza y lo de abajo (p. ej. la foto del bus) queda cortado. */
+.modal-dialog-scrollable .modal-content > form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+.table { --bs-table-bg: transparent; }
+.table > thead.table-dark { --bs-table-bg: var(--mp-texto); }
+
+.alert { border-radius: var(--mp-radio); }
+
+/* Pantallas pequeñas: botones de acciones a todo el ancho */
+@media (max-width: 575.98px) {
+    .mp-acciones-movil > .btn { flex: 1 1 100%; }
+}
+
+/* ---------------------------------------------------------------------
+   3. Marco de cada rol (lo arma diseno.js)
+   --------------------------------------------------------------------- */
+.mp-app { background-color: var(--mp-fondo); }
+
+/* Menú lateral: offcanvas en el teléfono, fijo desde lg */
+.mp-lateral {
+    --bs-offcanvas-width: var(--mp-ancho-lateral);
+    background: var(--mp-superficie);
+    border-right: 1px solid var(--mp-borde);
+}
+
+.mp-lateral .offcanvas-body { display: flex; flex-direction: column; padding: 0; }
+
+.mp-lateral__marca {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: 1rem 1.25rem;
+    min-height: var(--mp-alto-barra);
+    border-bottom: 1px solid var(--mp-borde);
+    text-decoration: none;
+    color: var(--mp-texto);
+}
+/* Logo de MoviPass (cambio 12, img/movipass.svg): esquina del menú y barra del
+   teléfono en todos los roles, franjas sin cooperativa y páginas públicas. */
+.mp-logo-movipass { width: 40px; height: 40px; flex: 0 0 40px; display: block; border-radius: 10px; }
+.mp-nombre-movipass { font-size: 1.15rem; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
+
+/* Barra del teléfono: MoviPass en lugar del título de la página. */
+.mp-barra__marca { display: flex; align-items: center; gap: .5rem; margin-right: auto; color: inherit; text-decoration: none; min-width: 0; }
+.mp-barra__marca .mp-logo-movipass { width: 32px; height: 32px; flex-basis: 32px; border-radius: 8px; }
+.mp-barra__marca:hover { color: inherit; }
+@media (max-width: 991.98px) {
+    .mp-barra__titulo { display: none; }
+}
+
+/* Barras de las páginas públicas (portada, login, registro…): logo y «MoviPass». */
+.navbar-brand .mp-logo-movipass {
+    display: inline-block; width: 32px; height: 32px; vertical-align: middle; margin-right: .5rem;
+    border-radius: 8px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85);
+}
+
+.mp-logo {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: var(--mp-radio-sm);
+    background: var(--mp-marca);
+    color: var(--mp-marca-texto);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    overflow: hidden;
+}
+.mp-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+
+.mp-menu { list-style: none; margin: 0; padding: .75rem; overflow-y: auto; flex: 1 1 auto; }
+.mp-menu__grupo {
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--mp-texto-suave);
+    padding: .9rem .75rem .35rem;
+}
+.mp-menu__enlace {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    border-radius: var(--mp-radio-sm);
+    color: var(--mp-texto);
+    text-decoration: none;
+    font-weight: 500;
+}
+.mp-menu__enlace .bi { font-size: 1.15rem; color: var(--mp-texto-suave); }
+.mp-menu__enlace:hover { background: var(--mp-superficie-2); color: var(--mp-texto); }
+.mp-menu__enlace[aria-current="page"] {
+    background: var(--mp-marca-suave);
+    color: color-mix(in srgb, var(--mp-marca) 80%, #000);
+    font-weight: 600;
+}
+.mp-menu__enlace[aria-current="page"] .bi { color: var(--mp-marca); }
+
+.mp-usuario {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .9rem 1rem;
+    border-top: 1px solid var(--mp-borde);
+}
+.mp-usuario__datos { min-width: 0; flex: 1 1 auto; }
+.mp-usuario__datos strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-usuario__datos small { color: var(--mp-texto-suave); }
+
+.mp-avatar {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 50%;
+    background: var(--mp-marca-suave);
+    color: color-mix(in srgb, var(--mp-marca) 80%, #000);
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.mp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.mp-avatar--sm { width: 34px; height: 34px; flex-basis: 34px; font-size: .85rem; }
+.mp-avatar--lg { width: 96px; height: 96px; flex-basis: 96px; font-size: 2rem; }
+
+/* Barra superior */
+.mp-barra {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: var(--mp-alto-barra);
+    padding: .5rem 1rem;
+    background: var(--mp-superficie);
+    border-bottom: 1px solid var(--mp-borde);
+}
+.mp-barra__titulo { font-weight: 700; font-size: 1.05rem; margin: 0; flex: 1 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-barra .btn-icono {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    color: var(--mp-texto);
+    position: relative;
+    font-size: 1.25rem;
+}
+.mp-barra .btn-icono:hover { background: var(--mp-superficie-2); }
+.mp-contador {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--mp-peligro);
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 700;
+    line-height: 18px;
+}
+/* Campana de avisos (cambio 12, rediseño): igual en todos los roles.
+   ~380 px en pantalla grande, casi todo el ancho en el teléfono; altura
+   máxima con scroll y separadores finos. */
+.mp-avisos {
+    width: 380px;
+    max-width: calc(100vw - 1rem);
+    max-height: min(70vh, 560px);
+    overflow-y: auto;
+    padding: 0;
+    border: 1px solid var(--mp-borde);
+    border-radius: var(--mp-radio);
+    box-shadow: var(--mp-sombra-lg);
+}
+@media (max-width: 575.98px) { .mp-avisos { width: calc(100vw - 1rem); } }
+
+.mp-avisos__cabecera {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    background: var(--mp-superficie, #fff);
+    border-bottom: 1px solid var(--mp-borde);
+}
+.mp-avisos__titulo { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1rem; }
+.mp-avisos__nuevos {
+    min-width: 1.35rem; height: 1.35rem; padding: 0 .4rem; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--mp-marca); color: var(--mp-marca-texto, #fff); font-size: .75rem; font-weight: 700;
+}
+.mp-avisos__todas {
+    border: 0; background: none; padding: 0;
+    font-size: .8rem; font-weight: 600; color: var(--mp-marca-tinta, var(--mp-marca));
+}
+.mp-avisos__todas:hover { text-decoration: underline; }
+
+.mp-avisos__lista { list-style: none; margin: 0; padding: 0; }
+
+/* Una fila por aviso: icono, título, detalle, hora y acciones */
+.mp-aviso-fila {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: .75rem;
+    padding: .8rem 1rem;
+    border-bottom: 1px solid var(--mp-borde);
+    background: color-mix(in srgb, var(--mp-marca) 5%, #fff);
+    transition: background-color .12s;
+}
+.mp-aviso-fila:last-child { border-bottom: 0; }
+.mp-aviso-fila--leido { background: #fff; }
+.mp-aviso-fila:hover { background: var(--mp-superficie-2); }
+.mp-aviso-fila:has(.mp-aviso-fila__titulo:focus-visible) { outline: 2px solid var(--mp-marca); outline-offset: -2px; }
+
+.mp-aviso-fila__icono {
+    width: 2.25rem; height: 2.25rem; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;
+}
+.mp-aviso-fila--danger .mp-aviso-fila__icono { background: #fdecec; color: #b42318; }
+.mp-aviso-fila--warning .mp-aviso-fila__icono { background: #fff3e0; color: #b54708; }
+.mp-aviso-fila--info .mp-aviso-fila__icono { background: #e8f1ff; color: #175cd3; }
+
+.mp-aviso-fila__cuerpo { min-width: 0; }
+.mp-aviso-fila__cabeza { display: flex; align-items: flex-start; gap: .5rem; }
+/* El título cubre toda la fila (clic en cualquier parte). */
+.mp-aviso-fila__titulo {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    font-weight: 700;
+    font-size: .92rem;
+    line-height: 1.3;
+    color: var(--mp-texto);
+    text-decoration: none;
+}
+.mp-aviso-fila__titulo::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.mp-aviso-fila__titulo:focus-visible { outline: none; }
+.mp-aviso-fila__punto {
+    flex: 0 0 auto; width: .55rem; height: .55rem; margin-top: .35rem; border-radius: 50%;
+    background: #0d6efd;
+}
+.mp-aviso-fila__detalle {
+    margin: .15rem 0 0;
+    font-size: .82rem;
+    line-height: 1.35;
+    color: var(--mp-texto-suave);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.mp-aviso-fila__hora { display: block; margin-top: .3rem; font-size: .75rem; color: var(--mp-texto-suave); }
+
+/* Leídos: texto más apagado */
+.mp-aviso-fila--leido .mp-aviso-fila__titulo { font-weight: 600; color: var(--mp-texto-suave); }
+.mp-aviso-fila--leido .mp-aviso-fila__detalle { color: #8a94a6; }
+.mp-aviso-fila--leido .mp-aviso-fila__icono { filter: saturate(.55); opacity: .8; }
+
+/* Acciones: iconos pequeños sobre el enlace de la fila. Con mouse, solo al
+   pasar por la fila (o con el teclado); en el teléfono, siempre visibles. */
+.mp-aviso-fila__acciones {
+    position: absolute; top: .55rem; right: .6rem; z-index: 2;
+    display: flex; gap: .15rem; padding: .1rem; border-radius: 999px;
+    background: inherit;
+}
+.mp-aviso-fila:hover .mp-aviso-fila__acciones { background: var(--mp-superficie-2); }
+.mp-aviso-fila__accion {
+    width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; color: var(--mp-texto-suave); font-size: .9rem;
+}
+.mp-aviso-fila__accion:hover, .mp-aviso-fila__accion:focus-visible { background: #fff; color: var(--mp-texto); box-shadow: var(--mp-sombra-sm); }
+.mp-aviso-fila__accion.mp-avisos__quitar:hover { color: #b42318; }
+/* En el teléfono (siempre visibles): el título y el punto les dejan lugar. */
+@media (hover: none), (pointer: coarse) {
+    .mp-aviso-fila__cabeza { padding-right: 3.9rem; }
+}
+@media (hover: hover) and (pointer: fine) {
+    .mp-aviso-fila__acciones { opacity: 0; transition: opacity .12s; }
+    .mp-aviso-fila:hover .mp-aviso-fila__acciones,
+    .mp-aviso-fila:focus-within .mp-aviso-fila__acciones { opacity: 1; }
+}
+
+/* Sin avisos */
+.mp-avisos__vacio { padding: 2rem 1rem; text-align: center; color: var(--mp-texto-suave); }
+.mp-avisos__vacio .bi { display: block; font-size: 2rem; margin-bottom: .35rem; opacity: .6; }
+.mp-avisos__vacio p { margin: 0; font-weight: 600; }
+
+/* Franja fija: perfil incompleto */
+.mp-franja {
+    position: sticky;
+    top: var(--mp-alto-barra);
+    z-index: 1019;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    padding: .6rem 1rem;
+    background: #fff4d6;
+    border-bottom: 1px solid #f1d78a;
+    color: #5c4300;
+    font-size: var(--mp-texto-pequeno);
+}
+.mp-franja .btn { padding: .2rem .75rem; }
+
+/* Barra inferior del teléfono */
+.mp-inferior {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1030;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    height: calc(var(--mp-alto-inferior) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--mp-superficie);
+    border-top: 1px solid var(--mp-borde);
+    box-shadow: 0 -4px 12px rgba(16, 24, 40, .06);
+}
+.mp-inferior a, .mp-inferior button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
+    background: transparent;
+    color: var(--mp-texto-suave);
+    text-decoration: none;
+    font-size: .72rem;
+    font-weight: 600;
+    min-width: 0;
+}
+.mp-inferior .bi { font-size: 1.35rem; }
+.mp-inferior [aria-current="page"] { color: var(--mp-marca); }
+.mp-con-inferior { padding-bottom: calc(var(--mp-alto-inferior) + env(safe-area-inset-bottom)); }
+
+@media (min-width: 992px) {
+    /* offcanvas-lg deja el fondo transparente desde lg: se fija el de la superficie */
+    .mp-lateral { position: fixed; top: 0; bottom: 0; left: 0; width: var(--mp-ancho-lateral); z-index: 1025;
+        background-color: var(--mp-superficie) !important; }
+    .mp-lateral .offcanvas-body { height: 100%; flex-grow: 1; overflow-y: auto; }
+    .mp-contenido { margin-left: var(--mp-ancho-lateral); }
+    .mp-inferior { display: none; }
+    .mp-con-inferior { padding-bottom: 0; }
+    .mp-barra .mp-solo-movil { display: none !important; }
+}
+
+.mp-contenido { display: flex; flex-direction: column; min-height: 100vh; min-width: 0; }
+.mp-contenido > main { flex: 1 0 auto; }
+.mp-contenido > footer { margin-top: auto; }
+
+/* ---------------------------------------------------------------------
+   4. Componentes
+   --------------------------------------------------------------------- */
+/* Cabecera de página */
+.mp-cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.mp-cabecera h1, .mp-cabecera h2 { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); }
+.mp-cabecera p { margin: .25rem 0 0; color: var(--mp-texto-suave); }
+
+/* Tarjetas */
+.mp-tarjeta {
+    background: var(--mp-superficie);
+    border: 1px solid var(--mp-borde);
+    border-radius: var(--mp-radio);
+    box-shadow: var(--mp-sombra-sm);
+    padding: var(--mp-esp-4);
+}
+.mp-tarjeta--enlace { display: block; color: inherit; text-decoration: none; transition: box-shadow .15s, transform .15s; }
+.mp-tarjeta--enlace:hover { box-shadow: var(--mp-sombra); transform: translateY(-2px); color: inherit; }
+.mp-tarjeta__icono {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--mp-radio-sm);
+    background: var(--mp-marca-suave);
+    color: var(--mp-marca);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: .75rem;
+}
+
+/* Cifras de resumen */
+.mp-cifra { background: var(--mp-superficie); border: 1px solid var(--mp-borde); border-radius: var(--mp-radio); padding: 1rem; }
+.mp-cifra__valor { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.mp-cifra__etiqueta { font-size: var(--mp-texto-pequeno); color: var(--mp-texto-suave); }
+
+/* Tablas: en el teléfono cada fila es una tarjeta (td con data-etiqueta) */
+.mp-tabla { background: var(--mp-superficie); border: 1px solid var(--mp-borde); border-radius: var(--mp-radio); overflow: hidden; }
+.mp-tabla .table { margin: 0; }
+.mp-tabla thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--mp-texto-suave);
+    background: var(--mp-superficie-2); border-bottom: 1px solid var(--mp-borde); }
+/* Cambio 12 (panel del superadministrador): si la tabla es más ancha o más
+   alta que su caja, se desplaza dentro de ella y el encabezado queda fijo. */
+.mp-tabla--fija { overflow: auto; max-height: 70vh; -webkit-overflow-scrolling: touch; }
+.mp-tabla--fija thead th { position: sticky; top: 0; z-index: 2; }
+@media (max-width: 767.98px) {
+    /* Apilada (tarjetas, sin encabezado): no hace falta desplazar dentro. */
+    .mp-tabla--apilada.mp-tabla--fija { max-height: none; overflow: visible; }
+    .mp-tabla--apilada thead { display: none; }
+    .mp-tabla--apilada tr { display: block; padding: .75rem 1rem; border-bottom: 1px solid var(--mp-borde); }
+    .mp-tabla--apilada td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .25rem 0; }
+    .mp-tabla--apilada td[data-etiqueta]::before { content: attr(data-etiqueta); font-weight: 600; color: var(--mp-texto-suave); }
+}
+
+/* Formularios por secciones y por pasos */
+.mp-seccion { border: 1px solid var(--mp-borde); border-radius: var(--mp-radio); padding: 1.25rem; background: var(--mp-superficie); }
+.mp-seccion + .mp-seccion { margin-top: 1rem; }
+.mp-seccion__titulo { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+.mp-obligatorio { color: var(--mp-peligro); }
+.mp-nota-obligatorio { font-size: var(--mp-texto-pequeno); color: var(--mp-texto-suave); }
+
+.mp-pasos { display: flex; gap: .5rem; list-style: none; padding: 0; margin: 0 0 1.5rem; counter-reset: paso; overflow-x: auto; }
+.mp-pasos li {
+    flex: 1 1 0;
+    min-width: 7rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: var(--mp-texto-pequeno);
+    color: var(--mp-texto-suave);
+    padding-bottom: .5rem;
+    border-bottom: 3px solid var(--mp-borde);
+}
+.mp-pasos li::before {
+    counter-increment: paso;
+    content: counter(paso);
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+    background: var(--mp-borde);
+    color: var(--mp-texto);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+.mp-pasos li[aria-current="step"] { color: var(--mp-texto); font-weight: 600; border-bottom-color: var(--mp-marca); }
+.mp-pasos li[aria-current="step"]::before { background: var(--mp-marca); color: var(--mp-marca-texto); }
+.mp-pasos li.hecho { border-bottom-color: var(--mp-exito); }
+.mp-pasos li.hecho::before { content: "✓"; background: var(--mp-exito); color: #fff; }
+
+/* Estado vacío */
+.mp-vacio { text-align: center; padding: 2.5rem 1rem; color: var(--mp-texto-suave); }
+.mp-vacio .bi { font-size: 2.5rem; display: block; margin-bottom: .5rem; color: var(--mp-borde); }
+.mp-vacio strong { display: block; color: var(--mp-texto); margin-bottom: .25rem; }
+
+/* Carga */
+.mp-cargando { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: 2rem 1rem; color: var(--mp-texto-suave); }
+.mp-esqueleto {
+    border-radius: var(--mp-radio-sm);
+    background: linear-gradient(90deg, #eceff4 25%, #f6f7fa 37%, #eceff4 63%);
+    background-size: 400% 100%;
+    animation: mp-brillo 1.4s ease infinite;
+    min-height: 1rem;
+}
+@keyframes mp-brillo { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .mp-esqueleto { animation: none; } }
+
+/* Avisos dentro de la página */
+.mp-aviso { display: flex; gap: .75rem; align-items: flex-start; border-radius: var(--mp-radio); padding: .9rem 1rem; border: 1px solid; }
+.mp-aviso .bi { font-size: 1.2rem; line-height: 1.2; }
+.mp-aviso--info { background: #e7f5f8; border-color: #b6e0e8; color: #064b58; }
+.mp-aviso--aviso { background: #fff4d6; border-color: #f1d78a; color: #5c4300; }
+.mp-aviso--peligro { background: #fde8ea; border-color: #f5b5bc; color: #7a1520; }
+.mp-aviso--exito { background: #e6f4ec; border-color: #a9d9bd; color: #0d4a2c; }
+
+/* Insignia de la cooperativa con sus colores */
+.mp-chip-coop { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .6rem .2rem .2rem; border-radius: 999px;
+    background: var(--mp-marca-suave); color: var(--mp-texto); font-weight: 600; font-size: var(--mp-texto-pequeno); }
+
+/* ---------------------------------------------------------------------
+   5. Páginas públicas
+   --------------------------------------------------------------------- */
+.mp-publica .navbar { background-color: var(--mp-marca) !important; }
+.mp-auth { max-width: 460px; margin: 2.5rem auto; }
+
+/* ---------------------------------------------------------------------
+   6. Búsqueda (antes styles.css): la misma en la portada y en
+      cliente/buscar.html (ver también «Portada», más abajo)
+   --------------------------------------------------------------------- */
+#form-busqueda .form-label { color: var(--mp-texto); margin-bottom: .5rem; }
+#form-busqueda .form-select,
+#form-busqueda .form-control { min-height: 3rem; min-width: 0; border-radius: .75rem; }
+#form-busqueda .form-select:focus,
+#form-busqueda .form-control:focus { border-color: var(--mp-marca); box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--mp-marca) 25%, transparent); }
+
+#buscar-viajes {
+    min-height: 3rem;
+    border-radius: .75rem;
+    font-weight: 600;
+    background-color: var(--mp-marca);
+    border-color: var(--mp-marca);
+    color: var(--mp-marca-texto);
+}
+#buscar-viajes:hover,
+#buscar-viajes:active { background-color: var(--mp-texto); border-color: var(--mp-texto); }
+#buscar-viajes:focus-visible { outline: 3px solid var(--mp-texto); outline-offset: 3px; }
+
+/* ---------------------------------------------------------------------
+   7. Boleto con código QR (antes boleto.css): ventanilla, bandeja de
+      comprobantes, cliente y usuario bus
+   --------------------------------------------------------------------- */
+.boleto-qr {
+    border: 2px dashed #495057;
+    border-radius: 12px;
+    background: #fff;
+    color: #212529;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    max-width: 560px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+/* Cabecera con el logo, el nombre y el color de la cooperativa (cambio 12).
+   El texto usa --mp-marca-texto (blanco o negro según el contraste). */
+.boleto-qr__cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    background: var(--mp-marca);
+    color: var(--mp-marca-texto);
+    border-radius: 8px;
+    padding: .5rem .75rem;
+    margin-bottom: .75rem;
+}
+.boleto-qr__coop { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.boleto-qr__coop .mp-logo { width: 44px; height: 44px; flex-basis: 44px; background: #fff; color: #212529; border: 1px solid #dee2e6; }
+.boleto-qr__cooperativa { font-weight: 700; font-size: 1.1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.boleto-qr__marca { font-weight: 800; font-size: .95rem; color: inherit; white-space: nowrap; }
+.boleto-qr__cuerpo { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
+.boleto-qr__datos {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: .75rem;
+    row-gap: .2rem;
+    margin: 0;
+    flex: 1 1 240px;
+}
+.boleto-qr__datos dt { font-weight: 600; color: #6c757d; font-size: .85rem; }
+.boleto-qr__datos dd { margin: 0; overflow-wrap: anywhere; }
+.boleto-qr__lado { text-align: center; flex: 0 0 auto; margin: 0 auto; }
+.boleto-qr__asiento { margin-bottom: .5rem; }
+.boleto-qr__asiento strong { display: block; font-size: 2.25rem; line-height: 1; }
+.boleto-qr__etiqueta { font-size: .8rem; color: #6c757d; }
+.boleto-qr__qr { display: flex; justify-content: center; min-height: 160px; }
+.boleto-qr__qr img, .boleto-qr__qr canvas { max-width: 160px; height: auto; }
+/* Cambio 12 (revisión final): el boleto del cliente lleva el QR grande. */
+.boleto-qr--grande .boleto-qr__qr { min-height: 240px; }
+.boleto-qr--grande .boleto-qr__qr img, .boleto-qr--grande .boleto-qr__qr canvas { max-width: 240px; width: 100%; }
+@media (max-width: 575.98px) {
+    .boleto-qr--grande .boleto-qr__lado { order: -1; width: 100%; }
+}
+.boleto-qr__codigo { font-family: var(--mp-fuente-mono); font-size: 1.15rem; font-weight: 700; letter-spacing: 2px; margin-top: .4rem; }
+.boleto-qr__pie { border-top: 1px solid #dee2e6; margin-top: .75rem; padding-top: .5rem; font-size: .8rem; color: #6c757d; }
+
+/* ---------------------------------------------------------------------
+   7b. Marca de la cooperativa del viaje en la compra (cambio 12):
+       selección de asientos, resumen, pago, boleto y «Mis compras».
+       marcaViaje.js pone las variables en el <main> (.mp-marca-viaje).
+       --mp-marca-tinta es el color de la cooperativa oscurecido lo
+       necesario para leerse como texto sobre blanco.
+   --------------------------------------------------------------------- */
+.mp-marca-franja {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    background: var(--mp-marca);
+    color: var(--mp-marca-texto);
+    border-radius: var(--mp-radio-sm);
+    padding: .75rem 1rem;
+    margin-bottom: 1rem;
+}
+.mp-marca-franja[hidden] { display: none; }
+.mp-marca-franja .mp-logo {
+    width: 48px; height: 48px; flex-basis: 48px;
+    background: #fff;
+    color: var(--mp-marca-tinta, #212529);
+}
+.mp-marca-franja__nombre { display: block; font-size: 1.1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.mp-marca-franja__detalle { display: block; font-size: .875rem; }
+
+.mp-marca-viaje .text-primary { color: var(--mp-marca-tinta) !important; }
+.mp-marca-viaje a:not(.btn) { color: var(--mp-marca-tinta); }
+.mp-marca-viaje :focus-visible { outline-color: var(--mp-marca-tinta); }
+.mp-marca-viaje .btn-outline-primary {
+    --bs-btn-color: var(--mp-marca-tinta);
+    --bs-btn-border-color: var(--mp-marca-tinta);
+    --bs-btn-hover-bg: var(--mp-marca-tinta);
+    --bs-btn-hover-border-color: var(--mp-marca-tinta);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--mp-marca-tinta);
+    --bs-btn-active-border-color: var(--mp-marca-tinta);
+    --bs-btn-active-color: #fff;
+}
+/* «Mostrar más» de las tarjetas. */
+.mp-marca-viaje .btn-link {
+    --bs-btn-color: var(--mp-marca-tinta);
+    --bs-btn-hover-color: color-mix(in srgb, var(--mp-marca-tinta) 80%, #000);
+    --bs-btn-active-color: color-mix(in srgb, var(--mp-marca-tinta) 80%, #000);
+}
+.mp-marca-viaje .form-control:focus,
+.mp-marca-viaje .form-select:focus { border-color: var(--mp-marca-tinta); }
+
+/* «Mis compras»: logo pequeño junto a cada viaje (colores en la propia fila). */
+.mp-logo--sm { width: 32px; height: 32px; flex-basis: 32px; font-size: .8rem; }
+/* Deja que el texto largo se parta dentro de un flex (no existe en Bootstrap). */
+.min-w-0 { min-width: 0; }
+
+/* ---------------------------------------------------------------------
+   8. Plantillas de asientos: editor visual y vista previa (antes
+      plantilla-asientos.css, cambio 6)
+   --------------------------------------------------------------------- */
+:root {
+    --celda-normal-fondo: #ffffff;
+    --celda-normal-borde: #0d6efd;
+    --celda-normal-texto: #084298;
+    --celda-vip-fondo: #fff3cd;
+    --celda-vip-borde: #997404;
+    --celda-vip-texto: #664d03;
+    --celda-cama-fondo: #e2d9f3;
+    --celda-cama-borde: #6f42c1;
+    --celda-cama-texto: #432874;
+    --celda-bloqueado-fondo: #ced4da;
+    --celda-bloqueado-borde: #6c757d;
+    --celda-bloqueado-texto: #495057;
+    --celda-especial-fondo: #e9ecef;
+    --celda-especial-borde: #adb5bd;
+}
+
+.herramienta { display: inline-flex; align-items: center; gap: .4rem; }
+
+.muestra {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    font-size: .8rem;
+    border: 2px solid var(--celda-especial-borde);
+    border-radius: .35rem;
+    background-color: var(--celda-especial-fondo);
+}
+.muestra[data-tipo="normal"] { background-color: var(--celda-normal-fondo); border-color: var(--celda-normal-borde); }
+.muestra[data-tipo="vip"] { background-color: var(--celda-vip-fondo); border-color: var(--celda-vip-borde); }
+.muestra[data-tipo="cama"] { background-color: var(--celda-cama-fondo); border-color: var(--celda-cama-borde); }
+.muestra[data-tipo="pasillo"] { background-color: transparent; border-style: dashed; }
+.muestra[data-tipo="bloqueado"] { background-color: var(--celda-bloqueado-fondo); border-color: var(--celda-bloqueado-borde); }
+.muestra[data-tipo="vacio"] { background-color: transparent; border-style: dotted; border-color: #dee2e6; }
+
+.editor-piso { overflow-x: auto; }
+.editor-cuadricula { display: grid; gap: .3rem; align-items: center; width: max-content; margin: 0 auto; }
+.editor-celda {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    font-weight: 600;
+    font-size: .95rem;
+    border: 2px solid var(--celda-especial-borde);
+    border-radius: .6rem .6rem .3rem .3rem;
+    background-color: var(--celda-especial-fondo);
+    color: #212529;
+    cursor: pointer;
+}
+.editor-celda:hover { filter: brightness(.94); }
+.editor-celda:focus-visible { outline: 3px solid #212529; outline-offset: 2px; }
+.editor-celda[data-tipo="normal"] {
+    background-color: var(--celda-normal-fondo);
+    border-color: var(--celda-normal-borde);
+    border-bottom-width: 5px;
+    color: var(--celda-normal-texto);
+}
+.editor-celda[data-tipo="vip"] {
+    background-color: var(--celda-vip-fondo);
+    border-color: var(--celda-vip-borde);
+    border-bottom-width: 5px;
+    color: var(--celda-vip-texto);
+}
+.editor-celda[data-tipo="cama"] {
+    background-color: var(--celda-cama-fondo);
+    border-color: var(--celda-cama-borde);
+    border-bottom-width: 5px;
+    color: var(--celda-cama-texto);
+}
+.editor-celda[data-tipo="bloqueado"] {
+    background-color: var(--celda-bloqueado-fondo);
+    border-color: var(--celda-bloqueado-borde);
+    border-bottom-width: 5px;
+    color: var(--celda-bloqueado-texto);
+    font-size: .8rem;
+}
+/* Espacio vacío: no es asiento ni pasillo (filas de distinto ancho). */
+.editor-celda[data-tipo="vacio"] { background-color: transparent; border-style: dotted; border-color: #dee2e6; }
+.editor-celda[data-tipo="pasillo"] { background-color: transparent; border-style: dashed; color: #6c757d; }
+.editor-celda.seleccionada { outline: 3px solid #198754; outline-offset: 2px; }
+
+.editor-control { width: 3rem; padding: .1rem 0; font-size: .75rem; line-height: 1.2; }
+.editor-control-fila { width: 2.2rem; }
+.editor-control-columna { width: 1.5rem; }
+.editor-frente {
+    text-align: center;
+    font-size: .8rem;
+    color: #6c757d;
+    border-bottom: 2px dashed #adb5bd;
+    margin-bottom: .75rem;
+    padding-bottom: .25rem;
+}
+.editor-numero { padding: .75rem; border-radius: .5rem; background-color: #f8f9fa; }
+
+@media (min-width: 1200px) {
+    .editor-lateral { position: sticky; top: calc(var(--mp-alto-barra) + 1rem); }
+}
+
+.vista-previa { overflow-x: auto; }
+.vista-piso + .vista-piso { margin-top: 1rem; }
+.vista-bus {
+    width: max-content;
+    margin: 0 auto;
+    padding: .6rem;
+    border: 3px solid #adb5bd;
+    border-radius: 1.5rem 1.5rem .75rem .75rem;
+    background-color: #f8f9fa;
+}
+.vista-cuadricula { display: grid; gap: .2rem; }
+.vista-celda {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    font-size: .7rem;
+    font-weight: 600;
+    border: 2px solid var(--celda-especial-borde);
+    border-radius: .4rem .4rem .2rem .2rem;
+    background-color: var(--celda-especial-fondo);
+}
+.vista-celda[data-tipo="normal"] { background-color: var(--celda-normal-fondo); border-color: var(--celda-normal-borde); color: var(--celda-normal-texto); }
+.vista-celda[data-tipo="vip"] { background-color: var(--celda-vip-fondo); border-color: var(--celda-vip-borde); color: var(--celda-vip-texto); }
+.vista-celda[data-tipo="cama"] { background-color: var(--celda-cama-fondo); border-color: var(--celda-cama-borde); color: var(--celda-cama-texto); }
+.vista-celda[data-tipo="bloqueado"] { background-color: var(--celda-bloqueado-fondo); border-color: var(--celda-bloqueado-borde); color: var(--celda-bloqueado-texto); font-size: .55rem; }
+.vista-celda[data-tipo="pasillo"],
+.vista-celda[data-tipo="vacio"] { visibility: hidden; }
+
+.leyenda li { display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem; }
+
+/* Mapa de solo lectura del buscador (cambio 1): asiento ocupado */
+.vista-celda.ocupada { background: #f8d7da; border-color: #dc3545; color: #842029; text-decoration: line-through; }
+
+/* Tarjeta de viaje del buscador: logo y colores de la cooperativa */
+.mp-viaje { border-top: 4px solid var(--mp-marca); }
+.mp-viaje__ruta { font-size: clamp(1.15rem, 1rem + .6vw, 1.4rem); font-weight: 800; line-height: 1.2; margin: 0; }
+.mp-viaje__hora { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.mp-viaje__precio { font-size: 1.25rem; font-weight: 800; color: var(--mp-marca-tinta, var(--mp-marca)); }
+/* Grupo de bus con el color secundario de la cooperativa (cambio 12). */
+.mp-viaje__grupo { background: var(--mp-marca-2); color: var(--mp-marca-2-texto); white-space: normal; text-align: start; }
+.mp-viaje__foto { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--mp-radio-sm); background: var(--mp-superficie-2); }
+.mp-viaje .mp-logo { width: 44px; height: 44px; flex-basis: 44px; }
+
+/* ---------------------------------------------------------------------
+   9. App del usuario bus (antes usuario-bus.css, cambio 4): pensada para
+      el teléfono. Botones grandes, alto contraste y las acciones abajo.
+      Todo va dentro de .app-bus para no cambiar las otras pantallas.
+   --------------------------------------------------------------------- */
+/* Cambio 12: el usuario bus usa el mismo diseño que los demás roles (barra
+   blanca, tarjetas, botones y estados vacíos del tema). Aquí solo queda lo
+   propio de su operación: cifras del viaje, pestañas del viaje, resultado de
+   la validación, lector de QR, manifiesto y mapa de asientos. */
+.app-bus .card { border: 1px solid var(--mp-borde); border-radius: var(--mp-radio); box-shadow: var(--mp-sombra-sm); }
+.app-bus .card-header { border-bottom-color: var(--mp-borde); }
+
+/* Botones grandes para una mano (también los usan otras pantallas del personal) */
+.btn-xl {
+    min-height: 3.75rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    border-radius: 12px;
+    border-width: 2px;
+}
+.btn-xl:disabled { opacity: .55; }
+
+.app-bus .viaje-hora { font-size: 2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.app-bus .viaje-ruta { font-size: 1.15rem; font-weight: 700; }
+
+/* Cifras del viaje y del dueño: como .mp-cifra, en pequeño */
+.app-bus .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; text-align: center; }
+.app-bus .cifras div { background: var(--mp-superficie-2); border: 1px solid var(--mp-borde); border-radius: var(--mp-radio-sm); padding: .5rem .25rem; }
+.app-bus .cifras strong { display: block; font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.app-bus .cifras span { font-size: .78rem; font-weight: 600; color: var(--mp-texto-suave); }
+
+/* Accesos del panel: los botones del tema; bloqueados, grises y con el motivo debajo */
+.mp-bus__acceso { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 5.5rem; }
+.mp-bus__acceso .bi { font-size: 1.6rem; }
+.mp-bus__acceso.disabled {
+    background: var(--mp-superficie-2); border-color: var(--mp-borde); color: var(--mp-texto-suave); opacity: 1;
+}
+.mp-bus__motivo { font-size: var(--mp-texto-pequeno); color: var(--mp-texto-suave); text-align: center; margin: .35rem 0 0; }
+.mp-bus__motivo:empty { display: none; }
+
+/* Pestañas de la pantalla del viaje (Validar, Vender, Manifiesto): como la
+   barra inferior del marco, blanca y con el color de MoviPass en la activa. */
+.app-bus .barra-inferior {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1030;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .35rem;
+    padding: .35rem .5rem calc(.35rem + env(safe-area-inset-bottom));
+    background: var(--mp-superficie);
+    border-top: 1px solid var(--mp-borde);
+    box-shadow: 0 -4px 12px rgba(16, 24, 40, .06);
+}
+.app-bus .barra-inferior button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 3.25rem;
+    border: 0;
+    border-radius: var(--mp-radio-sm);
+    background: transparent;
+    color: var(--mp-texto-suave);
+    font-weight: 700;
+    font-size: .85rem;
+}
+.app-bus .barra-inferior button .bi { font-size: 1.35rem; }
+.app-bus .barra-inferior button[aria-selected="true"] { background: var(--mp-marca-suave); color: var(--mp-marca); }
+.app-bus .barra-inferior button:disabled { opacity: .45; }
+.app-bus .con-barra-inferior { padding-bottom: 6rem; }
+/* Pantallas grandes (con el menú lateral): las mismas pestañas, arriba del
+   contenido, como pestañas del tema (la activa subrayada con el color de marca). */
+@media (min-width: 992px) {
+    .app-bus .barra-inferior {
+        position: static;
+        display: flex;
+        gap: .25rem;
+        padding: 0;
+        margin-bottom: 1rem;
+        background: transparent;
+        border-top: 0;
+        border-bottom: 1px solid var(--mp-borde);
+        box-shadow: none;
+    }
+    .app-bus .barra-inferior button {
+        flex-direction: row;
+        gap: .5rem;
+        min-height: 2.75rem;
+        padding: .5rem 1.25rem;
+        margin-bottom: -1px;
+        border-bottom: 3px solid transparent;
+        border-radius: var(--mp-radio-sm) var(--mp-radio-sm) 0 0;
+        font-size: 1rem;
+    }
+    .app-bus .barra-inferior button .bi { font-size: 1.1rem; }
+    .app-bus .barra-inferior button[aria-selected="true"] { border-bottom-color: var(--mp-marca); }
+    .app-bus .con-barra-inferior { padding-bottom: 0; }
+}
+
+/* Viaje, historial y recaudación: centrados con ancho máximo; a lo ancho en el teléfono */
+.app-bus .mp-bus-pagina { max-width: 960px; }
+
+/* Encabezado compacto del viaje */
+.app-bus .mp-viaje-bus__fila { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.app-bus .mp-viaje-bus__hora { font-size: 1.5rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--mp-marca-tinta, var(--mp-marca)); }
+.app-bus .mp-viaje-bus__ruta { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.app-bus .mp-viaje-bus__estado { margin-left: auto; }
+.app-bus .mp-viaje-bus__meta { margin: .25rem 0 0; font-size: var(--mp-texto-pequeno); color: var(--mp-texto-suave); }
+
+/* Cifras del viaje: las tarjetas .mp-cifra de los demás paneles.
+   Teléfono: 3 columnas, sin icono (lo recaudado ocupa dos); 5 desde tableta. */
+.app-bus .mp-viaje-bus__cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .85rem; }
+.app-bus .mp-viaje-bus__cifras--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.app-bus .mp-viaje-bus__cifra { display: flex; flex-direction: column; gap: .1rem; padding: .5rem .75rem; }
+.app-bus .mp-viaje-bus__cifra .mp-cifra__valor { font-size: 1.35rem; }
+.app-bus .mp-viaje-bus__cifra .mp-gerente__cifra-icono { display: none; width: 1.75rem; height: 1.75rem; }
+.app-bus .mp-viaje-bus__cifra--dinero { grid-column: span 2; }
+.app-bus .mp-cifra__valor--texto { font-size: 1.15rem; }
+@media (min-width: 768px) {
+    .app-bus .mp-viaje-bus__cifras { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; }
+    .app-bus .mp-viaje-bus__cifras--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .app-bus .mp-viaje-bus__cifra { gap: .15rem; padding: .75rem 1rem; }
+    .app-bus .mp-viaje-bus__cifra .mp-cifra__valor { font-size: 1.6rem; }
+    .app-bus .mp-viaje-bus__cifra .mp-gerente__cifra-icono { display: inline-flex; }
+    .app-bus .mp-viaje-bus__cifra--dinero { grid-column: auto; }
+}
+
+/* «Finalizar viaje»: aparte, al pie del encabezado */
+.app-bus .mp-viaje-bus__cierre {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+    margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--mp-borde);
+}
+
+/* Validar: «o sin cámara» y el selector Escribir el código / Buscar por cédula */
+.app-bus .mp-validar__separador {
+    display: flex; align-items: center; gap: .75rem; margin: 1.25rem 0 .75rem;
+    font-size: var(--mp-texto-pequeno); color: var(--mp-texto-suave);
+}
+.app-bus .mp-validar__separador::before, .app-bus .mp-validar__separador::after { content: ""; flex: 1; border-top: 1px solid var(--mp-borde); }
+.app-bus .mp-validar__modos .btn { font-weight: 600; }
+@media (max-width: 575.98px) { .app-bus .mp-validar__modos .btn .bi { display: none; } }
+
+/* Resultado de la validación, en grande (colores de estado) */
+.app-bus .resultado-validacion { border-radius: var(--mp-radio); padding: 1.5rem 1rem; text-align: center; box-shadow: var(--mp-sombra); }
+.app-bus .resultado-validacion .resultado-titulo { font-size: 2.25rem; font-weight: 900; line-height: 1.1; }
+.app-bus .resultado-validacion .resultado-tarifa { font-size: 1.75rem; font-weight: 900; margin: .5rem 0; }
+.app-bus .resultado-validacion .resultado-asiento { font-size: 1.3rem; font-weight: 800; }
+.app-bus .resultado-validacion .resultado-mensaje { font-size: 1.1rem; font-weight: 600; margin-top: .5rem; }
+.app-bus .resultado-ok { background: #0f5132; color: #fff; }
+.app-bus .resultado-error { background: #842029; color: #fff; }
+
+/* Lector de QR */
+.app-bus #lectorQR { width: 100%; max-width: 420px; margin: 0 auto; border-radius: var(--mp-radio-sm); overflow: hidden; }
+
+/* Manifiesto */
+.app-bus .fila-manifiesto {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    background: var(--mp-superficie);
+    border: 1px solid var(--mp-borde);
+    border-radius: var(--mp-radio-sm);
+    box-shadow: var(--mp-sombra-sm);
+    padding: .6rem .75rem;
+    margin-bottom: .5rem;
+}
+.app-bus .fila-manifiesto .asiento-num {
+    flex: 0 0 3rem;
+    height: 3rem;
+    border-radius: var(--mp-radio-sm);
+    background: var(--mp-marca-suave);
+    color: var(--mp-marca);
+    font-size: 1.3rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.app-bus .fila-manifiesto .datos { flex: 1 1 auto; min-width: 0; }
+.app-bus .fila-manifiesto .nombre { font-weight: 700; overflow-wrap: anywhere; }
+
+/* Mapa de asientos (venta en ruta) */
+.app-bus .asientos-grid { display: grid; gap: 8px; justify-content: center; margin: 0 auto 1rem; }
+.app-bus .asientos-libres { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 1rem; }
+.app-bus .asiento {
+    width: 48px; height: 48px; border-radius: 8px; font-weight: 800; font-size: 1rem;
+    border: 3px solid #0f5132; background: #fff; color: #0f5132; cursor: pointer;
+}
+.app-bus .asiento.vip { border-style: dashed; }
+.app-bus .asiento.cama { border-style: double; border-width: 5px; }
+.app-bus .asiento.seleccionado { background: #0a58ca; border-color: #0a58ca; color: #fff; }
+.app-bus .asiento:disabled { background: #e9ecef; border-color: #6c757d; color: #495057; cursor: not-allowed; }
+.app-bus .asiento.ocupado:disabled { background: #f8d7da; border-color: #842029; color: #842029; }
+.app-bus .asiento.bloqueado:disabled { background: #ced4da; border-color: #495057; color: #212529; font-size: .75rem; }
+.app-bus .asiento-bano {
+    display: flex; align-items: center; justify-content: center; width: 48px; height: 48px;
+    border-radius: 8px; border: 2px dashed #495057; background: #e2e3e5; font-size: 1.2rem;
+}
+.app-bus .leyenda span { display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 4px; vertical-align: middle; }
+
+.app-bus .en-vivo { font-size: .85rem; font-weight: 700; }
+
+/* ---------------------------------------------------------------------
+   10. Impresión
+   --------------------------------------------------------------------- */
+@media print {
+    /* Boletos (cambio 12, corrección): si la página tiene una zona de
+       impresión visible, solo se imprime esa zona y cada boleto va en su
+       hoja. Antes se ocultaba el resto con «visibility: hidden», que sigue
+       ocupando lugar: la zona quedaba fuera de las hojas y salían páginas
+       en blanco. Ahora lo demás se quita (display: none) y los contenedores
+       de la zona se imprimen sin márgenes, alturas ni fondos. Las demás
+       páginas se imprimen normalmente, sin el marco. */
+    body:has(.zona-impresion:not(.d-none)) *:not(.zona-impresion, .zona-impresion *, :has(.zona-impresion:not(.d-none))) {
+        display: none !important;
+    }
+    body:has(.zona-impresion:not(.d-none)),
+    body:has(.zona-impresion:not(.d-none)) :has(.zona-impresion:not(.d-none)) {
+        display: block !important;
+        position: static !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        transform: none !important;
+        background: #fff !important;
+        box-shadow: none !important;
+        border: 0 !important;
+    }
+    .zona-impresion { position: static !important; margin: 0 !important; padding: 0 !important; }
+    .no-imprimir { display: none !important; }
+    .boleto-qr { page-break-after: always; break-after: page; break-inside: avoid; margin: 0 auto 1rem; max-width: 100%; }
+    .boleto-qr:last-child { page-break-after: auto; break-after: auto; }
+    /* Cambio 12: muchas impresoras y navegadores no imprimen fondos. La
+       cabecera se imprime en blanco y negro (logo, nombre y una línea con el
+       color de la cooperativa), así se lee igual con o sin color. */
+    .boleto-qr__cabecera {
+        background: #fff !important;
+        color: #000 !important;
+        border-radius: 0;
+        padding: 0 0 .5rem;
+        border-bottom: 3px solid var(--mp-marca);
+    }
+    .boleto-qr__coop .mp-logo { background: #fff !important; color: #000 !important; border: 1px solid #000; }
+
+    .mp-lateral, .mp-barra, .mp-inferior, .mp-franja { display: none !important; }
+    .mp-contenido { margin-left: 0 !important; }
+    .mp-con-inferior { padding-bottom: 0 !important; }
+    .app-bus .barra-inferior { display: none !important; }
+    .app-bus .con-barra-inferior { padding-bottom: 0; }
+}
+
+/* ---------------------------------------------------------------------
+   Portada (cambio 12): encabezado compacto, filtros a la izquierda
+   (fijos al hacer scroll; en el teléfono, en un panel lateral) y
+   «Viajes disponibles» a la derecha, en lista.
+   --------------------------------------------------------------------- */
+.mp-portada__encabezado {
+    background: linear-gradient(135deg, var(--mp-marca) 0%, color-mix(in srgb, var(--mp-marca) 70%, #000) 100%);
+    color: #fff;
+    border-radius: var(--mp-radio-lg);
+    padding: 1.75rem 2rem;
+    box-shadow: var(--mp-sombra);
+}
+.mp-portada__marca { font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.mp-portada__titulo { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); font-weight: 800; }
+.mp-portada__subtitulo { max-width: 44rem; opacity: .95; }
+@media (max-width: 991.98px) {
+    .mp-portada__encabezado { padding: 1.1rem 1.25rem; border-radius: var(--mp-radio); }
+    .mp-portada__subtitulo { font-size: .9rem; }
+}
+
+/* Etiquetas pequeñas en mayúsculas de los filtros */
+.mp-etiqueta {
+    display: block;
+    float: none;
+    width: auto;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--mp-texto-suave);
+    margin-bottom: .25rem;
+}
+
+/* Columna de filtros con ancho fijo desde 992 px (también en 1024 y 1280 px). */
+@media (min-width: 992px) {
+    .mp-portada__col-filtros { flex: 0 0 18rem; width: 18rem; }
+    .mp-portada__col-lista { flex: 1 1 0; width: auto; min-width: 0; }
+}
+
+/* Filtro simple (cambio 12): Origen ⇄ Destino, Cuándo, Asientos, «Más
+   filtros» y, al final, «Buscar» siempre visible con «Limpiar». */
+.mp-filtros__tarjeta { display: flex; flex-direction: column; border-radius: var(--mp-radio-lg); box-shadow: var(--mp-sombra-sm); }
+.mp-filtros__campos { display: flex; flex-direction: column; gap: .9rem; padding: 1rem; }
+.mp-filtros #form-busqueda .form-select,
+.mp-filtros #form-busqueda .form-control { min-height: 0; border-radius: var(--mp-radio-sm); }
+.mp-filtros [hidden] { display: none !important; }
+.mp-filtros .mp-etiqueta { margin-bottom: .3rem; }
+
+/* Origen ⇄ Destino: el botón entre las dos listas, a la derecha. */
+.mp-filtros__ruta { display: flex; flex-direction: column; }
+.mp-filtros__intercambiar {
+    align-self: flex-end; position: relative; z-index: 1;
+    width: 1.9rem; height: 1.9rem; padding: 0; margin: -.2rem .35rem -1.2rem 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--mp-borde); border-radius: 50%;
+    background: var(--mp-superficie); color: var(--mp-marca-tinta, var(--mp-marca));
+    box-shadow: var(--mp-sombra-sm);
+}
+.mp-filtros__intercambiar:hover, .mp-filtros__intercambiar:focus-visible { background: var(--mp-superficie-2); color: var(--mp-marca-tinta, var(--mp-marca)); }
+.mp-filtros__nota { margin-top: .35rem; font-size: .78rem; color: var(--mp-texto-suave); }
+
+/* Origen y Destino: lista con buscador (comboCiudad.js, patrón combobox).
+   El panel va en el flujo (no flotante): la columna de filtros tiene su propio
+   scroll en pantallas grandes y un panel flotante quedaría recortado. */
+.mp-combo .mp-etiqueta { display: block; }
+.mp-combo__boton {
+    display: block; width: 100%; text-align: left;
+    background-color: var(--mp-superficie);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mp-combo__boton--vacio { color: var(--mp-texto-suave); }
+.mp-combo__boton[aria-expanded="true"] { border-color: var(--mp-marca); box-shadow: 0 0 0 .2rem var(--mp-marca-suave); }
+.mp-combo__panel {
+    margin-top: .35rem; padding: .5rem;
+    background: var(--mp-superficie); border: 1px solid var(--mp-borde);
+    border-radius: var(--mp-radio); box-shadow: var(--mp-sombra);
+}
+.mp-combo__lista { max-height: 15rem; overflow-y: auto; margin-top: .4rem; overscroll-behavior: contain; }
+/* Cada opción: la ciudad a la izquierda y su provincia, pequeña y gris, a la derecha. */
+.mp-combo__opcion {
+    display: flex; align-items: baseline; justify-content: space-between; gap: .75rem;
+    padding: .4rem .6rem; border-radius: var(--mp-radio-sm); font-size: .9rem; cursor: pointer;
+}
+.mp-combo__ciudad { min-width: 0; }
+.mp-combo__provincia { flex-shrink: 0; font-size: .75rem; font-weight: 400; color: var(--mp-texto-suave); text-align: right; }
+.mp-combo__opcion:hover { background: var(--mp-superficie-2); }
+.mp-combo__opcion--activa,
+.mp-combo__opcion--activa:hover { background: var(--mp-marca-suave); color: var(--mp-marca-tinta, var(--mp-marca)); }
+.mp-combo__opcion--elegida { font-weight: 700; }
+.mp-combo__opcion--elegida .mp-combo__ciudad::after { content: "✓"; content: "✓" / ""; margin-left: .4rem; }
+.mp-combo__vacio { margin: .5rem .25rem .25rem; font-size: .85rem; color: var(--mp-texto-suave); }
+/* Teléfono y pantallas táctiles: opciones altas, fáciles de tocar, y letra de 16 px
+   en el cuadro (el teléfono no acerca la pantalla al escribir). */
+@media (pointer: coarse), (max-width: 991.98px) {
+    .mp-combo__opcion { align-items: center; min-height: 2.75rem; font-size: 1rem; }
+    .mp-combo__provincia { font-size: .8rem; }
+    .mp-combo__buscar { font-size: 1rem; }
+    .mp-combo__lista { max-height: 50vh; }
+}
+
+/* Cuándo: botones pequeños tipo píldora. */
+.mp-filtros__cuando { display: flex; flex-wrap: wrap; gap: .35rem; }
+.mp-filtros__cuando .btn { --bs-btn-padding-y: .2rem; --bs-btn-padding-x: .65rem; --bs-btn-font-size: .8rem; border-radius: 999px; }
+
+/* Asientos: − 1 + */
+.mp-filtros__asientos { max-width: 8.5rem; }
+.mp-filtros__asientos .form-control { text-align: center; font-weight: 700; -moz-appearance: textfield; appearance: textfield; }
+.mp-filtros__asientos .form-control::-webkit-outer-spin-button,
+.mp-filtros__asientos .form-control::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* «Más filtros · N» (plegado por defecto). */
+.mp-filtros__mas { border-top: 1px solid var(--mp-borde); padding-top: .65rem; }
+.mp-filtros__mas-boton {
+    display: inline-flex; align-items: center; gap: .35rem; padding: 0; border: 0;
+    font-weight: 600; color: var(--mp-marca-tinta, var(--mp-marca));
+}
+.mp-filtros__mas-boton .bi { transition: transform .15s ease; }
+.mp-filtros__mas-boton:not(.collapsed) .bi { transform: rotate(180deg); }
+
+/* «Buscar» al final de la columna, siempre visible; «Limpiar», enlace pequeño. */
+.mp-filtros__acciones {
+    position: sticky; bottom: 0; z-index: 2;
+    display: flex; align-items: center; gap: .75rem;
+    padding: .75rem 1rem; margin-top: auto;
+    background: var(--mp-superficie); border-top: 1px solid var(--mp-borde);
+    border-radius: 0 0 var(--mp-radio-lg) var(--mp-radio-lg);
+}
+.mp-filtros__acciones #buscar-viajes { flex: 1 1 auto; }
+.mp-filtros__limpiar { padding: 0; font-size: .85rem; color: var(--mp-texto-suave); }
+.mp-filtros__limpiar:hover { color: var(--mp-texto); }
+
+/* Pantallas grandes: la columna queda fija al hacer scroll; si no cabe, sus
+   campos se desplazan por dentro y «Buscar» sigue a la vista. */
+@media (min-width: 992px) {
+    .mp-filtros { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); display: flex; flex-direction: column; }
+    .mp-app .mp-filtros { top: calc(var(--mp-alto-barra) + 1rem); max-height: calc(100vh - var(--mp-alto-barra) - 2rem); }
+    .mp-filtros .offcanvas-body { flex-direction: column; min-height: 0; }
+    .mp-filtros #form-busqueda { min-height: 0; max-height: 100%; }
+    .mp-filtros .mp-filtros__campos { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+}
+/* Teléfono y tableta: los filtros en el panel «Filtros» (los viajes salen primero). */
+@media (max-width: 991.98px) {
+    .mp-filtros .mp-filtros__tarjeta { border: 0; box-shadow: none; border-radius: 0; }
+    .mp-filtros .offcanvas-body { padding-bottom: 0; }
+    .mp-filtros .mp-filtros__campos { padding: 0 0 1rem; }
+    .mp-filtros .mp-filtros__acciones { padding: .75rem 0 calc(.75rem + env(safe-area-inset-bottom)); border-radius: 0; }
+}
+.mp-filtros-movil {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    background: var(--mp-superficie);
+    border: 1px solid var(--mp-borde);
+    border-radius: var(--mp-radio);
+    padding: .6rem .75rem;
+}
+.mp-filtros-movil__resumen {
+    min-width: 0;
+    font-size: .9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Tarjeta «Viajes disponibles» / «Resultados» */
+.mp-panel-viajes { border-radius: var(--mp-radio-lg); }
+.mp-panel-viajes__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--mp-borde);
+}
+.mp-contador-viajes {
+    flex-shrink: 0;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--mp-texto-suave);
+    background: var(--mp-superficie-2);
+    border: 1px solid var(--mp-borde);
+    border-radius: 999px;
+    padding: .15rem .7rem;
+}
+.mp-contador-viajes:empty { display: none; }
+
+/* Con tarjetas en la lista, el estado («12 viajes a la venta.») ya lo dice el
+   contador: queda solo para lectores de pantalla. Los mensajes (sin viajes,
+   error, cargando) se siguen viendo. */
+.mp-panel-viajes .mp-estado:has(+ .mp-lista-viajes .mp-viaje) {
+    position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important;
+    margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+}
+
+/* Estados: cargando (spinner centrado), vacío y error */
+.mp-estado:empty { display: none; }
+.mp-spinner-viajes { display: none; justify-content: center; padding: 1.5rem 0; }
+.mp-panel-viajes[aria-busy="true"] .mp-spinner-viajes { display: flex; }
+.mp-panel-viajes[aria-busy="true"]:has(.mp-lista-viajes:empty) .mp-estado { text-align: center; }
+
+/* ---------------------------------------------------------------------
+   Tarjeta de viaje de una línea (cambio 12): tarjetaViaje.js. Logo, hora,
+   ruta, cooperativa, asientos libres, precio, «Ver más» y «Elegir
+   asientos». Franja de color de la cooperativa a la izquierda. El detalle
+   va en el panel .mp-panel-viaje.
+   La forma depende del ANCHO DE LA TARJETA (container query), no del de la
+   pantalla: en la portada y en el panel del cliente (más angosto por el
+   menú lateral) el mismo ancho da la misma tarjeta. Ningún texto se corta
+   con «…» ni se oculta: lo que no cabe baja de línea, sin achicar la letra.
+    - 48 rem o más: una línea.
+    - Menos: dos líneas. 1) logo, hora, ruta y precio; 2) cooperativa,
+      asientos libres, «Ver más» y «Elegir asientos».
+   --------------------------------------------------------------------- */
+.mp-viaje-linea {
+    container: mp-viaje / inline-size;
+    border-top: 1px solid var(--mp-borde);
+    border-left: 4px solid var(--mp-marca);
+    box-shadow: var(--mp-sombra-sm);
+}
+/* Fila flexible: la RUTA se queda con el espacio que sobra. Hora, asientos,
+   precio y botones no se encogen. Si algo no cabe, baja a la línea siguiente. */
+.mp-viaje-linea .mp-viaje__fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .75rem;
+    min-height: 64px;
+    padding: .5rem .85rem;
+}
+.mp-viaje-linea .mp-viaje__fila > * { flex: 0 0 auto; }
+/* Cooperativa: «COOPERATIVA» siempre entera (min-content); un nombre largo
+   pasa a dos líneas en vez de cortarse. */
+.mp-viaje-linea .mp-viaje__fila > .mp-viaje__coop { flex: 0 1 11rem; min-width: min-content; }
+/* Cambio 12: las horas en una columna del mismo ancho en todas las tarjetas
+   («20:00 → 02:00 +1» o solo «20:00»), así la ruta empieza en el mismo lugar. */
+.mp-viaje-linea .mp-viaje__fila > .mp-viaje__hora,
+.mp-viaje-linea .mp-viaje__fila > .mp-viaje__cuando { min-width: 7.75rem; }
+/* La ruta toma el espacio que sobra; si no cabe en una línea pasa a varias (nunca «…»).
+   Cambio 12: va en .mp-viaje__trayecto con su etiqueta «Directo» o «N paradas». */
+.mp-viaje-linea .mp-viaje__fila > .mp-viaje__trayecto { flex: 1 1 8rem; min-width: min-content; }
+.mp-viaje-linea .mp-viaje__trayecto { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; }
+/* Etiqueta pequeña del tipo de viaje: «Directo» (verde) o «N paradas» (gris). */
+.mp-viaje-linea .mp-viaje__tipo {
+    font-size: .7rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
+    padding: .15em .5em; border-radius: 999px;
+    color: var(--mp-texto-suave); background: var(--mp-superficie-2); border: 1px solid var(--mp-borde);
+}
+.mp-viaje-linea .mp-viaje__tipo--directo { color: #146c43; background: #e8f5ee; border-color: #a3cfbb; }
+.mp-viaje-linea .mp-logo { width: 32px; height: 32px; flex-basis: 32px; font-size: .75rem; }
+.mp-viaje-linea .mp-viaje__hora { font-size: 1.05rem; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mp-viaje-linea .mp-viaje__flecha,
+.mp-viaje-linea .mp-viaje__llegada-hora { font-size: .9em; font-weight: 600; color: var(--mp-texto-suave); }
+.mp-viaje-linea .mp-viaje__mas-uno { margin-left: .1rem; font-size: .62rem; font-weight: 800; color: #b54708; cursor: help; }
+.mp-viaje-linea .mp-viaje__ruta {
+    font-size: .98rem; font-weight: 700; line-height: 1.2; white-space: normal; overflow-wrap: break-word;
+}
+.mp-viaje-linea .mp-viaje__coop { display: flex; align-items: center; gap: .5rem; }
+.mp-viaje-linea .mp-viaje__coop-textos { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+/* Color principal de la cooperativa si se lee sobre blanco (tarjetaViaje.js pone
+   --mp-marca-nombre); si no, el color de texto normal. */
+.mp-viaje-linea .mp-viaje__nombre {
+    font-size: .85rem; font-weight: 700; color: var(--mp-marca-nombre, var(--mp-texto));
+    white-space: normal; overflow-wrap: break-word;
+}
+.mp-viaje-linea .mp-viaje__libres { font-size: .72rem; }
+.mp-viaje-linea .mp-viaje__precio { font-size: 1.1rem; line-height: 1; text-align: right; white-space: nowrap; }
+.mp-viaje-linea .mp-viaje__mas { padding: 0; font-size: .8rem; white-space: nowrap; }
+.mp-viaje-linea .mp-viaje__elegir { white-space: nowrap; }
+.mp-viaje-linea .mp-viaje__salto { display: none; }
+
+/* Tarjeta ancha (56 rem o más): una línea en columnas de ancho fijo, iguales
+   en todas las tarjetas: cooperativa, horas, ruta, asientos libres, precio,
+   «Ver más» y «Elegir asientos». La ruta toma lo que sobra y baja de línea si
+   no cabe (nunca «…»). */
+@container mp-viaje (min-width: 56rem) {
+    .mp-viaje-linea .mp-viaje__fila {
+        display: grid;
+        grid-template-columns: 10rem 7.75rem minmax(0, 1fr) 6.25rem 4.75rem auto 8.25rem;
+        column-gap: .75rem;
+    }
+    .mp-viaje-linea .mp-viaje__fila > * { min-width: 0; }
+    .mp-viaje-linea .mp-viaje__libres { justify-self: start; }
+    .mp-viaje-linea .mp-viaje__precio { justify-self: end; }
+    .mp-viaje-linea .mp-viaje__elegir { justify-self: end; }
+}
+
+/* Tarjeta angosta (menos de 56 rem): dos líneas.
+   1) logo, horas, ruta y precio;  2) cooperativa, asientos libres, «Ver más» y «Elegir asientos».
+   Con el mismo tamaño de letra; solo cambia el orden. */
+@container mp-viaje (max-width: 55.99rem) {
+    .mp-viaje-linea .mp-viaje__fila { min-height: 0; padding: .55rem .7rem; }
+    .mp-viaje-linea .mp-viaje__coop,
+    .mp-viaje-linea .mp-viaje__coop-textos { display: contents; }
+    .mp-viaje-linea .mp-viaje__coop > .mp-logo { order: 1; }
+    .mp-viaje-linea .mp-viaje__cuando { order: 2; }
+    .mp-viaje-linea .mp-viaje__hora { order: 2; }
+    /* La ruta toma todo el resto de la primera línea (y baja de línea si no cabe). */
+    .mp-viaje-linea .mp-viaje__fila > .mp-viaje__trayecto { order: 3; flex: 1 1 0; min-width: min-content; }
+    .mp-viaje-linea .mp-viaje__precio { order: 4; margin-left: auto; }
+    .mp-viaje-linea .mp-viaje__salto { display: block; order: 5; flex-basis: 100%; height: 0; }
+    /* El nombre de la cooperativa toma lo que sobra de la segunda línea; si es largo, pasa a dos líneas. */
+    .mp-viaje-linea .mp-viaje__nombre { order: 6; flex: 1 1 0; min-width: min-content; }
+    .mp-viaje-linea .mp-viaje__libres { order: 7; }
+    .mp-viaje-linea .mp-viaje__mas { order: 8; }
+    .mp-viaje-linea .mp-viaje__elegir { order: 9; margin-left: auto; }
+}
+
+/* Destacados (cambio 12): la tarjeta lleva un fondo ámbar muy suave y un
+   borde ámbar (la franja de la cooperativa a la izquierda se mantiene);
+   «⭐ Destacado» es una pestaña ámbar sobre el borde superior (no ocupa
+   ancho de la fila) y, en el bloque «Destacados», el día va encima de la
+   hora. Igual en la computadora y en el teléfono. */
+.mp-viaje-linea.mp-viaje--destacado {
+    position: relative; margin-top: .65rem;
+    --bs-card-bg: var(--mp-destacado-fondo);
+    background-color: var(--mp-destacado-fondo);
+    border-top: 2px solid var(--mp-destacado);
+    border-right: 2px solid var(--mp-destacado);
+    border-bottom: 2px solid var(--mp-destacado);
+    box-shadow: 0 1px 3px rgba(245, 158, 11, .18), var(--mp-sombra-sm);
+    transition: box-shadow .15s ease;
+}
+.mp-viaje-linea.mp-viaje--destacado:hover {
+    box-shadow: 0 6px 18px rgba(245, 158, 11, .28), var(--mp-sombra);
+}
+@media (prefers-reduced-motion: reduce) {
+    .mp-viaje-linea.mp-viaje--destacado { transition: none; }
+}
+.mp-viaje-linea .mp-viaje__destacado {
+    position: absolute; top: -.75rem; left: .75rem; z-index: 1;
+    font-size: .74rem; font-weight: 800; line-height: 1; padding: .3em .6em;
+    color: var(--mp-destacado-texto); background: var(--mp-destacado);
+    border: 1px solid #d97706; border-radius: 999px;
+    box-shadow: 0 1px 2px rgba(69, 26, 3, .2);
+}
+/* Título del bloque: «★ Destacados», la estrella en el mismo ámbar (decorativa). */
+.mp-dia--destacados::before {
+    content: "★";
+    content: "★" / "";
+    color: var(--mp-destacado);
+    font-size: 1.05em;
+    margin-right: .3rem;
+}
+.mp-viaje-linea .mp-viaje__cuando { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; }
+.mp-viaje-linea .mp-viaje__dia {
+    font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; line-height: 1;
+    color: var(--mp-texto-suave); white-space: nowrap;
+}
+
+/* Teléfono: las dos líneas de la tarjeta angosta (arriba) con los tamaños
+   compactos de siempre. Igual en la portada y en el panel del cliente. */
+@media (max-width: 767.98px) {
+    .mp-viaje-linea .mp-viaje__fila { gap: .35rem .4rem; padding: .55rem .6rem; }
+    .mp-viaje-linea .mp-viaje__fila > .mp-viaje__hora,
+    .mp-viaje-linea .mp-viaje__fila > .mp-viaje__cuando { min-width: 0; }
+    .mp-viaje-linea .mp-viaje__hora { font-size: .95rem; }
+    .mp-viaje-linea .mp-viaje__trayecto > .mp-viaje__ruta { font-size: .92rem; }
+    .mp-viaje-linea .mp-viaje__nombre { font-size: .8rem; }
+    .mp-viaje-linea .mp-viaje__libres { font-size: .68rem; padding: .3em .45em; }
+    .mp-viaje-linea .mp-viaje__mas { font-size: .72rem; }
+    .mp-viaje-linea .mp-viaje__elegir { --bs-btn-font-size: .75rem; --bs-btn-padding-x: .45rem; }
+}
+
+/* Encabezados por día: «Hoy, viernes 28/11», «Mañana, sábado 29/11»... */
+.mp-dia {
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--mp-texto-suave);
+    margin: .75rem 0 .1rem;
+}
+.mp-lista-viajes > .mp-dia:first-child { margin-top: 0; }
+
+/* ---------------------------------------------------------------------
+   Panel «Ver más» (cambio 12): offcanvas a la derecha (480 px); en el
+   teléfono, a pantalla completa. Cabecera con el color de la
+   cooperativa y pie fijo con «Elegir asientos».
+   --------------------------------------------------------------------- */
+.mp-panel-viaje { --bs-offcanvas-width: 480px; display: flex; flex-direction: column; }
+@media (max-width: 767.98px) {
+    .mp-panel-viaje { --bs-offcanvas-width: 100vw; }
+}
+.mp-panel-viaje__cabecera {
+    background: var(--mp-marca);
+    color: var(--mp-marca-texto);
+    padding: 1rem 1.25rem;
+}
+.mp-panel-viaje__cabecera .mp-logo { width: 40px; height: 40px; flex-basis: 40px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .6); }
+.mp-panel-viaje__titulo { font-size: 1.1rem; font-weight: 700; margin: 0; flex: 1 1 auto; min-width: 0; }
+.mp-panel-viaje__cerrar {
+    border: 0; background: transparent; color: inherit;
+    font-size: 1.25rem; line-height: 1; padding: .35rem .5rem; border-radius: var(--mp-radio-sm);
+}
+.mp-panel-viaje__cerrar:hover { background: rgba(255, 255, 255, .15); }
+.mp-panel-viaje__cerrar:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.mp-panel-viaje__ruta { font-size: 1.2rem; font-weight: 800; margin: .6rem 0 .1rem; }
+.mp-panel-viaje__cuando { margin: 0; opacity: .95; }
+.mp-panel-viaje__cuerpo { flex: 1 1 auto; overflow-y: auto; padding: 1.25rem; }
+.mp-panel-viaje__seccion + .mp-panel-viaje__seccion { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--mp-borde); }
+.mp-panel-viaje__subtitulo { font-size: .8rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mp-texto-suave); margin-bottom: .5rem; }
+.mp-panel-viaje .mp-viaje__foto { margin-bottom: .75rem; }
+.mp-panel-viaje__datos { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; margin: 0; font-size: .9rem; }
+.mp-panel-viaje__datos dt { font-weight: 600; color: var(--mp-texto-suave); }
+.mp-panel-viaje__datos dd { margin: 0; }
+/* Recorrido (cambio 12): origen → paradas en orden → destino, como una línea
+   de tiempo. Origen y destino con el punto lleno; las paradas, con el punto vacío. */
+.mp-panel-viaje__recorrido { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.mp-panel-viaje__punto {
+    position: relative;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem .75rem;
+    padding: 0 0 .65rem 1.5rem;
+}
+.mp-panel-viaje__punto::before {
+    content: ""; position: absolute; left: .3rem; top: .35rem; width: .65rem; height: .65rem;
+    border-radius: 50%; background: var(--mp-superficie); border: 2px solid var(--mp-marca);
+}
+.mp-panel-viaje__punto::after {
+    content: ""; position: absolute; left: calc(.3rem + .325rem - 1px); top: 1.05rem; bottom: .05rem;
+    border-left: 2px solid var(--mp-borde);
+}
+.mp-panel-viaje__punto:last-child { padding-bottom: 0; }
+.mp-panel-viaje__punto:last-child::after { display: none; }
+.mp-panel-viaje__punto--origen::before,
+.mp-panel-viaje__punto--destino::before { background: var(--mp-marca); }
+.mp-panel-viaje__lugar { font-weight: 600; min-width: 0; overflow-wrap: break-word; }
+.mp-panel-viaje__hora-punto { color: var(--mp-texto-suave); font-size: .82rem; white-space: nowrap; }
+.mp-panel-viaje__leyenda {
+    display: flex; flex-wrap: wrap; gap: .35rem .9rem;
+    list-style: none; padding: 0; margin: 0 0 .75rem; font-size: .8rem;
+}
+.mp-panel-viaje__leyenda li { display: inline-flex; align-items: center; gap: .35rem; }
+.mp-panel-viaje__leyenda .muestra { width: 1.1rem; height: 1.1rem; font-size: .65rem; }
+.muestra--ocupada { background-color: #f8d7da !important; border-color: #dc3545 !important; }
+.mp-panel-viaje__estado { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 10rem; }
+.mp-panel-viaje__pie {
+    border-top: 1px solid var(--mp-borde);
+    background: var(--mp-superficie);
+    padding: .85rem 1.25rem;
+    box-shadow: 0 -4px 12px rgba(16, 24, 40, .06);
+}
+.mp-panel-viaje__cobro { display: flex; align-items: baseline; gap: .4rem; margin-bottom: .6rem; }
+.mp-panel-viaje__cobro .mp-viaje__precio { font-size: 1.5rem; }
+
+/* ---------------------------------------------------------------------
+   Paginación numerada (cambio 12): paginacion.js. Componente pagination
+   de Bootstrap con los colores de MoviPass. En el teléfono solo
+   «Anterior», «3 / 8» y «Siguiente».
+   --------------------------------------------------------------------- */
+.mp-paginacion { margin-top: 1.25rem; text-align: center; }
+.mp-paginacion__texto { font-size: .8rem; color: var(--mp-texto-suave); margin-bottom: .5rem; }
+.mp-paginacion .pagination {
+    --bs-pagination-color: var(--mp-marca-tinta, var(--mp-marca));
+    --bs-pagination-hover-color: var(--mp-marca-tinta, var(--mp-marca));
+    --bs-pagination-hover-bg: var(--mp-marca-suave);
+    --bs-pagination-focus-color: var(--mp-marca-tinta, var(--mp-marca));
+    --bs-pagination-focus-bg: var(--mp-marca-suave);
+    --bs-pagination-focus-box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--mp-marca) 30%, transparent);
+    --bs-pagination-active-bg: var(--mp-marca);
+    --bs-pagination-active-border-color: var(--mp-marca);
+    --bs-pagination-active-color: var(--mp-marca-texto);
+    --bs-pagination-border-radius: var(--mp-radio-sm);
+    gap: .25rem;
+}
+.mp-paginacion .page-link { border-radius: var(--mp-radio-sm); min-width: 2.25rem; text-align: center; }
+.mp-paginacion .page-link:focus-visible { outline: 3px solid var(--mp-marca); outline-offset: 2px; }
+.mp-paginacion__resumen { display: none; }
+.mp-paginacion__resumen .page-link { color: var(--mp-texto); background: transparent; border-color: transparent; font-weight: 600; }
+@media (max-width: 767.98px) {
+    .mp-paginacion__numero { display: none; }
+    .mp-paginacion__resumen { display: block; }
+}
+
+/* ---------------------------------------------------------------------
+   Cuenta (cambio 12): registro.html y verificar-correo.html. Tarjeta
+   centrada con encabezado de color, pasos «1 Tus datos · 2 Verificar
+   correo · 3 Listo», campos con icono, fuerza de la contraseña y el
+   código por casillas.
+   --------------------------------------------------------------------- */
+.mp-cuenta-fondo {
+    background:
+        radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--mp-marca) 10%, transparent) 0, transparent 40%),
+        radial-gradient(circle at 90% 90%, color-mix(in srgb, var(--mp-marca) 8%, transparent) 0, transparent 45%),
+        var(--mp-superficie-2);
+}
+.mp-cuenta {
+    width: 100%;
+    max-width: 640px;
+    border: 0;
+    border-radius: var(--mp-radio-lg);
+    box-shadow: var(--mp-sombra-lg);
+    overflow: hidden;
+}
+.mp-cuenta--angosta { max-width: 500px; }
+.mp-cuenta__encabezado {
+    background: linear-gradient(135deg, var(--mp-marca) 0%, color-mix(in srgb, var(--mp-marca) 70%, #000) 100%);
+    color: #fff;
+    padding: 1.5rem 1.75rem 1.25rem;
+}
+.mp-cuenta__marca { font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .9; margin-bottom: .35rem; }
+.mp-cuenta__titulo { font-size: 1.6rem; font-weight: 800; margin-bottom: .15rem; }
+.mp-cuenta__subtitulo { margin-bottom: 1rem; opacity: .95; font-size: .95rem; }
+.mp-cuenta__cuerpo { padding: 1.5rem 1.75rem; }
+.mp-cuenta__pie {
+    text-align: center;
+    padding: .9rem 1.25rem;
+    background: var(--mp-superficie-2);
+    border-top: 1px solid var(--mp-borde);
+    font-size: .95rem;
+}
+.mp-cuenta__pie a { font-weight: 600; }
+@media (max-width: 575.98px) {
+    .mp-cuenta { border-radius: var(--mp-radio); }
+    .mp-cuenta__encabezado { padding: 1.15rem 1.1rem 1rem; }
+    .mp-cuenta__titulo { font-size: 1.35rem; }
+    .mp-cuenta__cuerpo { padding: 1.15rem 1.1rem; }
+}
+
+/* Login, recuperar y nueva contraseña (cambio 12): la misma tarjeta, más angosta */
+.mp-cuenta--compacta { max-width: 460px; }
+.mp-cuenta__volver { width: 100%; max-width: 460px; margin: 0 0 .75rem; font-size: .9rem; }
+.mp-cuenta__volver a { color: var(--mp-texto-suave); text-decoration: none; font-weight: 600; }
+.mp-cuenta__volver a:hover { color: var(--mp-marca); text-decoration: underline; }
+.mp-cuenta__contexto {
+    margin: .75rem 0 0; padding: .4rem .65rem; border-radius: var(--mp-radio-sm);
+    background: rgba(255, 255, 255, .16); font-size: .85rem; font-weight: 600;
+}
+.mp-cuenta__contexto[hidden] { display: none; }
+
+/* Pasos de la cuenta (no confundir con .mp-pasos de la compra) */
+.mp-pasos-cuenta { display: flex; list-style: none; padding: 0; margin: 0; gap: .25rem; }
+.mp-pasos-cuenta__paso {
+    flex: 0 1 auto;
+    display: flex; align-items: center; gap: .45rem;
+    font-size: .82rem; opacity: .75; min-width: 0;
+}
+/* La línea entre pasos ocupa el espacio que sobra; el texto no se corta. */
+.mp-pasos-cuenta__paso + .mp-pasos-cuenta__paso { flex: 1 1 auto; }
+.mp-pasos-cuenta__paso + .mp-pasos-cuenta__paso::before {
+    content: ""; flex: 1 1 .75rem; min-width: .5rem; height: 2px; background: rgba(255, 255, 255, .45); border-radius: 2px;
+}
+.mp-pasos-cuenta__numero {
+    flex: 0 0 1.7rem; height: 1.7rem; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 2px solid rgba(255, 255, 255, .7); font-weight: 700; font-size: .8rem;
+}
+.mp-pasos-cuenta__texto { line-height: 1.15; }
+.mp-pasos-cuenta__paso.is-actual { opacity: 1; font-weight: 700; }
+.mp-pasos-cuenta__paso.is-actual .mp-pasos-cuenta__numero { background: #fff; color: var(--mp-marca); border-color: #fff; }
+.mp-pasos-cuenta__paso.is-hecho { opacity: 1; }
+.mp-pasos-cuenta__paso.is-hecho .mp-pasos-cuenta__numero { background: var(--mp-exito); border-color: #fff; color: #fff; }
+@media (max-width: 400px) {
+    .mp-pasos-cuenta__paso { font-size: .72rem; gap: .3rem; }
+}
+
+/* Secciones del formulario */
+.mp-cuenta__seccion + .mp-cuenta__seccion { margin-top: 1.4rem; padding-top: 1.25rem; border-top: 1px solid var(--mp-borde); }
+.mp-cuenta__leyenda { font-size: 1rem; font-weight: 700; margin-bottom: .75rem; color: var(--mp-texto); }
+.mp-cuenta__leyenda .bi { color: var(--mp-marca); margin-right: .25rem; }
+.mp-cuenta__terminos { margin-top: 1.25rem; }
+
+/* Campo con icono dentro (y botón del ojo a la derecha en las contraseñas) */
+.mp-campo { position: relative; }
+.mp-campo__icono {
+    position: absolute; left: .85rem; top: 50%; transform: translateY(-50%);
+    color: var(--mp-texto-suave); pointer-events: none; font-size: 1rem;
+}
+.mp-campo > .form-control { padding-left: 2.5rem; min-height: 2.75rem; }
+.mp-campo--con-boton > .form-control { padding-right: 2.9rem; background-image: none; }
+.mp-campo__boton {
+    position: absolute; right: .3rem; top: 50%; transform: translateY(-50%);
+    border: 0; background: transparent; color: var(--mp-texto-suave);
+    width: 2.3rem; height: 2.3rem; border-radius: var(--mp-radio-sm);
+}
+.mp-campo__boton:hover { background: var(--mp-superficie-2); color: var(--mp-texto); }
+.mp-campo__boton:focus-visible { outline: 3px solid var(--mp-marca); outline-offset: 1px; }
+/* El mensaje de error va fuera de .mp-campo: Bootstrap solo lo muestra si es hermano del campo. */
+.mp-campo:has(.is-invalid) + .invalid-feedback { display: block; }
+.mp-campo:has(.is-invalid) .mp-campo__icono { color: var(--mp-peligro); }
+
+/* Fuerza de la contraseña: 5 tramos de Muy débil a Muy fuerte */
+.mp-fuerza { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; }
+.mp-fuerza__barra { display: flex; gap: .25rem; flex: 1 1 auto; }
+.mp-fuerza__barra span { flex: 1 1 0; height: .35rem; border-radius: 999px; background: var(--mp-borde); transition: background-color .2s; }
+.mp-fuerza__texto { margin: 0; font-size: .78rem; font-weight: 600; min-width: 8.5rem; text-align: right; color: var(--mp-texto-suave); }
+.mp-fuerza[data-nivel="0"] .mp-fuerza__barra span:nth-child(-n+1) { background: #dc3545; }
+.mp-fuerza[data-nivel="1"] .mp-fuerza__barra span:nth-child(-n+2) { background: #fd7e14; }
+.mp-fuerza[data-nivel="2"] .mp-fuerza__barra span:nth-child(-n+3) { background: #e0a800; }
+.mp-fuerza[data-nivel="3"] .mp-fuerza__barra span:nth-child(-n+4) { background: #20a36b; }
+.mp-fuerza[data-nivel="4"] .mp-fuerza__barra span { background: var(--mp-exito); }
+
+/* Requisitos de la contraseña: en verde con ✓ al cumplirse */
+.mp-requisitos {
+    list-style: none; padding: 0; margin: .5rem 0 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .15rem .75rem;
+    font-size: .82rem; color: var(--mp-texto-suave);
+}
+.mp-requisitos li.is-cumple { color: var(--mp-exito); }
+.mp-requisitos .bi { margin-right: .15rem; }
+
+/* Verificar correo */
+.mp-cuenta__escudo {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 3.5rem; height: 3.5rem; border-radius: 50%;
+    background: var(--mp-marca-suave); color: var(--mp-marca); font-size: 1.7rem; margin-bottom: .6rem;
+}
+.mp-codigo { display: flex; justify-content: center; gap: .5rem; }
+.mp-codigo__casilla {
+    width: 3rem; height: 3.5rem; padding: 0;
+    text-align: center; font-size: 1.5rem; font-weight: 700; font-family: var(--mp-fuente-mono);
+    border-width: 2px;
+}
+.mp-codigo__casilla.is-invalid { border-color: var(--mp-peligro); background-image: none; padding: 0; }
+.mp-codigo__error { min-height: 1.3rem; margin-top: .4rem; text-align: center; font-size: .875rem; font-weight: 600; color: var(--mp-peligro); }
+.mp-codigo.is-error { animation: mp-sacudir .4s ease-in-out; }
+@keyframes mp-sacudir {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+@media (max-width: 400px) {
+    .mp-codigo { gap: .35rem; }
+    .mp-codigo__casilla { width: calc((100% - 5 * .35rem) / 6); max-width: 3rem; height: 3.1rem; font-size: 1.3rem; }
+}
+.mp-cuenta__exito { text-align: center; padding: 1.5rem 0 .5rem; }
+.mp-cuenta__exito-icono {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 4rem; height: 4rem; border-radius: 50%;
+    background: var(--mp-exito); color: #fff; font-size: 2.2rem; margin-bottom: .75rem;
+}
+
+/* Sin animaciones si el usuario lo pidió */
+@media (prefers-reduced-motion: reduce) {
+    .mp-codigo.is-error { animation: none; }
+    .mp-fuerza__barra span { transition: none; }
+}
+
+/* ---------------------------------------------------------------------
+   Panel del gerente (cambio 12): encabezado con los colores de la
+   cooperativa, configuración en chips, cifras de hoy, viajes de hoy,
+   avisos y accesos rápidos. --mp-marca y --mp-marca-texto los pone
+   diseno.js (contraste calculado); --mp-marca-tinta, inicioGerente.js.
+   --------------------------------------------------------------------- */
+.mp-gerente__cabecera {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+    background: var(--mp-marca); color: var(--mp-marca-texto);
+    border-radius: var(--mp-radio); padding: 1.25rem 1.5rem; box-shadow: var(--mp-sombra-sm);
+}
+.mp-gerente__cabecera h1 { color: inherit; }
+.mp-gerente__cabecera .mp-esqueleto { opacity: .5; }
+.mp-gerente__boton-claro {
+    color: var(--mp-marca-texto); border: 1px solid currentColor; background: transparent;
+}
+.mp-gerente__boton-claro:hover, .mp-gerente__boton-claro:focus-visible {
+    color: var(--mp-marca); background: var(--mp-marca-texto); border-color: var(--mp-marca-texto);
+}
+.mp-gerente__cabecera :focus-visible { outline-color: var(--mp-marca-texto); }
+.mp-gerente__coop { display: flex; align-items: center; gap: .75rem; text-align: right; }
+.mp-gerente__logo {
+    width: 3rem; height: 3rem; flex: 0 0 3rem; border-radius: var(--mp-radio-sm);
+    background: #fff; color: var(--mp-marca-tinta, var(--mp-marca));
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 800; overflow: hidden;
+    border: 2px solid color-mix(in srgb, var(--mp-marca-texto) 40%, transparent);
+}
+.mp-gerente__logo img { width: 100%; height: 100%; object-fit: contain; }
+.mp-gerente__nombre { font-weight: 700; }
+.mp-gerente__fecha { font-size: var(--mp-texto-pequeno); opacity: .9; }
+.mp-gerente__fecha::first-letter { text-transform: uppercase; }
+@media (max-width: 575.98px) {
+    .mp-gerente__coop { text-align: left; }
+}
+
+/* Franja del panel (cambio 12, franjaPanel.js): a la izquierda la cooperativa
+   (o «MoviPass») y la fecha; a la derecha el logo, el usuario y su rol. Los
+   nombres largos pasan a otra línea: nada se corta ni empuja el logo fuera. */
+.mp-franja-panel__izq { flex: 1 1 16rem; min-width: 0; }
+.mp-franja-panel__izq h1 { overflow-wrap: anywhere; }
+.mp-franja-panel .mp-gerente__coop { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+@media (min-width: 576px) { .mp-franja-panel .mp-gerente__coop { max-width: min(100%, 24rem); } }
+.mp-franja-panel .mp-gerente__nombre { overflow-wrap: anywhere; line-height: 1.25; }
+.mp-gerente__rol { font-size: var(--mp-texto-pequeno); opacity: .9; }
+.mp-gerente__logo--movipass { padding: 3px; }
+.mp-gerente__logo--movipass img { object-fit: cover; border-radius: 6px; }
+@media (max-width: 575.98px) {
+    /* En el teléfono, el bloque del usuario baja debajo de la cooperativa. */
+    .mp-franja-panel .mp-gerente__coop { flex-basis: 100%; }
+}
+
+/* Configuración: chips ✓ hecho, ● actual, ○ pendiente (se envuelven en el teléfono) */
+.mp-gerente__config { border-left: .35rem solid var(--mp-marca); }
+.mp-gerente__config .progress-bar { background: var(--mp-marca); }
+.mp-chips-pasos { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; margin: 0; }
+.mp-chip-paso {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .75rem; border-radius: 999px;
+    border: 1px solid var(--mp-borde); background: var(--mp-superficie-2); color: var(--mp-texto-suave);
+    font-size: var(--mp-texto-pequeno); font-weight: 600;
+}
+.mp-chip-paso__marca { font-weight: 800; }
+.mp-chip-paso--hecho { background: #e6f4ec; border-color: #a9d9bd; color: #0d4a2c; }
+.mp-chip-paso--actual { background: var(--mp-marca); border-color: var(--mp-marca); color: var(--mp-marca-texto); }
+.mp-chip-paso--bloqueado { opacity: .7; cursor: help; }
+
+/* Cifras de hoy: 2 columnas en el teléfono, 3 en tableta, 5 en escritorio */
+.mp-gerente__cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+@media (min-width: 768px) { .mp-gerente__cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .mp-gerente__cifras { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.mp-gerente__esqueleto-cifra { height: 6.5rem; border-radius: var(--mp-radio); }
+.mp-gerente__cifra {
+    display: flex; flex-direction: column; gap: .15rem; color: var(--mp-texto); text-decoration: none;
+    transition: box-shadow .15s, transform .15s;
+}
+.mp-gerente__cifra:hover { color: var(--mp-texto); box-shadow: var(--mp-sombra); transform: translateY(-2px); }
+.mp-gerente__cifra-icono {
+    width: 2rem; height: 2rem; border-radius: var(--mp-radio-sm); margin-bottom: .25rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--mp-marca-suave); color: var(--mp-marca-tinta, var(--mp-marca));
+}
+
+/* Viajes de hoy */
+.mp-gerente__viaje {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem;
+    padding: .6rem 0; border-bottom: 1px solid var(--mp-borde);
+}
+.mp-gerente__viaje:last-child { border-bottom: 0; }
+.mp-gerente__viaje-hora { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--mp-marca-tinta, var(--mp-marca)); }
+.mp-gerente__viaje-info { display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 575.98px) {
+    .mp-gerente__viaje { grid-template-columns: auto 1fr; }
+    .mp-gerente__viaje .badge { grid-column: 2; justify-self: start; }
+}
+
+/* Accesos rápidos: botones con icono y texto corto */
+.mp-gerente__accesos { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mp-gerente .btn-outline-primary {
+    --bs-btn-color: var(--mp-marca-tinta, var(--mp-marca));
+    --bs-btn-border-color: var(--mp-marca-tinta, var(--mp-marca));
+    --bs-btn-hover-bg: var(--mp-marca);
+    --bs-btn-hover-border-color: var(--mp-marca);
+    --bs-btn-hover-color: var(--mp-marca-texto);
+}
+.mp-gerente a:not(.btn):not(.mp-cifra) { color: var(--mp-marca-tinta, var(--mp-marca)); }
+
+/* ---------------------------------------------------------------------
+   Panel del cliente (cambio 12, revisión final): el mismo estilo que el
+   panel del gerente (.mp-gerente). El próximo viaje lleva los colores de
+   su cooperativa (variables en la tarjeta, marcaViaje.js).
+   --------------------------------------------------------------------- */
+@media (min-width: 768px) { .mp-cliente__cifras { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.mp-cliente__cifra--alerta { border-color: var(--mp-destacado); background: var(--mp-destacado-fondo); }
+.mp-cliente__cifra--alerta .mp-gerente__cifra-icono { background: var(--mp-destacado); color: var(--mp-destacado-texto); }
+
+.mp-cliente__proximo { border-left: .4rem solid var(--mp-marca); }
+.mp-cliente__proximo-cuerpo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.mp-cliente__proximo-cuando {
+    font-weight: 700; color: var(--mp-marca-tinta, var(--mp-marca));
+    font-variant-numeric: tabular-nums;
+}
+.mp-cliente__proximo-cuando::first-letter { text-transform: uppercase; }
+.mp-cliente__proximo-ruta { font-size: clamp(1.25rem, 1rem + 1vw, 1.6rem); font-weight: 800; }
+.mp-cliente .mp-cliente__boton-marca {
+    --bs-btn-bg: var(--mp-marca); --bs-btn-border-color: var(--mp-marca); --bs-btn-color: var(--mp-marca-texto);
+    --bs-btn-hover-bg: var(--mp-marca-tinta, var(--mp-marca)); --bs-btn-hover-border-color: var(--mp-marca-tinta, var(--mp-marca));
+    --bs-btn-hover-color: #fff; --bs-btn-active-bg: var(--mp-marca-tinta, var(--mp-marca));
+}
+@media (max-width: 575.98px) {
+    .mp-cliente__proximo-cuerpo .btn { width: 100%; }
+}
+
+/* Listas de una línea: logo, ruta y datos, y el botón a la derecha */
+.mp-cliente__lista--pagar { border-left: .35rem solid var(--mp-destacado); }
+.mp-cliente__lista--rechazadas { border-left: .35rem solid var(--bs-danger, #dc3545); }
+.mp-cliente__fila {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem;
+    padding: .6rem 0; border-bottom: 1px solid var(--mp-borde);
+}
+.mp-cliente__fila:last-child { border-bottom: 0; }
+.mp-cliente__fila-info { display: flex; flex-direction: column; min-width: 0; gap: .1rem; }
+.mp-cliente__fila-cuando { display: block; }
+.mp-cliente__fila-cuando::first-letter { text-transform: uppercase; }
+.mp-vacio .btn .bi { font-size: 1em; display: inline; margin: 0; color: inherit; }
+.mp-cliente__cuenta { font-variant-numeric: tabular-nums; color: var(--mp-destacado-texto); }
+@media (max-width: 575.98px) {
+    .mp-cliente__fila { grid-template-columns: auto 1fr; }
+    .mp-cliente__fila > .btn { grid-column: 1 / -1; width: 100%; }
+}
+
+/* Panel del oficinista (cambio 12, revisión final): mismo estilo que el del
+   gerente; «Vender en ventanilla» es la acción principal. */
+.mp-oficinista__acciones { display: flex; flex-wrap: wrap; gap: .75rem; }
+.mp-oficinista__vender { font-weight: 700; padding-inline: 1.75rem; }
+.mp-oficinista .btn-primary {
+    --bs-btn-bg: var(--mp-marca); --bs-btn-border-color: var(--mp-marca); --bs-btn-color: var(--mp-marca-texto);
+    --bs-btn-hover-bg: var(--mp-marca-tinta, var(--mp-marca)); --bs-btn-hover-border-color: var(--mp-marca-tinta, var(--mp-marca));
+    --bs-btn-hover-color: #fff; --bs-btn-active-bg: var(--mp-marca-tinta, var(--mp-marca));
+}
+.mp-oficinista .mp-gerente__cifra [data-detalle]:empty { display: none; }
+@media (max-width: 575.98px) {
+    .mp-oficinista__acciones > .btn { flex: 1 1 100%; }
+}
+
+/* Validar pagos: comprobante ajustado a la ventana o a tamaño real (clic o «Ampliar»). */
+.mp-comprobante__datos {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+    padding: .75rem 1rem; background: var(--mp-superficie-2, #f6f7fa); border: 1px solid var(--mp-borde); border-radius: var(--mp-radio-sm);
+}
+.mp-comprobante {
+    display: flex; justify-content: center; align-items: flex-start; overflow: auto; max-height: 58vh;
+    border-radius: var(--mp-radio-sm); background: #f1f3f5;
+}
+.mp-comprobante__imagen { display: block; max-width: 100%; max-height: 58vh; object-fit: contain; cursor: zoom-in; }
+.mp-comprobante--ampliado { display: block; }
+.mp-comprobante--ampliado .mp-comprobante__imagen { max-width: none; max-height: none; cursor: zoom-out; }
+
+/* Cambio 12 (corrección 2): pasajeros con su tipo y tarifa («Validar pagos»,
+   la ventana del comprobante y el «Historial de ventas»). */
+.mp-pasajeros__fila {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem 1rem;
+    padding: .45rem 0; border-bottom: 1px solid var(--mp-borde);
+}
+.mp-pasajeros__fila:last-child { border-bottom: 0; }
+.mp-pasajeros__quien { min-width: 0; overflow-wrap: anywhere; }
+.mp-tarifa { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp-tarifa s { text-decoration-thickness: 1px; }
+#pasajerosComprobante:not(:empty) { padding: .25rem 1rem; border: 1px solid var(--mp-borde); border-radius: var(--mp-radio-sm); }
+/* La compra a la que lleva un aviso de la campana. */
+.mp-resaltado { outline: 3px solid var(--mp-marca); outline-offset: 2px; }
+
+/* Historial de ventas del oficinista (cambio 12, corrección 4): lo aprobado
+   por canal y una tarjeta por venta (se lee igual en el teléfono). */
+.mp-historial__resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+@media (min-width: 768px) { .mp-historial__resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.mp-historial__canal {
+    display: flex; flex-direction: column; gap: .1rem; padding: .75rem 1rem; min-width: 0;
+    background: var(--mp-superficie); border: 1px solid var(--mp-borde); border-radius: var(--mp-radio-sm);
+}
+.mp-historial__canal strong { font-variant-numeric: tabular-nums; }
+.mp-historial__canal--total { border-color: var(--mp-marca); }
+.mp-historial__lista { display: flex; flex-direction: column; gap: .75rem; }
+
+/* Zona que solo existe al imprimir (boletos del historial). */
+@media screen { .mp-solo-impresion { display: none !important; } }
+
+/* Panel del oficinista: 5 cifras (2 por fila en el teléfono, 3 en tableta, 5 en escritorio). */
+@media (min-width: 768px) { .mp-oficinista__cifras.mp-cliente__cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .mp-oficinista__cifras.mp-cliente__cifras { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* ---------------------------------------------------------------------
+   Pago de la compra (cambio 12, revisión final): pasos 1 y 2, cuenta de
+   la cooperativa, comprobante con vista previa y cuenta regresiva.
+   --------------------------------------------------------------------- */
+.mp-pago__paso {
+    display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem;
+    margin-right: .5rem; border-radius: 50%; background: var(--mp-marca); color: var(--mp-marca-texto);
+    font-size: .95rem; font-weight: 800;
+}
+.mp-pago__total { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.mp-pago__cuenta { background: var(--mp-superficie-2, #f6f7fa); border: 1px solid var(--mp-borde); border-radius: var(--mp-radio-sm); padding: .9rem 1rem; }
+.mp-pago__cuenta dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mp-pago__cuenta dl > :nth-last-child(-n+2) { margin-bottom: 0; }
+.mp-pago__reloj strong { font-variant-numeric: tabular-nums; }
+.mp-pago__vista {
+    display: flex; align-items: center; gap: 1rem; padding: .75rem; border: 1px dashed var(--mp-borde);
+    border-radius: var(--mp-radio-sm); background: var(--mp-superficie);
+}
+.mp-pago__vista-datos { display: flex; flex-direction: column; min-width: 0; align-items: flex-start; }
+.mp-pago__miniatura {
+    width: 96px; height: 96px; flex: 0 0 96px; object-fit: cover; border-radius: var(--mp-radio-sm);
+    border: 1px solid var(--mp-borde); background: #fff;
+}
+.mp-pago__miniatura--pdf { display: inline-flex; align-items: center; justify-content: center; font-size: 2.5rem; color: #b3261e; }
+.mp-pago .btn.is-invalid { border-color: var(--bs-danger, #dc3545); }
+/* «Tomar foto» abre la cámara del teléfono; en una computadora con mouse se usa «Elegir archivo». */
+@media (hover: hover) and (pointer: fine) {
+    .mp-pago__camara { display: none; }
+}
+@media (max-width: 575.98px) {
+    .mp-pago [role="group"] > .btn { flex: 1 1 100%; }
+}
+
+/* Asistente de primera vez */
+.mp-gerente__asistente-icono {
+    width: 64px; height: 64px; border-radius: var(--mp-radio); background: var(--mp-marca-suave);
+    color: var(--mp-marca); display: inline-flex; align-items: center; justify-content: center; font-size: 2rem;
+}
+
+/* Flujo entre pasos de la configuración (cambio 12, siguientePaso.js):
+   aviso que se puede cerrar, arriba de la página. */
+.mp-siguiente-paso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.mp-siguiente-paso > .bi { font-size: 1.25rem; }
+.mp-siguiente-paso__texto { flex: 1 1 14rem; }
+.mp-siguiente-paso .alert-link { white-space: nowrap; }
+.mp-siguiente-paso__inicio { color: inherit; font-size: var(--mp-texto-pequeno); white-space: nowrap; }
+.mp-siguiente-paso .btn-close { margin-left: auto; }
+
+/* Panel del usuario bus (cambio 12, revisión final): lo recaudado del dueño en 3 cifras. */
+.app-bus .mp-bus__cifras { grid-template-columns: repeat(3, 1fr); }
+.app-bus .mp-bus__cifras strong { font-size: 1.35rem; overflow-wrap: anywhere; }
+.app-bus .mp-bus__cifras div { padding: .9rem .5rem; background: var(--mp-superficie); box-shadow: var(--mp-sombra-sm); }
+
+/* Pie común de las páginas públicas y de la cuenta (cambio 12, revisión final; js/pie.js).
+   Los paneles con el marco de la aplicación no llevan pie. */
+.mp-pie { background: var(--mp-texto); color: #fff; text-align: center; padding: 1.25rem 0; }
+.mp-pie a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.mp-pie a:hover, .mp-pie a:focus-visible { color: #cfe2ff; }
+
+/* Mis buses del dueño (cambio 12): una tarjeta por bus; dos por fila desde md. */
+.mp-bus__buses { display: grid; gap: .75rem; }
+@media (min-width: 768px) { .mp-bus__buses { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

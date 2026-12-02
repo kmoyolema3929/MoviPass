@@ -1,25 +1,18 @@
-import { mostrarAlerta } from './alertas.js';
+// frontend/js/login.js
+// Inicio de sesión (cambio 3, parte 3.1): mensajes claros (correo o
+// contraseña incorrectos, cuenta sin verificar, cuenta suspendida) y
+// envío a "Mi perfil" si la cuenta tiene datos por corregir.
+// Cambio 12: mismo estilo que el registro (tarjeta de la cuenta). Los avisos
+// van dentro de la tarjeta y no se borran solos; botón 👁 y botón con spinner
+// de vistaCuenta.js. La lógica de a dónde va cada cuenta no cambia.
+
 import { supabase } from './supabaseClient.js';
-import { obtenerRol } from './auth.js';
-
-// Panel de cada rol (rutas relativas a /pages/login.html)
-const PANEL_POR_ROL = {
-    administrador: 'administrador/index.html',
-    cooperativa: 'cooperativa/index.html',
-    oficinista: 'oficinista/index.html',
-    cliente: 'cliente/index.html',
-    bus: 'bus/buses.html'
-};
-
-/**
- * Redirige al panel del rol. Devuelve false si el rol no tiene panel.
- */
-function irAlPanel(rol) {
-    const destino = PANEL_POR_ROL[rol];
-    if (!destino) return false;
-    window.location.href = destino;
-    return true;
-}
+import { MENSAJES_ACCESO, destinoDelPerfil, obtenerPerfilPropio } from './auth.js';
+import { limpiarCorreo, mensajeErrorAuth, revisarCorreo } from './reglasCuenta.js';
+import { limpiarAlEscribir, mostrarErrores } from './formularios.js';
+import { conBotonCargando, conectarOjo, mostrarAviso } from './vistaCuenta.js';
+import { PARAMETRO_RETORNO, conRetorno, rutaDeRetorno } from './retorno.js';
+import { ROLES_COMPRADORES, esPaginaDeCompra } from './menus.js';
 
 /**
  * Destino al que volver tras el login (lo envía guardas.js cuando alguien
@@ -27,116 +20,141 @@ function irAlPanel(rol) {
  * sitio dentro de /pages/, para evitar redirecciones externas.
  */
 function obtenerRetorno() {
-    const valor = new URLSearchParams(window.location.search).get('redirect');
-    if (!valor) return null;
+    return rutaDeRetorno(new URLSearchParams(window.location.search).get(PARAMETRO_RETORNO), window.location.href);
+}
 
-    try {
-        const url = new URL(valor, window.location.href);
-        if (url.origin !== window.location.origin) return null;
-        if (!url.pathname.includes('/pages/')) return null;
-        return url.href;
-    } catch {
-        return null;
-    }
+// Cambio 1: si en lugar de entrar se registra, la vuelta pasa al registro
+// (y de ahí a la verificación del correo).
+document.querySelectorAll('a[href="registro.html"]').forEach(enlace => {
+    enlace.href = conRetorno('registro.html', obtenerRetorno());
+});
+// Cambio 12: «¿Olvidaste tu contraseña?» también conserva la vuelta.
+document.querySelectorAll('a[href="recuperar-contrasena.html"]').forEach(enlace => {
+    enlace.href = conRetorno('recuperar-contrasena.html', obtenerRetorno());
+});
+
+// Si viene de «Elegir asientos», se le recuerda que sigue su compra.
+{
+    const retorno = obtenerRetorno();
+    const avisoCompra = document.getElementById('avisoCompra');
+    if (avisoCompra && retorno && esPaginaDeCompra(new URL(retorno).pathname)) avisoCompra.hidden = false;
 }
 
 /**
- * Después de iniciar sesión: vuelve a la página pedida si el usuario es
- * cliente; en los demás casos se abre su panel habitual.
+ * Después de iniciar sesión vuelve a la página pedida (por ejemplo, el viaje
+ * que eligió en el buscador sin sesión); si no pidió ninguna, abre su panel.
+ * Las cuentas de trabajo (todo rol que no sea cliente) no compran: si la
+ * vuelta es una página de compra, van a su panel. La guarda de la página
+ * decide si tiene acceso y, si faltan datos del perfil, lo manda a
+ * completarlos y regresa. Con contraseña temporal, primero se cambia.
+ * @returns {string|null} problema (ver MENSAJES_ACCESO) o null si redirige.
  */
-function irAlDestino(rol) {
-    const retorno = obtenerRetorno();
+function irAlDestino(perfil) {
+    const { destino, problema } = destinoDelPerfil(perfil);
+    if (problema) return problema;
 
-    if (rol === 'cliente' && retorno) {
-        window.location.replace(retorno);
-        return true;
+    let retorno = obtenerRetorno();
+    if (retorno && !ROLES_COMPRADORES.includes(perfil.rol) && esPaginaDeCompra(new URL(retorno).pathname)) {
+        retorno = null;
     }
+    const directo = !perfil.debe_cambiar_contrasena;
 
-    return irAlPanel(rol);
+    window.location.replace(directo && retorno ? retorno : destino);
+    return null;
 }
 
-// Si ya hay una sesión activa, se envía directo a su panel
-async function verificarSesion() {
-    try {
-        const rol = await obtenerRol(); // null si no hay sesión
-        if (rol) {
-            irAlDestino(rol);
-        }
-    } catch (error) {
-        console.error('No se pudo verificar la sesión:', error);
-    }
-}
-
-// Solo ejecutamos la verificación si NO estamos en la página de login manual
-// (Para evitar que un admin logueado sea redirigido antes de hacer clic)
-if (document.getElementById('formLogin')) {
-    verificarSesion();
-}
+// Avisos que llegan en la dirección (?motivo=...).
+const AVISOS = {
+    suspendida: [MENSAJES_ACCESO.suspendida, 'danger'],
+    'clave-cambiada': ['Tu contraseña se cambió. Inicia sesión con la contraseña nueva.', 'success']
+};
 
 const formLogin = document.getElementById('formLogin');
 
 if (formLogin) {
     const btnLogin = document.getElementById('btnLogin');
-    const textoOriginal = btnLogin.textContent;
+    const campoEmail = document.getElementById('emailInput');
+    const campoPassword = document.getElementById('passwordInput');
+    const avisoVerificar = document.getElementById('avisoVerificar');
+    const enlaceVerificar = document.getElementById('enlaceVerificar');
+
+    const aviso = AVISOS[new URLSearchParams(window.location.search).get('motivo')];
+    if (aviso) mostrarAviso(...aviso);
+
+    // Si ya hay una sesión activa, se envía directo a su panel.
+    (async () => {
+        try {
+            const perfil = await obtenerPerfilPropio(); // null si no hay sesión
+            if (perfil && destinoDelPerfil(perfil).problema === 'suspendida') {
+                await supabase.auth.signOut({ scope: 'local' });
+                return;
+            }
+            if (perfil) irAlDestino(perfil);
+        } catch (error) {
+            console.error('No se pudo verificar la sesión:', error);
+        }
+    })();
+
+    limpiarAlEscribir(formLogin);
 
     formLogin.addEventListener('submit', async (e) => {
         e.preventDefault();
+        avisoVerificar.classList.add('d-none');
+        mostrarAviso('');
 
-        // El correo se limpia y se pasa a minúsculas; la contraseña NO se modifica
-        const email = document.getElementById('emailInput').value.trim().toLowerCase();
-        const password = document.getElementById('passwordInput').value;
+        // El correo se limpia y se pasa a minúsculas; la contraseña NO se modifica.
+        const email = limpiarCorreo(campoEmail.value);
+        const password = campoPassword.value;
 
-        btnLogin.textContent = 'Iniciando sesión...';
-        btnLogin.disabled = true;
-        let redirigiendo = false;
+        const errores = {
+            email: revisarCorreo(email),
+            password: password ? '' : 'Escribe tu contraseña.'
+        };
+        if (!mostrarErrores(formLogin, errores)) return;
 
-        try {
-            // 1. Iniciar sesión con correo y contraseña
-            const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        await conBotonCargando(btnLogin, 'Ingresando…', async () => {
+            try {
+                const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
 
-            if (authError) {
-                if (authError.message.includes('Email not confirmed')) {
-                    mostrarAlerta('Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.', 'warning');
-                } else {
-                    mostrarAlerta('Correo o contraseña incorrectos. Inténtalo de nuevo.', 'danger');
+                if (authError) {
+                    // Solo los clientes que se registran solos llegan aquí sin el
+                    // correo confirmado. Cambio 12: el personal ya viene confirmado
+                    // (confirmar_correo_personal) y su orden es contraseña temporal
+                    // → «Completa tus datos» (gerente) → términos → panel
+                    // (destinoDelPerfil y pasoPrimerIngreso en guardas.js). Si su
+                    // confirmación falló, también usa el código, como un cliente.
+                    const sinVerificar = authError.code === 'email_not_confirmed'
+                        || /email not confirmed/i.test(authError.message ?? '');
+
+                    if (sinVerificar) {
+                        enlaceVerificar.href = conRetorno(`verificar-correo.html?correo=${encodeURIComponent(email)}`, obtenerRetorno());
+                        avisoVerificar.classList.remove('d-none');
+                    } else {
+                        // «Correo o contraseña incorrectos.», conexión, demasiados intentos...
+                        mostrarAviso(mensajeErrorAuth(authError), 'danger');
+                    }
+                    return false;
                 }
-                return;
-            }
 
-            // 2. Buscar el rol del usuario en la tabla perfiles
-            const rol = await obtenerRol();
+                const perfil = await obtenerPerfilPropio();
+                const problema = irAlDestino(perfil);
 
-            if (!rol || !PANEL_POR_ROL[rol]) {
-                // Sin rol válido no se deja la sesión abierta
-                await supabase.auth.signOut();
-                mostrarAlerta('Tu cuenta no tiene un rol asignado. Contacta al administrador.', 'danger');
-                return;
-            }
+                if (problema) {
+                    // Sin rol o suspendida: no se deja la sesión abierta.
+                    await supabase.auth.signOut({ scope: 'local' });
+                    mostrarAviso(MENSAJES_ACCESO[problema], 'danger');
+                    return false;
+                }
 
-            // 3. Redirigir según el rol (o a la página que se quería abrir)
-            redirigiendo = irAlDestino(rol);
-        } catch (error) {
-            console.error('Error inesperado al iniciar sesión:', error);
-            mostrarAlerta('No se pudo iniciar sesión. Revisa tu conexión e inténtalo de nuevo.', 'danger');
-        } finally {
-            // Si se está redirigiendo, el botón queda bloqueado para evitar doble clic
-            if (!redirigiendo) {
-                btnLogin.textContent = textoOriginal;
-                btnLogin.disabled = false;
+                return true; // redirigiendo: el botón queda bloqueado
+            } catch (error) {
+                console.error('Error inesperado al iniciar sesión:', error);
+                mostrarAviso(mensajeErrorAuth(error), 'danger');
+                return false;
             }
-        }
+        });
     });
 
-    // Mostrar / ocultar contraseña
-    const btnTogglePass = document.getElementById('btnTogglePass');
-    const passwordInput = document.getElementById('passwordInput');
-
-    if (btnTogglePass && passwordInput) {
-        btnTogglePass.addEventListener('click', () => {
-            const visible = passwordInput.type === 'text';
-            passwordInput.type = visible ? 'password' : 'text';
-            btnTogglePass.textContent = visible ? '👁️' : '🙈';
-            btnTogglePass.setAttribute('aria-pressed', String(!visible));
-        });
-    }
+    // Mostrar / ocultar contraseña («Mostrar contraseña» / «Ocultar contraseña»).
+    conectarOjo(document.getElementById('btnTogglePass'), campoPassword);
 }

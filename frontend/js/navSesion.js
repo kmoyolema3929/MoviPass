@@ -1,4 +1,4 @@
-import { obtenerSesion, obtenerRol, cerrarSesion } from './auth.js';
+import { obtenerSesion, obtenerRol, cerrarSesion, RUTA_PERFIL } from './auth.js';
 
 const zonaSesion = document.getElementById('navSesion');
 const ctaHero = document.getElementById('ctaHero');
@@ -10,7 +10,7 @@ const PANEL_POR_ROL = {
     cooperativa: new URL('../pages/cooperativa/index.html', import.meta.url).href,
     oficinista: new URL('../pages/oficinista/index.html', import.meta.url).href,
     cliente: new URL('../pages/cliente/index.html', import.meta.url).href,
-    bus: new URL('../pages/bus/buses.html', import.meta.url).href,
+    bus: new URL('../pages/usuario-bus/index.html', import.meta.url).href,
 };
 
 const RUTA_INICIO = new URL('../index.html', import.meta.url).href;
@@ -39,6 +39,7 @@ function pintarSesionActiva(user, rol) {
 
     zonaSesion.replaceChildren(saludo);
     if (panel) zonaSesion.append(crearBoton('Mi panel', 'btn btn-light text-primary fw-bold', panel));
+    if (rol) zonaSesion.append(crearBoton('Mi perfil', 'btn btn-outline-light', RUTA_PERFIL));
     zonaSesion.append(btnSalir);
 
     // En el hero ya no tiene sentido "Crear cuenta / Iniciar sesión"
